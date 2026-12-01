@@ -36,6 +36,8 @@ static_assert(Bit<uint8_t>::WriteBit(0x00, 3, true) == 0x08);
 static_assert(Bit<uint8_t>::ReadBit(0x08, 3));
 static_assert(Bit<uint8_t>::ReadBitGroup(0x3C, 0x0F) == 0x0C);
 static_assert(Bit<uint8_t>::ReadBitGroup(0x3C, 0x03, 4) == 0x03);
+static_assert(Bit<uint8_t>::ShiftUp(0x03, 2) == 0x0C);
+static_assert(Bit<uint8_t>::ShiftDown(0x0C, 2) == 0x03);
 
 TEST(BitTest, StartsWithEveryBitCleared) {
   Bit<uint16_t> const bits;
@@ -208,6 +210,28 @@ TEST(BitTest, ReadsTheHighestGroupShiftedDown) {
   EXPECT_EQ(Bit<uint8_t>::ReadBitGroup(0xC0, 0x03, 6), 0x03);
   EXPECT_EQ(Bit<uint16_t>::ReadBitGroup(0xF000, 0x0F, 12), 0x0F);
   EXPECT_EQ(Bit<uint8_t>::ReadBitGroup(0x80, 0x01, 7), 0x01);
+}
+
+TEST(BitTest, ShiftsUp) {
+  EXPECT_EQ(Bit<uint8_t>::ShiftUp(0x05, 1), 0x0A);
+  EXPECT_EQ(Bit<uint8_t>::ShiftUp(0x05, 0), 0x05);
+}
+
+TEST(BitTest, DropsTheBitsShiftedUpBeyondTheTop) {
+  EXPECT_EQ(Bit<uint8_t>::ShiftUp(0x81, 1), 0x02);
+  EXPECT_EQ(Bit<uint8_t>::ShiftUp(0x03, 7), 0x80);
+  EXPECT_EQ(Bit<uint16_t>::ShiftUp(0x8001, 15), 0x8000);
+}
+
+TEST(BitTest, ShiftsDown) {
+  EXPECT_EQ(Bit<uint8_t>::ShiftDown(0x0A, 1), 0x05);
+  EXPECT_EQ(Bit<uint8_t>::ShiftDown(0x0A, 0), 0x0A);
+}
+
+TEST(BitTest, DropsTheBitsShiftedDownBeyondTheBottom) {
+  EXPECT_EQ(Bit<uint8_t>::ShiftDown(0x81, 1), 0x40);
+  EXPECT_EQ(Bit<uint8_t>::ShiftDown(0xC0, 7), 0x01);
+  EXPECT_EQ(Bit<uint16_t>::ShiftDown(0x8001, 15), 0x0001);
 }
 
 TEST(BitTest, SetsBitsOfATargetAndLeavesTheOthers) {
