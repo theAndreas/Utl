@@ -6,8 +6,8 @@
 # Runs clang-tidy on the library and its examples, or on a firmware and its platform/, with the
 # flags each target compiles them with, once for each of TIDY_VARIANTS in tools/project.sh, and on
 # the tests on the host; the checks are in .clang-tidy. The database of a target and variant is
-# build/tidy/targets/<target>/<variant>, written by target_database() of tools/common.sh:
-# arduino-cli's rewritten as below, a CMake build's by tools/lib/clang_database.py for clang.
+# build/tidy/targets/<target>/<variant>, written by target_database() of tools/common.sh and
+# rewritten for clang by tools/lib/clang_database.py, whichever build system wrote it.
 # build/tidy/clangd points to that of the first target and variant, which clangd reads for
 # examples/ and platform/, see .clangd.
 #
@@ -25,7 +25,9 @@
 # 16 bits on the AVR and 32 on the host, and a check that only saw the host would never meet the
 # code as the board does. A header is read where a source includes it, and every header of src/
 # through build/tidy/headers.cpp as well, which includes them all: one that no source includes,
-# as one of templates alone, is read so too.
+# as one of templates alone, is read so too. misc-include-cleaner reports in the main file of a
+# translation unit alone, and neither way makes a header one; so each header is read once more
+# as a file of its own, with that check alone.
 #
 # A firmware of several targets has a folder of platform/ for each, and a target compiles its own
 # and leaves the others' out. So a source of src/ or examples/ is read with every target, and one
@@ -58,11 +60,13 @@ readonly HEADERS_SOURCE="${TIDY_DIR#"${ROOT_DIR}/"}/headers.cpp"
 # here, as clang-tidy fails on it, rather than going unread. One entry per file: CMake compiles a
 # source of the library into each example, and the file would be read once for each.
 # Arguments:
-#   dir, the header filter (empty for that of .clang-tidy), then the files
+#   dir, the header filter (empty for that of .clang-tidy), the checks (empty for those of
+#   .clang-tidy and the compiler's warnings), then the files
 run_tidy() {
   local dir="$1"
   local header_filter="$2"
-  shift 2
+  local checks="$3"
+  shift 3
   local selected="${TIDY_DIR}/selected/${dir#"${BUILD_DIR}/"}"
   mkdir -p "${selected}"
   jq --arg root "${ROOT_DIR}" '
@@ -84,57 +88,65 @@ run_tidy() {
   if [[ -n "${header_filter}" ]]; then
     args+=("-header-filter=${header_filter}")
   fi
+  # Checks of their own read no warning of the compiler: -checks leaves one out, but not where
+  # -Werror has made it an error, as CMake's flags do, and the run is for those checks alone.
+  if [[ -n "${checks}" ]]; then
+    args+=("-checks=${checks}" "-extra-arg=-w")
+  fi
   "${RUN_CLANG_TIDY[@]}" "${args[@]}"
 }
 
-# Writes HEADERS_SOURCE, a file that includes every header of src/, so that clang-tidy reads a
-# header that no source includes, as one of templates alone, which the tests include but read
-# as C++17 and with a filter that leaves src/ out. One file, not one per header: each header
-# alone is what tools/self_contained_headers.py compiles, and here it would only cost time.
-# Prints nothing and writes nothing where src/ has no header.
+# Writes HEADERS_SOURCE, a file that includes the headers given, every header of src/, so that
+# clang-tidy reads a header that no source includes, as one of templates alone, which the tests
+# include but read as C++17 and with a filter that leaves src/ out. One file, not one per
+# header: each header alone is what tools/self_contained_headers.py compiles, and here it would
+# only cost time.
+# Arguments:
+#   the headers, relative to the repository
 write_headers_source() {
-  local headers
-  headers="$(git ls-files --cached --others --exclude-standard -- 'src/*.h')"
-  if [[ -z "${headers}" ]]; then
-    return 0
-  fi
   local header
   {
     echo '// Written by tools/tidy.sh: every header of src/, for clang-tidy alone.'
     echo '// NOLINTBEGIN(misc-include-cleaner): included to be read, not used'
-    while IFS= read -r header; do
+    for header in "$@"; do
       printf '#include "%s/%s"\n' "${ROOT_DIR}" "${header}"
-    done <<< "${headers}"
+    done
     echo '// NOLINTEND(misc-include-cleaner)'
   } > "${ROOT_DIR}/${HEADERS_SOURCE}"
-  echo "${HEADERS_SOURCE}"
 }
 
-# Adds to the database in <dir> an entry for HEADERS_SOURCE, with the flags of a source of src/,
+# Adds to the database in <dir> an entry for each file given, with the flags of a source of src/,
 # else of an example, as a library of headers alone has no source: the flags the library is
-# compiled with on that target. An entry of an earlier run is replaced.
+# compiled with on that target. The source is named in its command as the build system named it,
+# arduino-cli relative to the folder of the entry, and replaced in either form. A header is
+# compiled as C++, which its name does not say. An entry of an earlier run is replaced.
 # Arguments:
-#   dir
-add_headers_entry() {
+#   dir, then the files, relative to the repository
+add_entries() {
   local dir="$1"
+  shift
   local database="${dir}/compile_commands.json"
-  jq --arg root "${ROOT_DIR}" --arg headers "${ROOT_DIR}/${HEADERS_SOURCE}" '
+  jq --arg root "${ROOT_DIR}" '
     def path: if (.file | startswith("/")) then .file else .directory + "/" + .file end;
     def from($part; $suffix):
       map(select(path | startswith($root + "/" + $part) and endswith($suffix)));
-    map(select(path != $headers))
+    ($ARGS.positional | map($root + "/" + .)) as $added
+    | map(select(path as $path | $added | index($path) | not))
     | (from("src/"; ".cpp") + from("examples/"; ".ino") + from("examples/"; ".cpp")) as $library
     | if ($library | length) == 0
       then error("no source of src/ or examples/ in the database")
       else . end
     | $library[0] as $entry
-    | . + [$entry
+    | . + [$added[] as $file
+      | (if ($file | endswith(".h")) then ["-xc++", $file] else [$file] end) as $in_place
+      | $entry
       | if has("arguments")
-        then .arguments |= map(if . == $entry.file or . == ($entry | path)
-                               then $headers else . end)
-        else .command |= (split($entry.file) | join($headers)) end
-      | .file = $headers]' \
-    "${database}" > "${database}.new" && mv "${database}.new" "${database}"
+        then .arguments |= [.[] | if . == $entry.file or . == ($entry | path)
+                                     or $entry.directory + "/" + . == ($entry | path)
+                                  then $in_place[] else . end]
+        else .command |= (split($entry.file) | join($in_place | join(" "))) end
+      | .file = $file]' \
+    "${database}" --args "$@" > "${database}.new" && mv "${database}.new" "${database}"
 }
 
 # Prints those of the files given that the database in <dir> has an entry for, one per line.
@@ -178,12 +190,16 @@ main() {
   local -A compiled=()
   MODULE=''
   local headers=()
-  local headers_source
+  local headers_source=()
+  local found
   if ((!database_only)); then
     MODULE="$(tools/lib/tidy_module.sh)"
-    headers_source="$(write_headers_source)"
-    if [[ -n "${headers_source}" ]]; then
-      headers=("${headers_source}")
+    # Asked by git rather than list_files, which fails on no file: src/ may have no header.
+    found="$(git ls-files --cached --others --exclude-standard -- 'src/*.h')"
+    if [[ -n "${found}" ]]; then
+      mapfile -t headers <<< "${found}"
+      write_headers_source "${headers[@]}"
+      headers_source=("${HEADERS_SOURCE}")
     fi
   fi
 
@@ -194,7 +210,6 @@ main() {
   local variant
   local compiler_database
   local label
-  local found
   local own
   local source
   local target_sources
@@ -210,7 +225,7 @@ main() {
       fi
       label="$(target_label "${variant}")"
       if ((${#headers[@]} > 0)); then
-        add_headers_entry "${dir}" || failed=1
+        add_entries "${dir}" "${headers_source[@]}" "${headers[@]}" || failed=1
       fi
       own=()
       if ((${#platform_sources[@]} > 0)); then
@@ -226,7 +241,15 @@ main() {
         compiled["${source}"]=1
       done
       echo "clang-tidy, ${label}:"
-      run_tidy "${dir}" '' "${target_sources[@]}" "${own[@]}" "${headers[@]}" || failed=1
+      run_tidy "${dir}" '' '' "${target_sources[@]}" "${own[@]}" "${headers_source[@]}" ||
+        failed=1
+      # misc-include-cleaner reports in the main file alone, so each header is read as one, with
+      # no other check: a warning such as -Wunused-macros reports in the main file alone as well,
+      # and on a header, whose macros a sketch uses, it would be wrong.
+      if ((${#headers[@]} > 0)); then
+        echo "clang-tidy, ${label}, the includes of each header:"
+        run_tidy "${dir}" '' '-*,misc-include-cleaner' "${headers[@]}" || failed=1
+      fi
     done
   done
   if ((!database_only)); then
@@ -266,7 +289,7 @@ main() {
   list_files tests '\.cpp$' "${paths[@]}"
   cmake --preset default >/dev/null
   echo "clang-tidy, the tests on the host:"
-  run_tidy "${BUILD_DIR}/host" "(^|/)(${filter})/" "${tests[@]}" || failed=1
+  run_tidy "${BUILD_DIR}/host" "(^|/)(${filter})/" '' "${tests[@]}" || failed=1
 
   # The fuzzers, with the database of the preset fuzz, which alone builds them; configured, not
   # built, as clang-tidy compiles each file itself.
@@ -282,7 +305,7 @@ main() {
     mapfile -t fuzzers <<< "${found}"
     cmake --preset fuzz >/dev/null
     echo "clang-tidy, the fuzzers:"
-    run_tidy "${BUILD_DIR}/fuzz" '(^|/)test/' "${fuzzers[@]}" || failed=1
+    run_tidy "${BUILD_DIR}/fuzz" '(^|/)test/' '' "${fuzzers[@]}" || failed=1
   fi
   exit "${failed}"
 }
