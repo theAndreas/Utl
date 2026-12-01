@@ -17,7 +17,10 @@
 
 #include "utl/index_error.h"
 #include "utl/internal/in_place.h"
-#include "utl/internal/initializer_list.h"
+// std::initializer_list, of its own where avr-gcc has none;
+// misc-include-cleaner takes any std::initializer_list for one of
+// <initializer_list> (S-5).
+#include "utl/internal/initializer_list.h"  // IWYU pragma: keep
 #include "utl/internal/type_traits.h"
 #include "utl/misuse.h"
 #include "utl/result.h"
@@ -214,6 +217,9 @@ class inplace_vector : private internal::VectorBase<T, N> {
    * \pre `values` holds at most `N` elements. Of more, the first `N` are kept;
    *      with `UTL_CHECK_ACCESS` at 1 it is reported first, as Misuse::kIndex.
    */
+  // misc-include-cleaner: on the AVR, std::initializer_list is the library's
+  // own, from utl/internal/initializer_list.h above, not <initializer_list>.
+  // NOLINTNEXTLINE(misc-include-cleaner)
   inplace_vector(std::initializer_list<T> values) {  // NOLINT(runtime/explicit)
     Append(values);
   }
