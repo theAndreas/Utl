@@ -14,7 +14,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "utl/config.h"
+// The default of UTL_CHECK_ACCESS; where -D sets it, misc-include-cleaner takes
+// the include for unused, as the macro then comes from the command (S-5).
+#include "utl/config.h"  // IWYU pragma: keep
 
 namespace utl {
 
