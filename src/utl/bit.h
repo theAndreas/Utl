@@ -270,6 +270,32 @@ class Bit {
   }
 
   /*!
+   * \brief Returns `value` with its bits moved `count` places up, towards the
+   *        most significant.
+   *
+   * \param[in] value The integer to shift.
+   * \param[in] count The places to move each bit.
+   * \return The moved bits, those moved beyond the top dropped, and the `count`
+   *         lowest bits cleared.
+   */
+  static constexpr Integer ShiftUp(Integer value, uint8_t count) {
+    return static_cast<Integer>(static_cast<ShiftType>(value) << count);
+  }
+
+  /*!
+   * \brief Returns `value` with its bits moved `count` places down, towards the
+   *        least significant.
+   *
+   * \param[in] value The integer to shift.
+   * \param[in] count The places to move each bit.
+   * \return The moved bits, those moved beyond bit 0 dropped, and the `count`
+   *         highest bits cleared.
+   */
+  static constexpr Integer ShiftDown(Integer value, uint8_t count) {
+    return static_cast<Integer>(static_cast<ShiftType>(value) >> count);
+  }
+
+  /*!
    * \brief Returns `value` with every bit turned: a set one cleared, a cleared
    *        one set.
    *
@@ -341,10 +367,6 @@ class Bit {
    * as it is would promote it to int, which on the AVR has 16 bits and a sign.
    */
   using ShiftType = decltype(Integer{} | 0u);
-
-  static constexpr Integer ShiftDown(Integer value, uint8_t position) {
-    return static_cast<Integer>(static_cast<ShiftType>(value) >> position);
-  }
 
   Integer value_{0u};
 };
