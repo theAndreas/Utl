@@ -16,7 +16,6 @@
 #include "utl/bit.h"
 #include "utl/index_error.h"
 #include "utl/internal/in_place.h"
-#include "utl/internal/type_traits.h"
 #include "utl/optional.h"
 #include "utl/status.h"
 
