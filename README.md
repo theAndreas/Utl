@@ -446,9 +446,12 @@ temporary variant do not compile. `get<T>()` cannot throw `bad_variant_access`, 
 copy in a `Result` with `VariantError::kWrongAlternative`, the group `variant`. `visit(f)` calls
 `f` with the alternative and returns what it returns; a visitor that misses an alternative, or
 returns another type for one, stops the build. `Overload()` (`overload.h`) makes one visitor of a
-lambda for each, as the `overloaded` of C++17's examples, which gnu++11 cannot write. Each type
+lambda for each, as the `overloaded` of C++17's examples, which gnu++11 cannot write.
+`emplace<T>(args...)` destroys the alternative held and makes a `T` of `args` in its place, for a
+type that can be neither copied nor moved; an aggregate such as `KeyPress` is made of its fields
+in parentheses only from C++20, so it is assigned as a value, `event = KeyPress{3}`. Each type
 once, as an alternative is named by its type; never valueless, as nothing throws. Left out are
-`emplace()`, the constructors of `in_place_type` and `in_place_index`, `swap()`, `<` and its like,
+the constructors of `in_place_type` and `in_place_index`, `swap()`, `<` and its like,
 `monostate` and a visit of several variants.
 
 ## reference_wrapper

@@ -65,6 +65,25 @@ int Counted::moves{0};
 
 using Mixed = variant<uint8_t, Counted>;
 
+// Neither copied nor moved, so that only emplace() puts it into a variant;
+// made of two arguments, and counted as Counted is.
+struct Pinned {
+  static int alive;
+
+  Pinned(KeyPress press_in, Tick tick_in) : press{press_in}, tick{tick_in} {
+    ++alive;
+  }
+  Pinned(Pinned const&) = delete;
+  Pinned(Pinned&&) = delete;
+  Pinned& operator=(Pinned const&) = delete;
+  Pinned& operator=(Pinned&&) = delete;
+  ~Pinned() { --alive; }
+
+  KeyPress press;
+  Tick tick;
+};
+int Pinned::alive{0};
+
 // An index of 1 byte beside the largest alternative; trivially copyable when
 // every alternative is, so that a spsc_queue takes it.
 static_assert(sizeof(variant<uint8_t, uint16_t>) == 4);
@@ -100,9 +119,13 @@ class VariantTest : public ::testing::Test {
     Counted::alive = 0;
     Counted::copies = 0;
     Counted::moves = 0;
+    Pinned::alive = 0;
   }
   // Each alternative made was destroyed.
-  void TearDown() override { EXPECT_EQ(Counted::alive, 0); }
+  void TearDown() override {
+    EXPECT_EQ(Counted::alive, 0);
+    EXPECT_EQ(Pinned::alive, 0);
+  }
 };
 
 TEST_F(VariantTest, HoldsTheFirstAlternativeValueInitializedByDefault) {
@@ -320,6 +343,53 @@ TEST_F(VariantTest, VisitsAnAlternativeThatIsNotTriviallyCopyable) {
                [](Counted const& counted) { return counted.value; }))};
 
   EXPECT_EQ(seen, 5);
+}
+
+TEST_F(VariantTest, EmplaceMakesTheAlternativeAtAnIndex) {
+  Event event{KeyPress{3}};
+
+  Tick const& tick{event.emplace<1>(Tick{20})};
+
+  EXPECT_EQ(event.index(), 1u);
+  EXPECT_EQ(&tick, event.get_if<1>());
+  EXPECT_EQ(tick.ms, 20u);
+}
+
+TEST_F(VariantTest, EmplaceMakesTheAlternativeOfATypeFromItsArguments) {
+  variant<uint8_t, Pinned> spot;
+
+  Pinned const& pinned{spot.emplace<Pinned>(KeyPress{2}, Tick{3})};
+
+  EXPECT_TRUE(spot.holds_alternative<Pinned>());
+  EXPECT_EQ(&pinned, spot.get_if<Pinned>());
+  EXPECT_EQ(pinned.press.key, 2);
+  EXPECT_EQ(pinned.tick.ms, 3u);
+}
+
+TEST_F(VariantTest, EmplaceValueInitializesWithoutArguments) {
+  Event event{Tick{20}};
+
+  event.emplace<KeyPress>();
+
+  EXPECT_EQ(event.get_if<KeyPress>()->key, 0);
+}
+
+TEST_F(VariantTest, EmplaceDestroysTheAlternativeItHeld) {
+  Mixed value{Counted{5}};
+
+  value.emplace<uint8_t>(uint8_t{7});
+
+  EXPECT_EQ(Counted::alive, 0);
+  EXPECT_EQ(*value.get_if<uint8_t>(), 7);
+}
+
+TEST_F(VariantTest, EmplaceReplacesAnAlternativeOfTheSameType) {
+  Mixed value{Counted{5}};
+
+  value.emplace<Counted>(6);
+
+  EXPECT_EQ(Counted::alive, 1);
+  EXPECT_EQ(value.get_if<Counted>()->value, 6);
 }
 
 }  // namespace
