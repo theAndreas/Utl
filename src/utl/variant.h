@@ -182,7 +182,9 @@ struct Dispatch<Last, Last> {
 
 // What Dispatch does with the alternative at Index.
 
-// Makes a copy of the alternative of `from` in `to`, where none is made.
+// Makes a copy of the alternative of `from` in `to`, where none is made. In
+// parentheses here and below, as the standard makes an object of an object
+// (T-3): braces would choose a constructor of an initializer_list.
 struct CopyAlternative {
   template <size_t Index, typename Storage>
   static void At(Storage& to, Storage const& from) {
