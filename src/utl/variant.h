@@ -479,9 +479,15 @@ struct monostate {
  * without a value. A value makes the alternative that an overload for each
  * of `Types` would take it as, leaving out each it would narrow to, as in
  * C++20: `Event{KeyPress{3}}` holds the KeyPress, and
- * `utl::variant<uint8_t, int16_t>{5}` does not compile, as the `int` 5 would
- * narrow to either; write `int16_t{5}`. Assigning a value makes its
- * alternative in place of the one held.
+ * `utl::variant<uint8_t, uint16_t>{int32_t{300}}` does not compile, as the
+ * `int32_t` would narrow to either. A pointer never makes a `bool`, as in
+ * C++20, on avr-gcc 7.3 too. Assigning a value makes its alternative in place
+ * of the one held.
+ *
+ * \note A number written as it is, as `5`, is an `int`, whose width is the
+ *       target's: `utl::variant<int16_t, int32_t>{5}` holds the `int16_t` on
+ *       the Uno, where an `int` has 16 bits, and the `int32_t` on the host.
+ *       Name the type, `int32_t{5}`, for one alternative on every target.
  *
  * It is the largest alternative and an index of 1 byte: an Event is 5 bytes
  * on the Uno. If every alternative is trivially copyable, so is the variant,
