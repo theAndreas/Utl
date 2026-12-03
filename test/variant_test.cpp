@@ -16,6 +16,7 @@
 namespace utl_test {
 namespace {
 
+using utl::monostate;
 using utl::Overload;
 using utl::variant;
 using utl::VariantError;
@@ -102,6 +103,13 @@ static_assert(kTick.get_if<1>()->ms == 5);
 static_assert(kTick.get_if<Tick>()->ms == 5);
 static_assert(kTick.get_if<KeyPress>() == nullptr);
 static_assert(Event{}.index() == 0);
+
+// No value, one byte, and every one equal to every other, when compiled too.
+static_assert(sizeof(monostate) == 1);
+static_assert(std::is_trivially_copyable_v<monostate>);
+static_assert(monostate{} == monostate{});
+static_assert(!(monostate{} != monostate{}));
+static_assert(sizeof(variant<monostate, uint8_t>) == 2);
 
 // Made of a value only where one alternative takes it as an overload would,
 // and none narrows it: an int16_t makes the int32_t of a variant of a uint8_t
@@ -390,6 +398,48 @@ TEST_F(VariantTest, EmplaceReplacesAnAlternativeOfTheSameType) {
 
   EXPECT_EQ(Counted::alive, 1);
   EXPECT_EQ(value.get_if<Counted>()->value, 6);
+}
+
+TEST(MonostateTest, EqualsEveryOther) {
+  monostate const a;
+  monostate const b;
+
+  EXPECT_TRUE(a == b);
+  EXPECT_FALSE(a != b);
+}
+
+// Empty by default: no message yet.
+TEST_F(VariantTest, HoldsAMonostateFirstByDefault) {
+  variant<monostate, KeyPress, Tick> const event;
+
+  EXPECT_TRUE(event.holds_alternative<monostate>());
+  EXPECT_NE(event.get_if<monostate>(), nullptr);
+}
+
+// The first type that has no default constructor, behind a monostate.
+TEST_F(VariantTest, MakesTypesWithoutADefaultConstructorDefaultConstructible) {
+  variant<monostate, Pinned> const spot;
+
+  EXPECT_EQ(spot.index(), 0u);
+  EXPECT_EQ(spot.get_if<Pinned>(), nullptr);
+}
+
+TEST_F(VariantTest, ComparesTwoThatHoldAMonostateEqual) {
+  variant<monostate, KeyPress> const none;
+  variant<monostate, KeyPress> const press{KeyPress{3}};
+
+  EXPECT_EQ(none, (variant<monostate, KeyPress>{}));
+  EXPECT_NE(none, press);
+}
+
+TEST_F(VariantTest, VisitsAMonostate) {
+  variant<monostate, KeyPress> const none;
+
+  uint8_t const seen{
+      none.visit(Overload([](monostate) { return uint8_t{0xff}; },
+                          [](KeyPress const& press) { return press.key; }))};
+
+  EXPECT_EQ(seen, 0xff);
 }
 
 }  // namespace

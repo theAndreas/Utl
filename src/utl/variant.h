@@ -378,6 +378,40 @@ struct VisitsEach {
 /*! \endcond */
 
 /*!
+ * \brief An alternative that holds nothing, as std::monostate.
+ *
+ * First among the types of a variant, it makes one that may hold none of the
+ * others, empty when made without a value, and one whose first type has no
+ * default constructor:
+ *
+ * \code{.cpp}
+ * utl::variant<utl::monostate, KeyPress, Tick> pending;  // no event yet
+ * if (pending.holds_alternative<utl::monostate>()) { ... }
+ * \endcode
+ *
+ * 1 byte, as any empty type, which the largest alternative takes in anyway.
+ * Every one equals every other.
+ *
+ * \stddiff No `<` and its like, as variant has none either.
+ */
+struct monostate {
+  /*!
+   * \brief Returns true: every monostate equals every other.
+   */
+  friend constexpr bool operator==(monostate, monostate) { return true; }
+
+  /*!
+   * \brief Returns false: no monostate differs from another.
+   *
+   * \param[in] a A monostate.
+   * \param[in] b Another monostate.
+   */
+  friend constexpr bool operator!=(monostate a, monostate b) {
+    return !(a == b);
+  }
+};
+
+/*!
  * \brief One value of one of `Types`, its alternatives.
  *
  * Above all a message that is one of several, handed from an interrupt to
@@ -435,8 +469,8 @@ struct VisitsEach {
  *          `variant_npos`. Assigning a variant of the same alternative destroys
  *          and makes it, where the standard assigns it. Left out are the
  *          constructors of `in_place_type` and `in_place_index`, swap(), `<`
- *          and its like, `monostate`, `variant_size`, `variant_alternative` and
- *          a visit of several variants.
+ *          and its like, `variant_size`, `variant_alternative` and a visit of
+ *          several variants.
  */
 template <typename... Types>
 class variant {
