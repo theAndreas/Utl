@@ -19,6 +19,7 @@
 
 #include "utl/charconv_error.h"
 #include "utl/internal/charconv.h"
+#include "utl/internal/type_traits.h"
 #include "utl/result.h"
 #include "utl/span.h"
 #include "utl/string_view.h"

@@ -62,18 +62,6 @@ class initializer_list {  // NOLINT(bugprone-std-namespace-modification)
   size_type len_;
 };
 
-template <typename E>
-// NOLINTNEXTLINE(bugprone-std-namespace-modification)
-constexpr E const* begin(initializer_list<E> list) noexcept {
-  return list.begin();
-}
-
-template <typename E>
-// NOLINTNEXTLINE(bugprone-std-namespace-modification)
-constexpr E const* end(initializer_list<E> list) noexcept {
-  return list.end();
-}
-
 }  // namespace std
 /*! \endcond */
 

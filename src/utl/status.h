@@ -14,6 +14,7 @@
 #include <stddef.h>
 
 #include "utl/error.h"
+#include "utl/error_group.h"
 #include "utl/internal/fluent.h"
 #include "utl/internal/type_traits.h"
 

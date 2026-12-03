@@ -6,6 +6,9 @@
 #   F() of the core does, by a cast, to hand them to the library.
 # cppcoreguidelines-avoid-non-const-global-variables: a free function that a
 #   test binds reaches what it counts or changes only through a global.
+# clang-analyzer-optin.core.EnumCastOutOfRange: a test of a switch over an enum
+#   class casts a value no enumerator names, as CodingStyle T-15 asks; the
+#   cast is valid, as the enum has its underlying type (T-7).
 # readability-function-size.LineThreshold: a test of many cases is long but
 #   flat; its parameters, nesting and complexity keep the library's limits.
 # readability-function-cognitive-complexity.IgnoreMacros: GoogleTest's
@@ -15,7 +18,8 @@ InheritParentConfig: true
 Checks: >
   -readability-magic-numbers,
   -cppcoreguidelines-pro-type-reinterpret-cast,
-  -cppcoreguidelines-avoid-non-const-global-variables
+  -cppcoreguidelines-avoid-non-const-global-variables,
+  -clang-analyzer-optin.core.EnumCastOutOfRange
 CheckOptions:
   readability-function-size.LineThreshold: none
   readability-function-cognitive-complexity.IgnoreMacros: true
