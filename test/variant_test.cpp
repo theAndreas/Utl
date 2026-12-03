@@ -391,6 +391,23 @@ TEST_F(VariantTest, VisitsAConstAlternativeAsDeclared) {
   EXPECT_EQ(seen, 'c');
 }
 
+// Of a temporary, a const alternative is moved out as a const rvalue, never
+// as one that could be moved from.
+TEST_F(VariantTest, VisitsTheConstAlternativeOfATemporaryAsDeclared) {
+  using Constant = variant<uint8_t const, char>;
+  auto const kind{Overload(
+      [](uint8_t const&&) { return 'c'; }, [](uint8_t&&) { return 'm'; },
+      [](char const&&) { return 'c'; }, [](char&&) { return 'm'; })};
+  Constant const named{uint8_t{5}};
+
+  char const of_temporary{Constant{uint8_t{5}}.visit(kind)};
+  char const of_const_temporary{
+      static_cast<Constant const&&>(named).visit(kind)};
+
+  EXPECT_EQ(of_temporary, 'c');
+  EXPECT_EQ(of_const_temporary, 'c');
+}
+
 TEST_F(VariantTest, HoldsAConstAlternativeThatIsNotTriviallyCopyable) {
   variant<Counted const, uint8_t> value{Counted{5}};
   variant<Counted const, uint8_t> const copy{value};
