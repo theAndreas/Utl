@@ -378,8 +378,7 @@ struct IsBracedFrom<Alternative, Arg, BracedFrom<Alternative, Arg>> {
 };
 
 // kValue is whether Bare, of no class, pointer, array, function or enum, is
-// an integer: 1 / 2 is 0 there, as charconv tells one, and not in floating
-// point. The division is the compiler's alone; no float is computed (H-7).
+// an integer, as IsInteger tells it from floating point.
 template <typename Bare,
           bool = !__is_class(Bare) && !__is_union(Bare) && !__is_enum(Bare) &&
                  !IsPointer<Bare>::kValue && !IsMemberPointer<Bare>::kValue &&
@@ -390,8 +389,7 @@ struct IsIntegerSource {
 };
 template <typename Bare>
 struct IsIntegerSource<Bare, true> {
-  static constexpr bool kValue{(static_cast<Bare>(1) / static_cast<Bare>(2)) ==
-                               static_cast<Bare>(0)};
+  static constexpr bool kValue{IsInteger<Bare>::kValue};
 };
 
 // kValue is whether a bool alternative takes an Arg: a bool, an integer or an

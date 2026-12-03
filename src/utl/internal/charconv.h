@@ -18,17 +18,17 @@
 
 #include "utl/bit.h"
 #include "utl/charconv_error.h"
+#include "utl/internal/type_traits.h"
 #include "utl/result.h"
 
 namespace utl {
 namespace internal {
 
 // Whether T is an integer that charconv takes: not bool, as in the standard,
-// and no floating point, where 1 / 2 is not 0.
+// and no floating point.
 template <typename T>
 struct IsCharconvInteger {
-  static constexpr bool kValue{(static_cast<T>(1) / static_cast<T>(2)) ==
-                               static_cast<T>(0)};
+  static constexpr bool kValue{IsInteger<T>::kValue};
 };
 template <>
 struct IsCharconvInteger<bool> {
