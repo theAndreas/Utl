@@ -29,6 +29,7 @@ static_assert(kEmpty.value() == 0x00);
 static_assert(kFive.value() == 0x05);
 static_assert(kFive[0] && !kFive[1] && kFive[2]);
 static_assert(Bit<uint8_t>::ToMask(7) == 0x80);
+static_assert(Bit<uint8_t>::Combine(0x01, 0x80) == 0x81);
 static_assert(Bit<uint8_t>::SetBit(0x01, 7) == 0x81);
 static_assert(Bit<uint8_t>::ClearBit(0x81, 7) == 0x01);
 static_assert(Bit<uint8_t>::ToggleBit(0x01, 0) == 0x00);
@@ -161,6 +162,19 @@ TEST(BitTest, MakesTheMaskOfTheHighestBit) {
   EXPECT_EQ(Bit<uint16_t>::ToMask(15), 0x8000);
   EXPECT_EQ(Bit<uint32_t>::ToMask(31), 0x80000000uL);
   EXPECT_EQ(Bit<uint64_t>::ToMask(63), 0x8000000000000000uLL);
+}
+
+TEST(BitTest, CombinesTwoMasks) {
+  EXPECT_EQ(Bit<uint8_t>::Combine(0x01, 0x80), 0x81);
+  EXPECT_EQ(Bit<uint8_t>::Combine(0x0F, 0x3C), 0x3F);
+}
+
+TEST(BitTest, CombinesFourMasks) {
+  EXPECT_EQ(Bit<uint16_t>::Combine(0x0001, 0x0010, 0x0100, 0x8000), 0x8111);
+}
+
+TEST(BitTest, CombinesNoBitToNone) {
+  EXPECT_EQ(Bit<uint8_t>::Combine(0x00, 0x00), 0x00);
 }
 
 TEST(BitTest, SetsABitAndLeavesTheOthers) {
