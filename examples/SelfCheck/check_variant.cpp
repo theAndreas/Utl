@@ -99,9 +99,9 @@ Event MakeEvent(bool press) {
     (*action)();
   }
 
-  uint8_t const* const byte{copy.get_if<uint8_t>()};
-  bool const byte_made{(byte != nullptr) && (*byte == 2)};
-  Check((calls == 1) && byte_made,
+  uint8_t const* const number{copy.get_if<uint8_t>()};
+  bool const number_made{(number != nullptr) && (*number == 2)};
+  Check((calls == 1) && number_made,
         F("variant of an inplace_function copies and destroys it"));
 }
 
