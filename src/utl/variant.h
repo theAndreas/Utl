@@ -378,20 +378,37 @@ struct IsBracedFrom<Alternative, Arg, BracedFrom<Alternative, Arg>> {
   static constexpr bool kValue{true};
 };
 
-// kValue is whether a bool alternative takes an Arg: a bool, a number or an
-// enum, never a class, a pointer, an array or a function. C++20 lets a
-// pointer and a class make a bool as long as the conversion does not narrow,
-// and counts a pointer to bool as narrowing only since P1957, which GCC 10 and
-// clang apply in every mode and avr-gcc 7.3 not at all; a class converts to a
-// bool through a pointer of its own, as Arduino's String does. Leaving them
-// all out makes the choice the same on every target.
+// kValue is whether Bare, of no class, pointer, array, function or enum, is
+// an integer: 1 / 2 is 0 there, as charconv tells one, and not in floating
+// point. The division is the compiler's alone; no float is computed (H-7).
+template <typename Bare,
+          bool = !__is_class(Bare) && !__is_union(Bare) && !__is_enum(Bare) &&
+                 !IsPointer<Bare>::kValue && !IsMemberPointer<Bare>::kValue &&
+                 !IsArray<Bare>::kValue && !IsFunction<Bare>::kValue &&
+                 !IsSame<Bare, decltype(nullptr)>::kValue>
+struct IsIntegerSource {
+  static constexpr bool kValue{false};
+};
+template <typename Bare>
+struct IsIntegerSource<Bare, true> {
+  static constexpr bool kValue{(static_cast<Bare>(1) / static_cast<Bare>(2)) ==
+                               static_cast<Bare>(0)};
+};
+
+// kValue is whether a bool alternative takes an Arg: a bool, an integer or an
+// enum, never a class, a pointer, an array, a function or floating point.
+// C++20 lets each of them make a bool as long as the conversion does not
+// narrow. A pointer to bool narrows only since P1957, which GCC 10 and clang
+// apply in every mode and avr-gcc 7.3 not at all; a floating point to bool
+// narrows since C++11, which avr-gcc 7.3 does not see, a bug of GCC fixed in
+// GCC 10; and a class converts to a bool through a pointer of its own, as
+// Arduino's String does. Leaving them all out makes the choice the same on
+// every target.
 template <typename Arg>
 struct IsBoolSource {
   using Bare = RemoveCvRef<Arg>;
-  static constexpr bool kValue{
-      !__is_class(Bare) && !__is_union(Bare) && !IsPointer<Bare>::kValue &&
-      !IsMemberPointer<Bare>::kValue && !IsArray<Bare>::kValue &&
-      !IsFunction<Bare>::kValue};
+  static constexpr bool kValue{IsSame<Bare, bool>::kValue || __is_enum(Bare) ||
+                               IsIntegerSource<Bare>::kValue};
 };
 
 // kValue is whether an Alternative takes an Arg: in braces, which refuse
@@ -567,9 +584,9 @@ struct monostate {
  * C++20: `Event{KeyPress{3}}` holds the KeyPress, and
  * `utl::variant<uint8_t, uint16_t>{int32_t{300}}` does not compile, as the
  * `int32_t` would narrow to either. A `bool` alternative takes only a `bool`,
- * a number or an enum, never a class, a pointer, an array or a function, so
- * that the choice is the same on every target. Assigning a value makes its
- * alternative in place of the one held.
+ * an integer or an enum, never a class, a pointer, an array, a function or
+ * floating point, so that the choice is the same on every target. Assigning a
+ * value makes its alternative in place of the one held.
  *
  * \note A number written as it is, as `5`, is an `int`, whose width is the
  *       target's: `utl::variant<int16_t, int32_t>{5}` holds the `int16_t` on

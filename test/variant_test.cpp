@@ -167,7 +167,10 @@ static_assert(!std::is_constructible_v<variant<bool, KeyPress>, ToText>);
 // The class goes to a number it converts to, as there it does not narrow.
 static_assert(std::is_constructible_v<variant<bool, uint8_t>, Flag>);
 static_assert(!std::is_constructible_v<variant<bool, uint8_t>, int Member::*>);
-// A bool, a number or an enum it still takes, where it does not narrow.
+// Nor floating point, which narrows to bool since C++11, but not to avr-gcc
+// 7.3, a bug of GCC fixed in GCC 10.
+static_assert(!std::is_constructible_v<variant<bool, KeyPress>, float>);
+// A bool, an integer or an enum it still takes, where it does not narrow.
 enum class Level : uint8_t { kLow, kHigh };
 static_assert(std::is_constructible_v<variant<bool, Level>, bool>);
 static_assert(!std::is_constructible_v<variant<bool, Level>, int>);

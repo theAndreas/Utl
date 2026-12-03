@@ -6,6 +6,7 @@
 // copied and destroyed through code of its own.
 
 #include <Utl.h>
+#include <WString.h>
 #include <stdint.h>
 
 #include "self_check.h"
@@ -23,8 +24,34 @@ struct Tick {
 
 using Event = utl::variant<KeyPress, Tick>;
 
-// A function a variant takes as a pointer, which is no bool.
-void DoNothing() {}
+// kValue is whether a Variant is made of an Arg, as a sketch would make it.
+// The Arg is a null pointer dereferenced in decltype, which evaluates nothing:
+// a value of the type without a function to declare for it.
+template <typename Variant, typename Arg, typename = void>
+struct Makes {
+  static constexpr bool kValue{false};
+};
+template <typename Variant, typename Arg>
+struct Makes<Variant, Arg,
+             decltype(static_cast<void>(
+                 Variant{*static_cast<Arg*>(nullptr)}))> {
+  static constexpr bool kValue{true};
+};
+
+// avr-gcc 7.3 counts neither a pointer to bool as narrowing, as C++20 does
+// since P1957, nor a float, as C++11 does already and avr-gcc 7.3 misses, and
+// lets a class through that converts by a pointer, as String does: the
+// variant has to leave the bool out of each itself. Checked when compiling, by
+// the compiler of the board. A float is named here as a type to check, not
+// computed with (H-7).
+using Flagged = utl::variant<bool, KeyPress>;
+static_assert(!Makes<Flagged, String>::kValue,
+              "a String makes no bool of a variant");
+static_assert(!Makes<Flagged, float>::kValue,
+              "a float makes no bool of a variant");
+static_assert(!Makes<Flagged, void (*)()>::kValue,
+              "a pointer to a function makes no bool of a variant");
+static_assert(Makes<Flagged, bool>::kValue, "a bool makes the bool");
 
 static_assert(sizeof(Event) == 5,
               "a variant is its largest alternative and an index of 1 byte");
@@ -78,11 +105,7 @@ Event MakeEvent(bool press) {
 // compilers of the host do; the variant has to leave the bool out.
 [[gnu::noinline]] void CheckNoBoolOfAPointer() {
   utl::variant<bool, utl::string_view> const text{"text"};
-  utl::variant<bool, utl::inplace_function<void()>> const by_pointer{
-      &DoNothing};
-  utl::variant<bool, utl::inplace_function<void()>> const by_name{DoNothing};
-  Check(text.holds_alternative<utl::string_view>() &&
-            (by_pointer.index() == 1) && (by_name.index() == 1),
+  Check(text.holds_alternative<utl::string_view>(),
         F("variant makes no bool of a pointer"));
 }
 
