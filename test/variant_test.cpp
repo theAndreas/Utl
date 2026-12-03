@@ -256,6 +256,17 @@ TEST_F(VariantTest, VisitPassesOnAReferenceTheVisitorReturns) {
   EXPECT_EQ(spare, 0u);
 }
 
+TEST_F(VariantTest, VisitGivesTheAlternativeOfATemporaryAsAnRvalue) {
+  auto const kind{Overload(
+      [](KeyPress&&) { return 'r'; }, [](KeyPress const&) { return 'l'; },
+      [](Tick&&) { return 'r'; }, [](Tick const&) { return 'l'; })};
+  Event const named{Tick{1}};
+
+  EXPECT_EQ(Event{Tick{1}}.visit(kind), 'r');
+  EXPECT_EQ(Event{KeyPress{1}}.visit(kind), 'r');
+  EXPECT_EQ(named.visit(kind), 'l');
+}
+
 TEST_F(VariantTest, ComparesByAlternativeAndValue) {
   Event const press{KeyPress{3}};
 

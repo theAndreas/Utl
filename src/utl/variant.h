@@ -225,6 +225,15 @@ struct VisitAlternative {
   }
 };
 
+// As VisitAlternative, the alternative of a temporary variant moved out.
+struct VisitMovedAlternative {
+  template <size_t Index, typename Visitor, typename Storage>
+  static auto At(Visitor& visitor, Storage& storage)
+      -> decltype(visitor(Move(AlternativeAt<Index>::Of(storage)))) {
+    return visitor(Move(AlternativeAt<Index>::Of(storage)));
+  }
+};
+
 /*
  * The storage and the index of the alternative it holds. For alternatives
  * that are all trivially copyable, copying, moving and destroying are those
@@ -398,17 +407,31 @@ struct CallResult<Visitor, Arg,
   using Type = decltype(DeclVal<Visitor&>()(DeclVal<Arg>()));
 };
 
-// kValue is whether a Visitor& takes each of Args, and returns one type for
-// all.
+// What a Visitor& returns for the first of the alternatives, as visit()
+// passes them: the type each overload of visit() returns. Without a check of
+// its own, as the compiler forms it for every overload it weighs.
+// Through a struct, as an alias template takes no pack for a parameter that
+// is none (CWG 1430).
+template <typename Visitor, typename First, typename... Rest>
+struct VisitResultImpl {
+  using Type = typename CallResult<Visitor, First>::Type;
+};
+template <typename Visitor, typename... Args>
+using VisitResult = typename VisitResultImpl<Visitor, Args...>::Type;
+
+// Stops the build where a Visitor& does not take each of Args, or returns
+// another type for one; kValue, true, is what visit() names to have it
+// checked, in the body of the overload it calls alone.
 template <typename Visitor, typename First, typename... Rest>
 struct VisitsEach {
-  using Result = typename CallResult<Visitor, First>::Type;
-  static constexpr bool kTakesEach{
-      AllOf<CallResult<Visitor, First>::kCallable,
-            CallResult<Visitor, Rest>::kCallable...>::kValue};
-  static constexpr bool kReturnsOneType{
-      AllOf<IsSame<typename CallResult<Visitor, Rest>::Type,
-                   Result>::kValue...>::kValue};
+  static_assert(AllOf<CallResult<Visitor, First>::kCallable,
+                      CallResult<Visitor, Rest>::kCallable...>::kValue,
+                "variant: visit's visitor takes each alternative");
+  static_assert(AllOf<IsSame<typename CallResult<Visitor, Rest>::Type,
+                             VisitResult<Visitor, First>>::kValue...>::kValue,
+                "variant: visit's visitor returns one type for every "
+                "alternative");
+  static constexpr bool kValue{true};
 };
 
 }  // namespace internal
@@ -719,14 +742,8 @@ class variant {
    * \return What `visitor` returns.
    */
   template <typename Visitor>
-  typename internal::CallResult<Visitor, TypeAt<0>&>::Type visit(
-      Visitor&& visitor) {
-    using Check = internal::VisitsEach<Visitor, Types&...>;
-    static_assert(Check::kTakesEach,
-                  "variant: visit's visitor takes each alternative");
-    static_assert(Check::kReturnsOneType,
-                  "variant: visit's visitor returns one type for every "
-                  "alternative");
+  internal::VisitResult<Visitor, Types&...> visit(Visitor&& visitor) & {
+    static_assert(internal::VisitsEach<Visitor, Types&...>::kValue, "");
     return OnActive::template Call<internal::VisitAlternative>(
         state_.active, visitor, state_.storage);
   }
@@ -740,15 +757,29 @@ class variant {
    * \return What `visitor` returns.
    */
   template <typename Visitor>
-  typename internal::CallResult<Visitor, TypeAt<0> const&>::Type visit(
-      Visitor&& visitor) const {
-    using Check = internal::VisitsEach<Visitor, Types const&...>;
-    static_assert(Check::kTakesEach,
-                  "variant: visit's visitor takes each alternative");
-    static_assert(Check::kReturnsOneType,
-                  "variant: visit's visitor returns one type for every "
-                  "alternative");
+  internal::VisitResult<Visitor, Types const&...> visit(
+      Visitor&& visitor) const& {
+    static_assert(internal::VisitsEach<Visitor, Types const&...>::kValue, "");
     return OnActive::template Call<internal::VisitAlternative>(
+        state_.active, visitor, state_.storage);
+  }
+
+  /*!
+   * \brief Calls `visitor` with the alternative of a temporary variant, moved
+   *        out, and returns what it returns.
+   *
+   * The alternative is an rvalue, so that a visitor that takes an
+   * `Alternative&` does not compile: a reference it returned into the
+   * alternative would dangle at the end of the statement. One that takes an
+   * `Alternative const&` or a copy takes it.
+   *
+   * \param[in] visitor What to call, with an `Alternative&&`; as for the other.
+   * \return What `visitor` returns.
+   */
+  template <typename Visitor>
+  internal::VisitResult<Visitor, Types&&...> visit(Visitor&& visitor) && {
+    static_assert(internal::VisitsEach<Visitor, Types&&...>::kValue, "");
+    return OnActive::template Call<internal::VisitMovedAlternative>(
         state_.active, visitor, state_.storage);
   }
 

@@ -80,6 +80,12 @@ using RemoveReference = typename RemoveReferenceImpl<T>::Type;
 template <typename T>
 using RemoveCvRef = RemoveCv<RemoveReference<T>>;
 
+// std::move: `value` as an rvalue, to be moved from.
+template <typename T>
+constexpr RemoveReference<T>&& Move(T&& value) {
+  return static_cast<RemoveReference<T>&&>(value);
+}
+
 // std::is_same: kValue is whether A and B are one type.
 template <typename A, typename B>
 struct IsSame {
