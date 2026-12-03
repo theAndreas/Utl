@@ -4,7 +4,7 @@
 // A function type as an alternative, which holds no value; a function is held
 // as a pointer to it, or in an inplace_function.
 //
-// Expected: variant: no reference, array, function or void among its types
+// Expected: variant: no reference, array, function, void or volatile
 
 #include <utl/variant.h>
 

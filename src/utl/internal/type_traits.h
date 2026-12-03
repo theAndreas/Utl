@@ -186,6 +186,16 @@ struct IsConst<T const> {
   static constexpr bool kValue{true};
 };
 
+// std::is_volatile: kValue is whether T is volatile at the top.
+template <typename T>
+struct IsVolatile {
+  static constexpr bool kValue{false};
+};
+template <typename T>
+struct IsVolatile<T volatile> {
+  static constexpr bool kValue{true};
+};
+
 // std::is_function: kValue is whether T is a function type, such as
 // void(int). A const on a function type or a reference is dropped, so those
 // two alone are not const with one added.

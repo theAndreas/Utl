@@ -4,7 +4,7 @@
 // An array as an alternative, which can be neither copied into place nor
 // assigned as a value.
 //
-// Expected: variant: no reference, array, function or void among its types
+// Expected: variant: no reference, array, function, void or volatile
 
 #include <stdint.h>
 #include <utl/variant.h>

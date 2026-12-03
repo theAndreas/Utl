@@ -85,9 +85,9 @@ struct TypeAtImpl<Index, First, Rest...> {
  * the variant destroys what it made. The end of the list is a byte, made by
  * the default constructor, so that a union made empty has a member made.
  *
- * An alternative is kept without its const and volatile, so that it is made
- * and destroyed in place like any other; the variant gives it out as
- * declared, with them, through get_if(), emplace() and visit().
+ * An alternative is kept without its const, so that it is made and
+ * destroyed in place like any other; the variant gives it out as declared,
+ * const, through get_if(), emplace() and visit().
  */
 template <bool Trivial, typename... Types>
 union VariantStorage {
@@ -235,11 +235,10 @@ struct WithConstOf<Kept const, Declared> {
 };
 
 /*
- * The alternative at Index of a storage, kept without its const and
- * volatile, as Types declare it, with them, and const where the storage is:
- * a visitor must neither write a const alternative nor lose the volatile of
- * one shared with an interrupt. It returns the member of the storage, never a
- * parameter of its own, whose reference a temporary would outlive.
+ * The alternative at Index of a storage, kept without its const, as Types
+ * declare it, and const where the storage is: a visitor must not write a
+ * const alternative. It returns the member of the storage, never a parameter
+ * of its own, whose reference a temporary would outlive.
  */
 template <typename... Types>
 struct DeclaredAt {
@@ -603,12 +602,15 @@ struct monostate {
  * as well.
  *
  * \tparam Types The types of the alternatives, 1 to 255 of them, each once; no
- *               reference, array, function or `void`, checked when compiled.
- *               255 compile slowly, avr-gcc 7.3 takes most of a minute for one
- *               file. The first needs a default constructor for a variant made
- *               without a value. get() needs one of the type it returns, as its
- *               Result holds a value even with an error; for a type without
- *               one, use get_if().
+ *               reference, array, function, `void` or `volatile`, checked when
+ *               compiled: the index is no `volatile`, and copying and comparing
+ *               read an alternative as any other. A variant shared with an
+ *               interrupt is read and written in a critical section (H-6,
+ *               AVR-2), as any data wider than a byte is. 255 compile slowly,
+ *               avr-gcc 7.3 takes most of a minute for one file. The first
+ *               needs a default constructor for a variant made without a value.
+ *               get() needs one of the type it returns, as its Result holds a
+ *               value even with an error; for a type without one, use get_if().
  *
  * \stddiff holds_alternative(), get_if(), get() and visit() are members, where
  *          the standard has functions beside the class, which would have to be
@@ -638,8 +640,10 @@ class variant {
           (internal::IsSame<internal::RemoveReference<Types>, Types>::kValue &&
            !internal::IsArray<Types>::kValue &&
            !internal::IsFunction<Types>::kValue &&
-           !internal::IsVoid<Types>::kValue)...>::kValue,
-      "variant: no reference, array, function or void among its types");
+           !internal::IsVoid<Types>::kValue &&
+           !internal::IsVolatile<Types>::kValue)...>::kValue,
+      "variant: no reference, array, function, void or volatile among its "
+      "types");
   static_assert(static_cast<uint8_t>(sizeof...(Types)) == sizeof...(Types),
                 "variant: at most 255 alternatives, as its index is a byte");
   static_assert(
@@ -807,7 +811,7 @@ class variant {
   template <size_t Index, typename... Args>
   TypeAt<Index>& emplace(Args&&... args) & {
     state_.Destroy();
-    // Without its const and volatile, as it is kept so.
+    // Without its const, as it is kept so.
     using Kept = internal::RemoveCv<TypeAt<Index>>;
     Kept* const place{__builtin_addressof(
         internal::AlternativeAt<Index>::Of(state_.storage))};
