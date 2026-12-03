@@ -3,7 +3,7 @@
 //
 // void as an alternative, which holds no value.
 //
-// Expected: variant: no reference, array or void among its types
+// Expected: variant: no reference, array, function or void among its types
 
 #include <stdint.h>
 #include <utl/variant.h>
