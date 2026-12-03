@@ -162,9 +162,9 @@ struct IsPointer<T* const> {
 
 // kValue is whether T, an arithmetic type, is an integer: 1 / 2 is 0 there
 // and not in floating point. bool is none, as 1 / 1 is not 0. The compiler
-// computes the division alone; no float is computed when running (H-7). Ask
-// it of arithmetic types only: of any other it may not compile, or say what
-// the type's own division says.
+// computes the division alone; no float is computed when running (H-7). Meant
+// for arithmetic types, which a caller has to ensure: of any other it may not
+// compile, or say what the type's own division says.
 template <typename T>
 struct IsInteger {
   static constexpr bool kValue{(static_cast<T>(1) / static_cast<T>(2)) ==

@@ -394,8 +394,9 @@ struct IsPointerLike {
       IsFunction<Bare>::kValue};
 };
 
-// kValue is whether Bare, of no class, pointer, array, function or enum, is
-// an integer, as IsInteger tells it from floating point.
+// kValue is whether Bare is an integer, as IsInteger tells it from floating
+// point; asked of what is neither IsClassUnionOrEnum nor IsPointerLike, which
+// of the standard types leaves the arithmetic ones.
 template <typename Bare, bool = !IsClassUnionOrEnum<Bare>::kValue &&
                                 !IsPointerLike<Bare>::kValue>
 struct IsIntegerSource {
@@ -424,8 +425,10 @@ struct IsBoolSource {
 
 // kValue is whether an Arg that braces take may make the alternative, as
 // IsBoolSource says where Asked, true otherwise. Asked only of a bool that
-// braces take the Arg for, so that IsBoolSource meets no type it cannot ask
-// about, as a vector of GCC, which neither makes a bool nor is a number.
+// braces take the Arg for, so that a type braces do not take for a bool, as a
+// vector of GCC and clang, never meets IsBoolSource. A type they do take that
+// is no number but an extension of a compiler, as clang's _Atomic(bool), may
+// still stop the build there; no standard type does.
 template <bool Asked, typename Arg>
 struct TakesAsBool {
   static constexpr bool kValue{true};
