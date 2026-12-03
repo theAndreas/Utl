@@ -85,9 +85,9 @@ struct TypeAtImpl<Index, First, Rest...> {
  * the variant destroys what it made. The end of the list is a byte, made by
  * the default constructor, so that a union made empty has a member made.
  *
- * An alternative is kept without its const, so that it is made and destroyed
- * in place like any other; the variant gives it out as declared, through a
- * pointer or a reference to const.
+ * An alternative is kept without its const and volatile, so that it is made
+ * and destroyed in place like any other; the variant gives it out as
+ * declared, with them, through get_if(), emplace() and visit().
  */
 template <bool Trivial, typename... Types>
 union VariantStorage {
@@ -224,20 +224,54 @@ struct EqualAlternatives {
   }
 };
 
+// Declared, const where Kept is.
+template <typename Kept, typename Declared>
+struct WithConstOf {
+  using Type = Declared;
+};
+template <typename Kept, typename Declared>
+struct WithConstOf<Kept const, Declared> {
+  using Type = Declared const;
+};
+
+/*
+ * The alternative at Index of a storage, kept without its const and
+ * volatile, as Types declare it, with them, and const where the storage is:
+ * a visitor must neither write a const alternative nor lose the volatile of
+ * one shared with an interrupt. It returns the member of the storage, never a
+ * parameter of its own, whose reference a temporary would outlive.
+ */
+template <typename... Types>
+struct DeclaredAt {
+  template <size_t Index, typename Storage>
+  using Type =
+      typename WithConstOf<Storage,
+                           typename TypeAtImpl<Index, Types...>::Type>::Type;
+
+  template <size_t Index, typename Storage>
+  static constexpr Type<Index, Storage>& Of(Storage& storage) {
+    return AlternativeAt<Index>::Of(storage);
+  }
+};
+
+// Calls the visitor with the alternative as Types declare it.
+template <typename... Types>
 struct VisitAlternative {
   template <size_t Index, typename Visitor, typename Storage>
   static constexpr auto At(Visitor& visitor, Storage& storage)
-      -> decltype(visitor(AlternativeAt<Index>::Of(storage))) {
-    return visitor(AlternativeAt<Index>::Of(storage));
+      -> decltype(visitor(DeclaredAt<Types...>::template Of<Index>(storage))) {
+    return visitor(DeclaredAt<Types...>::template Of<Index>(storage));
   }
 };
 
 // As VisitAlternative, the alternative of a temporary variant moved out.
+template <typename... Types>
 struct VisitMovedAlternative {
   template <size_t Index, typename Visitor, typename Storage>
   static constexpr auto At(Visitor& visitor, Storage& storage)
-      -> decltype(visitor(Move(AlternativeAt<Index>::Of(storage)))) {
-    return visitor(Move(AlternativeAt<Index>::Of(storage)));
+      -> decltype(visitor(
+          Move(DeclaredAt<Types...>::template Of<Index>(storage)))) {
+    return visitor(Move(DeclaredAt<Types...>::template Of<Index>(storage)));
   }
 };
 
@@ -756,7 +790,7 @@ class variant {
   template <size_t Index, typename... Args>
   TypeAt<Index>& emplace(Args&&... args) & {
     state_.Destroy();
-    // Without its const, as it is kept so.
+    // Without its const and volatile, as it is kept so.
     using Kept = internal::RemoveCv<TypeAt<Index>>;
     Kept* const place{__builtin_addressof(
         internal::AlternativeAt<Index>::Of(state_.storage))};
@@ -793,7 +827,7 @@ class variant {
   template <typename Visitor>
   internal::VisitResult<Visitor, Types&...> visit(Visitor&& visitor) & {
     static_assert(internal::VisitsEach<Visitor, Types&...>::kValue, "");
-    return OnActive::template Call<internal::VisitAlternative>(
+    return OnActive::template Call<internal::VisitAlternative<Types...>>(
         state_.active, visitor, state_.storage);
   }
 
@@ -809,7 +843,7 @@ class variant {
   constexpr internal::VisitResult<Visitor, Types const&...> visit(
       Visitor&& visitor) const& {
     static_assert(internal::VisitsEach<Visitor, Types const&...>::kValue, "");
-    return OnActive::template Call<internal::VisitAlternative>(
+    return OnActive::template Call<internal::VisitAlternative<Types...>>(
         state_.active, visitor, state_.storage);
   }
 
@@ -838,7 +872,7 @@ class variant {
             internal::VisitResult<Visitor, Types&&...>>::kValue,
         "variant: visit of a temporary returns no reference, which would "
         "dangle");
-    return OnActive::template Call<internal::VisitMovedAlternative>(
+    return OnActive::template Call<internal::VisitMovedAlternative<Types...>>(
         state_.active, visitor, state_.storage);
   }
 
@@ -861,7 +895,7 @@ class variant {
                       internal::VisitResult<Visitor, Types const&&...>>::kValue,
                   "variant: visit of a temporary returns no reference, which "
                   "would dangle");
-    return OnActive::template Call<internal::VisitMovedAlternative>(
+    return OnActive::template Call<internal::VisitMovedAlternative<Types...>>(
         state_.active, visitor, state_.storage);
   }
 

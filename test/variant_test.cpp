@@ -375,6 +375,23 @@ TEST_F(VariantTest, HoldsAConstAlternative) {
   EXPECT_EQ(*value.get_if<0>(), 4);
 }
 
+// visit() gives a const or volatile alternative out as declared, so that a
+// visitor can neither write a const one nor lose the volatile of one.
+TEST_F(VariantTest, VisitsAConstOrVolatileAlternativeAsDeclared) {
+  variant<uint8_t const, char> constant{uint8_t{5}};
+  variant<uint8_t volatile, char> shared{uint8_t{5}};
+  auto const kind{Overload(
+      [](uint8_t const&) { return 'c'; }, [](uint8_t volatile&) { return 'v'; },
+      [](uint8_t&) { return 'm'; }, [](char const&) { return 'c'; },
+      [](char&) { return 'm'; })};
+
+  char const of_constant{constant.visit(kind)};
+  char const of_shared{shared.visit(kind)};
+
+  EXPECT_EQ(of_constant, 'c');
+  EXPECT_EQ(of_shared, 'v');
+}
+
 TEST_F(VariantTest, HoldsAConstAlternativeThatIsNotTriviallyCopyable) {
   variant<Counted const, uint8_t> value{Counted{5}};
   variant<Counted const, uint8_t> const copy{value};
