@@ -224,6 +224,36 @@ enum class Level : uint8_t { kLow, kHigh };
 static_assert(std::is_constructible_v<variant<bool, Level>, bool>);
 static_assert(!std::is_constructible_v<variant<bool, Level>, int>);
 
+// What an == may give, as the standard asks of an alternative: no bool, but
+// one it converts to. Of a Kind each, so that the == of two alternatives give
+// two types, neither of which converts to the other. Implicit, as the
+// conversion is what is tested (C-4).
+template <int Kind>
+struct Verdict {
+  // NOLINTNEXTLINE(google-explicit-constructor)
+  constexpr operator bool() const { return equal; }  // NOLINT(runtime/explicit)
+
+  bool equal;
+};
+struct Length {
+  friend constexpr Verdict<0> operator==(Length a, Length b) {
+    return Verdict<0>{a.mm == b.mm};
+  }
+
+  uint16_t mm;
+};
+struct Weight {
+  friend constexpr Verdict<1> operator==(Weight a, Weight b) {
+    return Verdict<1>{a.g == b.g};
+  }
+
+  uint16_t g;
+};
+using Measure = variant<Length, Weight>;
+static_assert(Measure{Length{3}} == Measure{Length{3}});
+static_assert(Measure{Length{3}} != Measure{Length{4}});
+static_assert(Measure{Weight{3}} != Measure{Length{3}});
+
 class VariantTest : public ::testing::Test {
  protected:
   void SetUp() override {
@@ -412,6 +442,14 @@ TEST_F(VariantTest, ComparesByAlternativeAndValue) {
   EXPECT_NE(press, (Event{KeyPress{4}}));
   EXPECT_NE(press, (Event{Tick{3}}));
   EXPECT_FALSE(press != (Event{KeyPress{3}}));
+}
+
+TEST_F(VariantTest, ComparesAlternativesWhoseEqualityGivesNoBool) {
+  Measure const weight{Weight{250}};
+
+  EXPECT_EQ(weight, (Measure{Weight{250}}));
+  EXPECT_NE(weight, (Measure{Weight{300}}));
+  EXPECT_NE(weight, (Measure{Length{250}}));
 }
 
 TEST_F(VariantTest, TakesAnotherAlternativeWhenAssigned) {
