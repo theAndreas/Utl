@@ -189,6 +189,32 @@ class Bit {
   }
 
   /*!
+   * \brief Returns the masks or'ed together: the mask of a group of bits from
+   *        the masks of its parts.
+   *
+   * What a `|` of named masks does in a `constexpr`, the one place it may
+   * stand outside this class (docs/CodingStyle.md H-9); this anywhere.
+   *
+   * \code{.cpp}
+   * uint8_t const fault{Bit<uint8_t>::Combine(kOverheat, kUndervoltage)};
+   * \endcode
+   *
+   * \param[in] first The one mask.
+   * \param[in] second The other.
+   * \param[in] third A third, none by default.
+   * \param[in] fourth A fourth, none by default.
+   * \return Every bit that is set in one of the masks.
+   */
+  static constexpr Integer Combine(Integer first, Integer second,
+                                   Integer third = Integer{0u},
+                                   Integer fourth = Integer{0u}) {
+    // In ShiftType from the first operand on: or'ed as they are, two uint8_t
+    // would give an int, a signed operand of the next |.
+    return static_cast<Integer>(static_cast<ShiftType>(first) | second | third |
+                                fourth);
+  }
+
+  /*!
    * \brief Returns `value` with the bit at `position` set.
    *
    * \param[in] value The integer to change.
