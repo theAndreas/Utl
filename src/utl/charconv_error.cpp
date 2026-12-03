@@ -3,9 +3,8 @@
 
 #include "utl/charconv_error.h"
 
-#include <avr/pgmspace.h>
-
 #include "utl/array.h"
+#include "utl/internal/pgmspace.h"
 #include "utl/messages.h"
 
 namespace utl {

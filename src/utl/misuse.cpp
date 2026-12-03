@@ -3,11 +3,11 @@
 
 #include "utl/misuse.h"
 
-#include <avr/pgmspace.h>
 #include <stddef.h>
 #include <stdint.h>
 
 #include "utl/array.h"
+#include "utl/internal/pgmspace.h"
 
 namespace utl {
 namespace {

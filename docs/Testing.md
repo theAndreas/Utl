@@ -66,6 +66,7 @@ what catches it:
 | TS-19 | `test/mock/` gives what the library uses of the core, with the core's signatures and nothing more; it grows as the library comes to use more. | `make tests`, `make examples` |
 | TS-20 | The mock records what the library does, as `Serial` its output, and lets the test set what the library reads, as the time of the clock or the level of a pin. It has no behaviour of its own beyond the core's. | Review |
 | TS-21 | A test resets what it set in the mock, or the fixture does: the next test starts from the core's state after reset. | Review |
+| TS-32 | `test/mock_esp32/` is the mock of a core that keeps its access to flash in `pgmspace.h` at the top of its include path and has no `avr/pgmspace.h`, as arduino-esp32: what the library uses of that header, written as arduino-esp32's macros write it, and the rest of `test/mock/`. The library and all of `Utl.h` are compiled against it, not run, so that a file asking for `avr/pgmspace.h` by that name, or using what those macros do not give, fails the build. It grows with the library as `test/mock/` does (TS-19). | `make tests` |
 
 ## On the target
 

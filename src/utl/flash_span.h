@@ -10,12 +10,12 @@
 #ifndef UTL_SRC_UTL_FLASH_SPAN_H_
 #define UTL_SRC_UTL_FLASH_SPAN_H_
 
-#include <avr/pgmspace.h>
 #include <stddef.h>
 #include <stdint.h>
 
 #include "utl/array.h"
 #include "utl/index_error.h"
+#include "utl/internal/pgmspace.h"
 #include "utl/internal/type_traits.h"
 #include "utl/misuse.h"
 #include "utl/result.h"

@@ -11,10 +11,10 @@
 #define UTL_SRC_UTL_FLASH_STRING_VIEW_H_
 
 #include <Arduino.h>
-#include <avr/pgmspace.h>
 #include <stddef.h>
 
 #include "utl/index_error.h"
+#include "utl/internal/pgmspace.h"
 #include "utl/misuse.h"
 #include "utl/result.h"
 #include "utl/string_view.h"
