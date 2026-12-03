@@ -84,6 +84,10 @@ struct TypeAtImpl<Index, First, Rest...> {
  * does nothing:
  * the variant destroys what it made. The end of the list is a byte, made by
  * the default constructor, so that a union made empty has a member made.
+ *
+ * An alternative is kept without its const, so that it is made and destroyed
+ * in place like any other; the variant gives it out as declared, through a
+ * pointer or a reference to const.
  */
 template <bool Trivial, typename... Types>
 union VariantStorage {
@@ -106,7 +110,7 @@ union VariantStorage<true, First, Rest...> {
                                     Args&&... args)
       : rest{InPlaceIndex<Index - 1>{}, static_cast<Args&&>(args)...} {}
 
-  First first;
+  RemoveCv<First> first;
   VariantStorage<true, Rest...> rest;
 };
 template <typename First, typename... Rest>
@@ -127,7 +131,7 @@ union VariantStorage<false, First, Rest...> {
   VariantStorage(VariantStorage const&) = delete;
   VariantStorage& operator=(VariantStorage const&) = delete;
 
-  First first;
+  RemoveCv<First> first;
   VariantStorage<false, Rest...> rest;
 };
 
@@ -401,8 +405,8 @@ struct IsCopyAssignable<
 template <typename... Types>
 struct IsTrivialVariant {
   static constexpr bool kValue{
-      AllOf<(__is_trivially_copyable(Types) &&
-             IsCopyAssignable<Types>::kValue)...>::kValue};
+      AllOf<(__is_trivially_copyable(RemoveCv<Types>) &&
+             IsCopyAssignable<RemoveCv<Types>>::kValue)...>::kValue};
 };
 
 // What a call of a Visitor& with an Arg returns, and whether it can be made:
@@ -551,9 +555,11 @@ struct monostate {
  *          alternative takes no class, where C++20 takes one that converts to a
  *          `bool` without narrowing: avr-gcc 7.3 lets a class through that
  *          converts by a pointer, as Arduino's String does, and the host
- *          compilers do not; convert it first, `bool{flag}`. Each type once, as
- *          an alternative is named by its type. Never valueless, as no
- *          constructor throws: no `valueless_by_exception()` and no
+ *          compilers do not; convert it first, `bool{flag}`. A `const`
+ *          alternative is given out as declared, but a variant of one can be
+ *          assigned, which replaces it, where `std::variant` cannot be. Each
+ *          type once, as an alternative is named by its type. Never valueless,
+ *          as no constructor throws: no `valueless_by_exception()` and no
  *          `variant_npos`. Assigning a variant of the same alternative destroys
  *          and makes it, where the standard assigns it. Left out are the
  *          constructors of `in_place_type` and `in_place_index`, swap(), `<`
@@ -736,11 +742,12 @@ class variant {
   template <size_t Index, typename... Args>
   TypeAt<Index>& emplace(Args&&... args) & {
     state_.Destroy();
-    TypeAt<Index>* const place{__builtin_addressof(
+    // Without its const, as it is kept so.
+    using Kept = internal::RemoveCv<TypeAt<Index>>;
+    Kept* const place{__builtin_addressof(
         internal::AlternativeAt<Index>::Of(state_.storage))};
     // Parentheses, as the standard forwards arguments to a constructor (T-3).
-    ::new (internal::InPlace{place})
-        TypeAt<Index>(static_cast<Args&&>(args)...);
+    ::new (internal::InPlace{place}) Kept(static_cast<Args&&>(args)...);
     state_.active = static_cast<uint8_t>(Index);
     return *place;
   }

@@ -342,6 +342,29 @@ TEST_F(VariantTest, AssignsAnAlternativeThatCannotBeAssigned) {
   EXPECT_EQ(message.get_if<Fixed>()->key, 2);
 }
 
+// A const alternative, held, copied, assigned over and made in place; read
+// through a pointer to const.
+TEST_F(VariantTest, HoldsAConstAlternative) {
+  variant<uint8_t const, char> value{uint8_t{3}};
+  variant<uint8_t const, char> const copy{value};
+
+  value = 'x';
+  value.emplace<uint8_t const>(uint8_t{4});
+
+  EXPECT_EQ(*copy.get_if<uint8_t const>(), 3);
+  EXPECT_EQ(*value.get_if<0>(), 4);
+}
+
+TEST_F(VariantTest, HoldsAConstAlternativeThatIsNotTriviallyCopyable) {
+  variant<Counted const, uint8_t> value{Counted{5}};
+  variant<Counted const, uint8_t> const copy{value};
+
+  value = uint8_t{1};
+
+  EXPECT_EQ(Counted::alive, 1);
+  EXPECT_EQ(copy.get_if<Counted const>()->value, 5);
+}
+
 TEST_F(VariantTest, PassesThroughASpscQueue) {
   utl::spsc_queue<Event, 4> events;
 
