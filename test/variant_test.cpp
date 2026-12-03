@@ -1,0 +1,326 @@
+// Copyright 2026 Andreas Burnickl
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// variant: one value of several types.
+
+#include <gtest/gtest.h>
+#include <utl/optional.h>
+#include <utl/overload.h>
+#include <utl/spsc_queue.h>
+#include <utl/variant.h>
+#include <utl/variant_error.h>
+
+#include <cstdint>
+#include <type_traits>
+
+namespace utl_test {
+namespace {
+
+using utl::Overload;
+using utl::variant;
+using utl::VariantError;
+
+// Two messages, as an interrupt hands them to loop().
+struct KeyPress {
+  friend bool operator==(KeyPress a, KeyPress b) { return a.key == b.key; }
+
+  uint8_t key;
+};
+
+struct Tick {
+  friend bool operator==(Tick a, Tick b) { return a.ms == b.ms; }
+
+  uint32_t ms;
+};
+
+using Event = variant<KeyPress, Tick>;
+
+// An alternative that is not trivially copyable, and counts how many of it
+// live and how each came to be, so that a test sees every copy, move and
+// destruction a variant makes.
+struct Counted {
+  static int alive;
+  static int copies;
+  static int moves;
+
+  explicit Counted(int value_in) : value{value_in} { ++alive; }
+  Counted(Counted const& other) : value{other.value} {
+    ++alive;
+    ++copies;
+  }
+  Counted(Counted&& other) noexcept : value{other.value} {
+    other.value = -1;
+    ++alive;
+    ++moves;
+  }
+  Counted& operator=(Counted const&) = delete;
+  Counted& operator=(Counted&&) = delete;
+  ~Counted() { --alive; }
+
+  int value;
+};
+int Counted::alive{0};
+int Counted::copies{0};
+int Counted::moves{0};
+
+using Mixed = variant<uint8_t, Counted>;
+
+// An index of 1 byte beside the largest alternative; trivially copyable when
+// every alternative is, so that a spsc_queue takes it.
+static_assert(sizeof(variant<uint8_t, uint16_t>) == 4);
+static_assert(sizeof(Event) == 8);
+static_assert(std::is_trivially_copyable_v<Event>);
+static_assert(std::is_trivially_destructible_v<Event>);
+static_assert(!std::is_trivially_copyable_v<Mixed>);
+static_assert(!std::is_trivially_destructible_v<Mixed>);
+
+// Made, asked and read when compiled.
+constexpr Event kTick{Tick{5}};
+static_assert(kTick.index() == 1);
+static_assert(kTick.holds_alternative<Tick>());
+static_assert(!kTick.holds_alternative<KeyPress>());
+static_assert(kTick.get_if<1>()->ms == 5);
+static_assert(kTick.get_if<Tick>()->ms == 5);
+static_assert(kTick.get_if<KeyPress>() == nullptr);
+static_assert(Event{}.index() == 0);
+
+// Made of a value only where one alternative takes it as an overload would,
+// and none narrows it: an int16_t makes the int32_t of a variant of a uint8_t
+// and an int32_t, as it would narrow to the uint8_t; an int32_t makes neither
+// of a uint8_t and a uint16_t; and a uint8_t neither message, as neither
+// converts from it, though either can be made of it in braces.
+static_assert(std::is_constructible_v<variant<uint8_t, int32_t>, int16_t>);
+static_assert(!std::is_constructible_v<variant<uint8_t, uint16_t>, int32_t>);
+static_assert(!std::is_constructible_v<Event, uint8_t>);
+static_assert(!std::is_convertible_v<Event, KeyPress>);
+
+class VariantTest : public ::testing::Test {
+ protected:
+  void SetUp() override {
+    Counted::alive = 0;
+    Counted::copies = 0;
+    Counted::moves = 0;
+  }
+  // Each alternative made was destroyed.
+  void TearDown() override { EXPECT_EQ(Counted::alive, 0); }
+};
+
+TEST_F(VariantTest, HoldsTheFirstAlternativeValueInitializedByDefault) {
+  // Of an alternative that is not trivially copyable, so that the compiler
+  // makes it when running, as a test of coverage counts it, and not before.
+  Mixed const value;
+
+  EXPECT_EQ(value.index(), 0u);
+  ASSERT_NE(value.get_if<uint8_t>(), nullptr);
+  EXPECT_EQ(*value.get_if<uint8_t>(), 0);
+}
+
+TEST_F(VariantTest, HoldsTheAlternativeItIsMadeOf) {
+  Event const press{KeyPress{3}};
+  Event const tick{Tick{1000}};
+
+  EXPECT_EQ(press.index(), 0u);
+  EXPECT_TRUE(press.holds_alternative<KeyPress>());
+  EXPECT_FALSE(press.holds_alternative<Tick>());
+  EXPECT_EQ(tick.index(), 1u);
+  EXPECT_TRUE(tick.holds_alternative<Tick>());
+  EXPECT_FALSE(tick.holds_alternative<KeyPress>());
+}
+
+TEST_F(VariantTest, ChoosesTheAlternativeAsAnOverloadWould) {
+  variant<uint8_t, uint32_t> const widened{uint16_t{300}};
+  variant<int32_t, bool> const exact{true};
+
+  EXPECT_TRUE(widened.holds_alternative<uint32_t>());
+  EXPECT_EQ(*widened.get_if<uint32_t>(), 300u);
+  EXPECT_TRUE(exact.holds_alternative<bool>());
+}
+
+TEST_F(VariantTest, GivesTheAlternativeByTypeOrIndex) {
+  Event press{KeyPress{3}};
+
+  ASSERT_NE(press.get_if<KeyPress>(), nullptr);
+  EXPECT_EQ(press.get_if<KeyPress>()->key, 3);
+  EXPECT_EQ(press.get_if<0>(), press.get_if<KeyPress>());
+  press.get_if<0>()->key = 4;
+  EXPECT_EQ(press.get_if<KeyPress>()->key, 4);
+}
+
+TEST_F(VariantTest, GivesNullForAnotherAlternative) {
+  Event press{KeyPress{3}};
+  Event tick{Tick{1000}};
+  Event const& constant{press};
+
+  EXPECT_EQ(press.get_if<Tick>(), nullptr);
+  EXPECT_EQ(press.get_if<1>(), nullptr);
+  EXPECT_EQ(tick.get_if<KeyPress>(), nullptr);
+  EXPECT_EQ(tick.get_if<0>(), nullptr);
+  EXPECT_EQ(constant.get_if<Tick>(), nullptr);
+  EXPECT_EQ(constant.get_if<1>(), nullptr);
+}
+
+TEST_F(VariantTest, GetReturnsACopyOfTheAlternative) {
+  Event const tick{Tick{1000}};
+
+  EXPECT_EQ(tick.get<Tick>().ValueOr(Tick{0}).ms, 1000u);
+  EXPECT_EQ(tick.get<1>().ValueOr(Tick{0}).ms, 1000u);
+  EXPECT_EQ(Event{KeyPress{7}}.get<KeyPress>().ValueOr(KeyPress{0}).key, 7);
+}
+
+TEST_F(VariantTest, GetReturnsWrongAlternativeForAnother) {
+  Event const tick{Tick{1000}};
+
+  EXPECT_EQ(tick.get<KeyPress>().status(), VariantError::kWrongAlternative);
+  EXPECT_EQ(tick.get<0>().status(), VariantError::kWrongAlternative);
+}
+
+TEST_F(VariantTest, VisitCallsTheVisitorWithTheAlternative) {
+  auto const describe{Overload([](KeyPress const& press) { return press.key; },
+                               [](Tick const&) { return uint8_t{0xff}; })};
+  Event const press{KeyPress{3}};
+  Event const tick{Tick{1000}};
+
+  EXPECT_EQ(press.visit(describe), 3);
+  EXPECT_EQ(tick.visit(describe), 0xff);
+}
+
+TEST_F(VariantTest, VisitGivesAVisitorTheAlternativeToChange) {
+  Event tick{Tick{1000}};
+
+  tick.visit(Overload([](KeyPress& press) { press.key = 0; },
+                      [](Tick& value) { value.ms += 5; }));
+
+  EXPECT_EQ(tick.get_if<Tick>()->ms, 1005u);
+}
+
+TEST_F(VariantTest, VisitPassesOnAReferenceTheVisitorReturns) {
+  Event tick{Tick{1000}};
+  uint32_t spare{0};
+
+  uint32_t& ms{
+      tick.visit(Overload([&spare](KeyPress&) -> uint32_t& { return spare; },
+                          [](Tick& value) -> uint32_t& { return value.ms; }))};
+  ms = 7;
+
+  EXPECT_EQ(tick.get_if<Tick>()->ms, 7u);
+  EXPECT_EQ(spare, 0u);
+}
+
+TEST_F(VariantTest, ComparesByAlternativeAndValue) {
+  Event const press{KeyPress{3}};
+
+  EXPECT_EQ(press, (Event{KeyPress{3}}));
+  EXPECT_NE(press, (Event{KeyPress{4}}));
+  EXPECT_NE(press, (Event{Tick{3}}));
+  EXPECT_FALSE(press != (Event{KeyPress{3}}));
+}
+
+TEST_F(VariantTest, TakesAnotherAlternativeWhenAssigned) {
+  Event event{KeyPress{3}};
+
+  event = Tick{20};
+
+  EXPECT_TRUE(event.holds_alternative<Tick>());
+  EXPECT_EQ(event.get_if<Tick>()->ms, 20u);
+}
+
+TEST_F(VariantTest, PassesThroughASpscQueue) {
+  utl::spsc_queue<Event, 4> events;
+
+  EXPECT_TRUE(events.push(KeyPress{3}).IsOk());
+  EXPECT_TRUE(events.push(Tick{20}).IsOk());
+
+  utl::optional<Event> const first{events.pop()};
+  utl::optional<Event> const second{events.pop()};
+  utl::optional<Event> const none{events.pop()};
+
+  ASSERT_TRUE(first.HasValue());
+  ASSERT_TRUE(second.HasValue());
+  EXPECT_EQ(*first, (Event{KeyPress{3}}));
+  EXPECT_EQ(*second, (Event{Tick{20}}));
+  EXPECT_FALSE(none.HasValue());
+}
+
+TEST_F(VariantTest, CopiesAnAlternativeThatIsNotTriviallyCopyable) {
+  Mixed original{Counted{5}};
+  int const copies_before{Counted::copies};
+
+  Mixed const copy{original};
+  original = uint8_t{1};
+
+  EXPECT_EQ(Counted::copies, copies_before + 1);
+  EXPECT_EQ(Counted::alive, 1);
+  EXPECT_EQ(copy.get_if<Counted>()->value, 5);
+}
+
+TEST_F(VariantTest, MovesAnAlternativeThatIsNotTriviallyCopyable) {
+  Mixed original{Counted{5}};
+  int const copies_before{Counted::copies};
+  int const moves_before{Counted::moves};
+
+  Mixed const moved{static_cast<Mixed&&>(original)};
+
+  EXPECT_EQ(Counted::moves, moves_before + 1);
+  EXPECT_EQ(Counted::copies, copies_before);
+  EXPECT_EQ(moved.get_if<Counted>()->value, 5);
+}
+
+TEST_F(VariantTest, DestroysTheAlternativeItHeldWhenAssigned) {
+  Mixed value{Counted{5}};
+  Mixed const number{uint8_t{2}};
+
+  value = number;
+
+  EXPECT_EQ(Counted::alive, 0);
+  EXPECT_EQ(*value.get_if<uint8_t>(), 2);
+}
+
+TEST_F(VariantTest, CopiesTheAlternativeOfAnotherWhenAssigned) {
+  Mixed value{uint8_t{2}};
+  Mixed const counted{Counted{5}};
+  int const copies_before{Counted::copies};
+
+  value = counted;
+
+  EXPECT_EQ(Counted::copies, copies_before + 1);
+  EXPECT_EQ(Counted::alive, 2);
+  EXPECT_EQ(value.get_if<Counted>()->value, 5);
+}
+
+TEST_F(VariantTest, MovesTheAlternativeOfAnotherWhenAssigned) {
+  Mixed value{Counted{5}};
+  Mixed counted{Counted{6}};
+  int const copies_before{Counted::copies};
+  int const moves_before{Counted::moves};
+
+  value = static_cast<Mixed&&>(counted);
+
+  EXPECT_EQ(Counted::moves, moves_before + 1);
+  EXPECT_EQ(Counted::copies, copies_before);
+  EXPECT_EQ(Counted::alive, 2);
+  EXPECT_EQ(value.get_if<Counted>()->value, 6);
+}
+
+TEST_F(VariantTest, KeepsItsAlternativeWhenAssignedItself) {
+  Mixed value{Counted{5}};
+  Mixed& same{value};
+
+  value = same;
+  value = static_cast<Mixed&&>(same);
+
+  EXPECT_EQ(value.get_if<Counted>()->value, 5);
+  EXPECT_EQ(Counted::alive, 1);
+}
+
+TEST_F(VariantTest, VisitsAnAlternativeThatIsNotTriviallyCopyable) {
+  Mixed const value{Counted{5}};
+
+  int const seen{value.visit(
+      Overload([](uint8_t number) { return 0 + number; },
+               [](Counted const& counted) { return counted.value; }))};
+
+  EXPECT_EQ(seen, 5);
+}
+
+}  // namespace
+}  // namespace utl_test

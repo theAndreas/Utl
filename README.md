@@ -14,6 +14,8 @@ standard where it has an answer, and checked where the standard leaves a call un
   `loop()` without turning interrupts off.
 - **`optional`**, a value or none, as in the standard, except that `value()` of an empty one
   returns a `Result` rather than throwing; also of a reference, `optional<T&>`, as in C++26.
+- **`variant`**, one value of several types, as in the standard, for a message that is one of
+  several, with `Overload()` to visit it with a lambda for each.
 - **`reference_wrapper`**, a reference that copies, as in the standard, for a member that refers to
   an object another owns.
 - **`function_ref`**, a reference to something to call, as in C++26, for a parameter that takes a
@@ -407,6 +409,47 @@ that reason, where C++26's `value_or()` gives a copy, which would switch on a co
 above. `ValueOrElse(f)` gives a `T&` as well, and `f` has to return one, of an object that
 outlives the call; a `Result<T&>` does the same. A reference that is never absent, a member above
 all, is a [`reference_wrapper`](#reference_wrapper).
+
+## variant
+
+```cpp
+struct KeyPress { uint8_t key; };
+struct Tick { uint32_t ms; };
+using Event = utl::variant<KeyPress, Tick>;
+
+utl::spsc_queue<Event, 8> events;  // from an interrupt to loop()
+
+while (utl::optional<Event> const event{events.pop()}) {
+  event->visit(utl::Overload(
+      [](KeyPress const& press) { Enter(press.key); },
+      [](Tick const& tick) { Blink(tick.ms); }));
+}
+
+Event const last{Tick{1000}};
+if (KeyPress const* press{last.get_if<KeyPress>()}) { Enter(press->key); }
+last.holds_alternative<Tick>();          // true; last.index() is 1
+last.get<Tick>().ValueOr(Tick{0});       // a Result: VariantError::kWrongAlternative if not
+```
+
+`variant<Types...>` (`variant.h`) is `std::variant`: one value of one of its types, its
+alternatives, always one of them. Made without a value it holds the first, value-initialized; a
+value makes the alternative an overload for each type would take it as, leaving out those it
+would narrow to, as in C++20, so `variant<uint8_t, int16_t>{5}` does not compile, and
+`int16_t{5}` does. It is the largest alternative and an index of 1 byte: an `Event` is 5 bytes
+on the Uno. If every alternative is trivially copyable, so is the variant, and a `spsc_queue`
+takes it; any other alternative is copied, moved and destroyed when the variant is.
+
+`index()`, `holds_alternative<T>()`, `get_if<T>()` and `visit(f)` are members, where the standard
+has functions beside the class, which would have to be its friends; C++26 makes `visit()` a member
+as well. `get_if<T>()` and `get_if<I>()` give a pointer, null for another alternative, and of a
+temporary variant do not compile. `get<T>()` cannot throw `bad_variant_access`, so it returns a
+copy in a `Result` with `VariantError::kWrongAlternative`, the group `variant`. `visit(f)` calls
+`f` with the alternative and returns what it returns; a visitor that misses an alternative, or
+returns another type for one, stops the build. `Overload()` (`overload.h`) makes one visitor of a
+lambda for each, as the `overloaded` of C++17's examples, which gnu++11 cannot write. Each type
+once, as an alternative is named by its type; never valueless, as nothing throws. Left out are
+`emplace()`, the constructors of `in_place_type` and `in_place_index`, `swap()`, `<` and its like,
+`monostate` and a visit of several variants.
 
 ## reference_wrapper
 

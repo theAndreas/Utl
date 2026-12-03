@@ -9,6 +9,7 @@
 #include <utl/error_group.h>
 #include <utl/index_error.h>
 #include <utl/optional_error.h>
+#include <utl/variant_error.h>
 
 #include <cstddef>
 #include <string>
@@ -111,6 +112,7 @@ TEST(ErrorTest, LibraryGroupsSayWhatWentWrong) {
   utl::UseIndexMessages();
   utl::UseOptionalMessages();
   utl::UseCharconvMessages();
+  utl::UseVariantMessages();
   EXPECT_EQ(Printed(utl::IndexError::kOutOfRange), "index: out of range");
   EXPECT_EQ(Printed(utl::IndexError::kFull), "index: full");
   EXPECT_EQ(Printed(utl::OptionalError::kEmpty), "optional: empty");
@@ -119,6 +121,8 @@ TEST(ErrorTest, LibraryGroupsSayWhatWentWrong) {
   EXPECT_EQ(Printed(utl::CharconvError::kOutOfRange), "charconv: out of range");
   EXPECT_EQ(Printed(utl::CharconvError::kValueTooLarge),
             "charconv: value too large");
+  EXPECT_EQ(Printed(utl::VariantError::kWrongAlternative),
+            "variant: wrong alternative");
 }
 
 }  // namespace
