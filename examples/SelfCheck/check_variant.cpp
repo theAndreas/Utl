@@ -49,8 +49,13 @@ Event MakeEvent(bool press) {
   Check((press.index() == 0) && press.holds_alternative<KeyPress>() &&
             (tick.index() == 1) && tick.holds_alternative<Tick>(),
         F("variant holds the alternative it is made of"));
-  Check((press.get_if<KeyPress>()->key == 7) &&
-            (press.get_if<Tick>() == nullptr) && (tick.get_if<1>()->ms == 1000),
+  // Each checked for null before it is read: a wrong alternative prints FAIL
+  // rather than reading address 0.
+  KeyPress const* const held_press{press.get_if<KeyPress>()};
+  Tick const* const held_tick{tick.get_if<1>()};
+  bool const press_read{(held_press != nullptr) && (held_press->key == 7)};
+  bool const tick_read{(held_tick != nullptr) && (held_tick->ms == 1000)};
+  Check(press_read && tick_read && (press.get_if<Tick>() == nullptr),
         F("variant::get_if gives the alternative or null"));
 
   utl::Status const wrong{press.get<Tick>().status()};
@@ -80,10 +85,14 @@ Event MakeEvent(bool press) {
   Action assigned{uint8_t{1}};
   assigned = copy;    // the byte for a copy of the function
   copy = uint8_t{2};  // the function destroyed, the byte made
-  (*assigned.get_if<1>())();
+  utl::inplace_function<void()> const* const action{assigned.get_if<1>()};
+  if (action != nullptr) {
+    (*action)();
+  }
 
-  Check((calls == 1) && copy.holds_alternative<uint8_t>() &&
-            (*copy.get_if<uint8_t>() == 2),
+  uint8_t const* const byte{copy.get_if<uint8_t>()};
+  bool const byte_made{(byte != nullptr) && (*byte == 2)};
+  Check((calls == 1) && byte_made,
         F("variant of an inplace_function copies and destroys it"));
 }
 
