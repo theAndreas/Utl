@@ -814,19 +814,52 @@ class variant {
 
   /*!
    * \brief Calls `visitor` with the alternative of a temporary variant, moved
-   *        out, and returns what it returns.
+   *        out, and returns what it returns, which is no reference.
    *
    * The alternative is an rvalue, so that a visitor that takes an
-   * `Alternative&` does not compile: a reference it returned into the
-   * alternative would dangle at the end of the statement. One that takes an
-   * `Alternative const&` or a copy takes it.
+   * `Alternative&` does not compile, nor one that returns a reference, checked
+   * when compiled: whether it took the alternative by `Alternative&&` or
+   * `Alternative const&`, a reference it returned into it would dangle at the
+   * end of the statement. A visitor that returns a value works:
+   * `MakeEvent().visit(f)`.
    *
    * \param[in] visitor What to call, with an `Alternative&&`; as for the other.
    * \return What `visitor` returns.
+   *
+   * \stddiff `std::visit` takes a visitor that returns a reference into a
+   *          temporary too, which dangles.
    */
   template <typename Visitor>
   internal::VisitResult<Visitor, Types&&...> visit(Visitor&& visitor) && {
     static_assert(internal::VisitsEach<Visitor, Types&&...>::kValue, "");
+    static_assert(
+        !internal::IsReference<
+            internal::VisitResult<Visitor, Types&&...>>::kValue,
+        "variant: visit of a temporary returns no reference, which would "
+        "dangle");
+    return OnActive::template Call<internal::VisitMovedAlternative>(
+        state_.active, visitor, state_.storage);
+  }
+
+  /*!
+   * \brief Calls `visitor` with the alternative of a const temporary variant,
+   *        and returns what it returns, which is no reference.
+   *
+   * As for one that is not const, so that a const temporary does not pass
+   * through the `const&` overload (CodingStyle C-16).
+   *
+   * \param[in] visitor What to call, with an `Alternative const&&`; as for the
+   *                    other.
+   * \return What `visitor` returns.
+   */
+  template <typename Visitor>
+  internal::VisitResult<Visitor, Types const&&...> visit(
+      Visitor&& visitor) const&& {
+    static_assert(internal::VisitsEach<Visitor, Types const&&...>::kValue, "");
+    static_assert(!internal::IsReference<
+                      internal::VisitResult<Visitor, Types const&&...>>::kValue,
+                  "variant: visit of a temporary returns no reference, which "
+                  "would dangle");
     return OnActive::template Call<internal::VisitMovedAlternative>(
         state_.active, visitor, state_.storage);
   }

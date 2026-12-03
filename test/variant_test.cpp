@@ -314,6 +314,16 @@ TEST_F(VariantTest, VisitGivesTheAlternativeOfATemporaryAsAnRvalue) {
   EXPECT_EQ(named.visit(kind), 'l');
 }
 
+TEST_F(VariantTest, VisitsAConstTemporaryWithAVisitorThatReturnsAValue) {
+  Event const named{Tick{7}};
+
+  uint32_t const ms{static_cast<Event const&&>(named).visit(
+      Overload([](KeyPress const&) { return 0u; },
+               [](Tick const& tick) { return tick.ms; }))};
+
+  EXPECT_EQ(ms, 7u);
+}
+
 TEST_F(VariantTest, ComparesByAlternativeAndValue) {
   Event const press{KeyPress{3}};
 

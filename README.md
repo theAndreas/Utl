@@ -452,7 +452,10 @@ as well. `get_if<T>()` and `get_if<I>()` give a pointer, null for another altern
 temporary variant do not compile. `get<T>()` cannot throw `bad_variant_access`, so it returns a
 copy in a `Result` with `VariantError::kWrongAlternative`, the group `variant`. `visit(f)` calls
 `f` with the alternative and returns what it returns; a visitor that misses an alternative, or
-returns another type for one, stops the build. `Overload()` (`overload.h`) makes one visitor of a
+returns another type for one, stops the build. Of a temporary variant, `MakeEvent().visit(f)`,
+the alternative is passed moved out, and a visitor that returns a reference stops the build, as
+the reference would point into what is gone at the end of the statement, where `std::visit`
+lets it dangle. `Overload()` (`overload.h`) makes one visitor of a
 lambda for each, as the `overloaded` of C++17's examples, which gnu++11 cannot write.
 `emplace<T>(args...)` destroys the alternative held and makes a `T` of `args` in its place, for a
 type that can be neither copied nor moved; an aggregate such as `KeyPress` is made of its fields

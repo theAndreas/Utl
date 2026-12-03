@@ -129,6 +129,12 @@ struct IsLvalueReference<T&> {
   static constexpr bool kValue{true};
 };
 
+// std::is_reference: kValue is whether T is a T& or a T&&.
+template <typename T>
+struct IsReference {
+  static constexpr bool kValue{!IsSame<RemoveReference<T>, T>::kValue};
+};
+
 // std::enable_if_t: void, if B is true; no type, and so no overload, if not.
 template <bool B>
 struct EnableIfImpl {};
