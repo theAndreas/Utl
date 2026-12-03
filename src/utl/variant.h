@@ -545,9 +545,12 @@ struct monostate {
  * as well.
  *
  * \tparam Types The types of the alternatives, 1 to 255 of them, each once; no
- *               reference, array or `void`, which a union cannot hold. The
+ *               reference, array or `void`, checked when compiled. 255 compile
+ *               slowly, avr-gcc 7.3 takes most of a minute for one file. The
  *               first needs a default constructor for a variant made without a
- *               value, and a type that get() returns one for its Result.
+ *               value. get() needs one of the type it returns, as its Result
+ *               holds a value even with an error; for a type without one, use
+ *               get_if().
  *
  * \stddiff holds_alternative(), get_if(), get() and visit() are members, where
  *          the standard has functions beside the class, which would have to be
@@ -566,6 +569,12 @@ struct monostate {
 template <typename... Types>
 class variant {
   static_assert(sizeof...(Types) > 0, "variant: at least one alternative");
+  static_assert(
+      internal::AllOf<
+          (internal::IsSame<internal::RemoveReference<Types>, Types>::kValue &&
+           !internal::IsArray<Types>::kValue &&
+           !internal::IsVoid<Types>::kValue)...>::kValue,
+      "variant: no reference, array or void among its types");
   static_assert(static_cast<uint8_t>(sizeof...(Types)) == sizeof...(Types),
                 "variant: at most 255 alternatives, as its index is a byte");
   static_assert(
