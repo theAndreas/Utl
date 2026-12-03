@@ -727,7 +727,7 @@ examples are built with it to show that utl does not depend on it.
 |---|---|---|---|---|---|---|
 | Basics | 2404 | 2404 | 2404 | 196 | 178 | 196 |
 | Keypad | 2452 | 2452 | 2770 | 212 | 194 | 212 |
-| SelfCheck | 22206 | 22206 | 25114 | 360 | 342 | 370 |
+| SelfCheck | 22330 | 22330 | 25238 | 360 | 342 | 370 |
 <!-- /sizes -->
 
 `ram` keeps the vtables in RAM, the default of avr-gcc; `flash` puts them into flash with the
