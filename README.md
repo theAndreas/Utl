@@ -435,7 +435,9 @@ last.get<Tick>().ValueOr(Tick{0});       // a Result: VariantError::kWrongAltern
 alternatives, always one of them. Made without a value it holds the first, value-initialized; a
 value makes the alternative an overload for each type would take it as, leaving out those it
 would narrow to, as in C++20, so `variant<uint8_t, uint16_t>{int32_t{300}}` does not compile,
-and a pointer never makes a `bool`, on avr-gcc 7.3 too. A number written as it is, `5`, is an
+and a `bool` alternative takes only a `bool`, a number or an enum, never a class, a pointer, an
+array or a function, so that a text or Arduino's `String` makes no `bool` on avr-gcc 7.3 either,
+where C++20 would take a class that converts to `bool`. A number written as it is, `5`, is an
 `int`, 16 bits on the Uno and 32 on the host, so `variant<int16_t, int32_t>{5}` holds the
 `int16_t` on the one and the `int32_t` on the other: name the type, `int32_t{5}`. It is the
 largest alternative and an index of 1 byte: an `Event` is 5 bytes on the Uno. If every

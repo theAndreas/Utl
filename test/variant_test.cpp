@@ -147,8 +147,30 @@ static_assert(std::is_constructible_v<variant<uint8_t, int32_t>, int16_t>);
 static_assert(!std::is_constructible_v<variant<uint8_t, uint16_t>, int32_t>);
 static_assert(!std::is_constructible_v<Event, uint8_t>);
 static_assert(!std::is_convertible_v<Event, KeyPress>);
-// Nor of a pointer that only a bool would take.
+// Nor of a pointer that only a bool would take, nor of a class, which C++20
+// lets make a bool by its operator bool, or by a pointer it converts to.
+// Implicit, as the conversion is what is tested (C-4).
+struct Flag {
+  // NOLINTNEXTLINE(google-explicit-constructor)
+  operator bool() const { return true; }  // NOLINT(runtime/explicit)
+};
+struct ToText {
+  // NOLINTNEXTLINE(google-explicit-constructor)
+  operator char const*() const { return "text"; }  // NOLINT(runtime/explicit)
+};
+struct Member {
+  int value;
+};
 static_assert(!std::is_constructible_v<variant<bool, uint8_t>, char const*>);
+static_assert(!std::is_constructible_v<variant<bool, KeyPress>, Flag>);
+static_assert(!std::is_constructible_v<variant<bool, KeyPress>, ToText>);
+// The class goes to a number it converts to, as there it does not narrow.
+static_assert(std::is_constructible_v<variant<bool, uint8_t>, Flag>);
+static_assert(!std::is_constructible_v<variant<bool, uint8_t>, int Member::*>);
+// A bool, a number or an enum it still takes, where it does not narrow.
+enum class Level : uint8_t { kLow, kHigh };
+static_assert(std::is_constructible_v<variant<bool, Level>, bool>);
+static_assert(!std::is_constructible_v<variant<bool, Level>, int>);
 
 class VariantTest : public ::testing::Test {
  protected:

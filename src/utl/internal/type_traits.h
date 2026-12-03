@@ -10,6 +10,8 @@
 #ifndef UTL_SRC_UTL_INTERNAL_TYPE_TRAITS_H_
 #define UTL_SRC_UTL_INTERNAL_TYPE_TRAITS_H_
 
+#include <stddef.h>
+
 namespace utl {
 namespace internal {
 
@@ -149,6 +151,22 @@ struct IsPointer<T*> {
 };
 template <typename T>
 struct IsPointer<T* const> {
+  static constexpr bool kValue{true};
+};
+
+// std::is_array: kValue is whether T is an array, of known size or not. The
+// arrays are the types asked about, not ones the code keeps, which T-20 is
+// about.
+template <typename T>
+struct IsArray {
+  static constexpr bool kValue{false};
+};
+template <typename T>
+struct IsArray<T[]> {  // NOLINT(modernize-avoid-c-arrays): T-20, asked about
+  static constexpr bool kValue{true};
+};
+template <typename T, size_t N>
+struct IsArray<T[N]> {  // NOLINT(modernize-avoid-c-arrays): T-20, asked about
   static constexpr bool kValue{true};
 };
 

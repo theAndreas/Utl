@@ -340,46 +340,33 @@ struct IsBracedFrom<Alternative, Arg, BracedFrom<Alternative, Arg>> {
   static constexpr bool kValue{true};
 };
 
-// kValue is whether Type is an array, of known size or not.
-template <typename Type>
-struct IsArray {
-  static constexpr bool kValue{false};
-};
-template <typename Element>
-struct IsArray<Element[]> {  // NOLINT(modernize-avoid-c-arrays): T-20, tested
-  static constexpr bool kValue{true};
-};
-template <typename Element, size_t Size>
-struct IsArray<Element[Size]> {  // NOLINT(modernize-avoid-c-arrays): T-20
-  static constexpr bool kValue{true};
-};
-
-// kValue is whether an Arg becomes a bool only as a pointer: a pointer, a
-// pointer to a member, or an array or a function, which decay to one.
+// kValue is whether a bool alternative takes an Arg: a bool, a number or an
+// enum, never a class, a pointer, an array or a function. C++20 lets a
+// pointer and a class make a bool as long as the conversion does not narrow,
+// and counts a pointer to bool as narrowing only since P1957, which GCC 10 and
+// clang apply in every mode and avr-gcc 7.3 not at all; a class converts to a
+// bool through a pointer of its own, as Arduino's String does. Leaving them
+// all out makes the choice the same on every target.
 template <typename Arg>
-struct IsPointerLike {
+struct IsBoolSource {
   using Bare = RemoveCvRef<Arg>;
   static constexpr bool kValue{
-      IsPointer<Bare>::kValue || IsMemberPointer<Bare>::kValue ||
-      IsArray<Bare>::kValue || IsFunction<Bare>::kValue};
+      !__is_class(Bare) && !__is_union(Bare) && !IsPointer<Bare>::kValue &&
+      !IsMemberPointer<Bare>::kValue && !IsArray<Bare>::kValue &&
+      !IsFunction<Bare>::kValue};
 };
 
-/*
- * kValue is whether an Alternative takes an Arg: in braces, which refuse
- * narrowing, and never a bool of a pointer. C++20 counts that as narrowing
- * too (P1957), as GCC 10 and clang do in every mode; avr-gcc 7.3 does not,
- * and would make a variant<bool, string_view> of "text" the bool, on the AVR
- * alone.
- */
+// kValue is whether an Alternative takes an Arg: in braces, which refuse
+// narrowing, and as IsBoolSource says for a bool.
 template <typename Alternative, typename Arg>
 struct Takes {
   static constexpr bool kValue{IsBracedFrom<Alternative, Arg>::kValue &&
-                               !(IsSame<RemoveCv<Alternative>, bool>::kValue &&
-                                 IsPointerLike<Arg>::kValue)};
+                               (!IsSame<RemoveCv<Alternative>, bool>::kValue ||
+                                IsBoolSource<Arg>::kValue)};
 };
 
 // An F(First) beside those of the rest, where Arg does not narrow to First.
-template <bool Takes, typename Arg, size_t Index, typename First,
+template <bool Taken, typename Arg, size_t Index, typename First,
           typename... Rest>
 struct ChooserStep : Chooser<Arg, Index + 1, Rest...> {
   using Chooser<Arg, Index + 1, Rest...>::Choose;
@@ -528,9 +515,10 @@ struct monostate {
  * of `Types` would take it as, leaving out each it would narrow to, as in
  * C++20: `Event{KeyPress{3}}` holds the KeyPress, and
  * `utl::variant<uint8_t, uint16_t>{int32_t{300}}` does not compile, as the
- * `int32_t` would narrow to either. A pointer never makes a `bool`, as in
- * C++20, on avr-gcc 7.3 too. Assigning a value makes its alternative in place
- * of the one held.
+ * `int32_t` would narrow to either. A `bool` alternative takes only a `bool`,
+ * a number or an enum, never a class, a pointer, an array or a function, so
+ * that the choice is the same on every target. Assigning a value makes its
+ * alternative in place of the one held.
  *
  * \note A number written as it is, as `5`, is an `int`, whose width is the
  *       target's: `utl::variant<int16_t, int32_t>{5}` holds the `int16_t` on
@@ -559,8 +547,12 @@ struct monostate {
  *          its friends (CodingStyle C-12); visit() is a member from C++26 as
  *          well. get() returns a copy in a Result, with
  *          VariantError::kWrongAlternative, where `std::get` throws
- *          `bad_variant_access`, as `optional::value()` does. Each type once,
- *          as an alternative is named by its type. Never valueless, as no
+ *          `bad_variant_access`, as `optional::value()` does. A `bool`
+ *          alternative takes no class, where C++20 takes one that converts to a
+ *          `bool` without narrowing: avr-gcc 7.3 lets a class through that
+ *          converts by a pointer, as Arduino's String does, and the host
+ *          compilers do not; convert it first, `bool{flag}`. Each type once, as
+ *          an alternative is named by its type. Never valueless, as no
  *          constructor throws: no `valueless_by_exception()` and no
  *          `variant_npos`. Assigning a variant of the same alternative destroys
  *          and makes it, where the standard assigns it. Left out are the

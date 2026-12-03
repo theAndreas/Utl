@@ -23,6 +23,9 @@ struct Tick {
 
 using Event = utl::variant<KeyPress, Tick>;
 
+// A function a variant takes as a pointer, which is no bool.
+void DoNothing() {}
+
 static_assert(sizeof(Event) == 5,
               "a variant is its largest alternative and an index of 1 byte");
 static_assert(__is_trivially_copyable(Event),
@@ -69,11 +72,17 @@ Event MakeEvent(bool press) {
       [](Tick const& elapsed) { return elapsed.ms; })};
   Check((press.visit(value) == 7) && (tick.visit(value) == 1000),
         F("variant::visit calls the lambda of the alternative"));
+}
 
-  // avr-gcc 7.3 does not count a pointer to bool as narrowing, as C++20 and
-  // the compilers of the host do; the variant has to leave the bool out.
+// avr-gcc 7.3 does not count a pointer to bool as narrowing, as C++20 and the
+// compilers of the host do; the variant has to leave the bool out.
+[[gnu::noinline]] void CheckNoBoolOfAPointer() {
   utl::variant<bool, utl::string_view> const text{"text"};
-  Check(text.holds_alternative<utl::string_view>(),
+  utl::variant<bool, utl::inplace_function<void()>> const by_pointer{
+      &DoNothing};
+  utl::variant<bool, utl::inplace_function<void()>> const by_name{DoNothing};
+  Check(text.holds_alternative<utl::string_view>() &&
+            (by_pointer.index() == 1) && (by_name.index() == 1),
         F("variant makes no bool of a pointer"));
 }
 
@@ -100,6 +109,7 @@ Event MakeEvent(bool press) {
 
 void CheckVariant() {
   CheckMessages();
+  CheckNoBoolOfAPointer();
   CheckNotTriviallyCopyable();
 }
 
