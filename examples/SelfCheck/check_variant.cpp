@@ -1,0 +1,91 @@
+// Copyright 2026 Andreas Burnickl
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// variant, as a message that is one of several, made, read and visited as
+// avr-gcc builds it; and of an alternative that is not trivially copyable,
+// copied and destroyed through code of its own.
+
+#include <Utl.h>
+#include <stdint.h>
+
+#include "self_check.h"
+
+namespace self_check {
+namespace {
+
+struct KeyPress {
+  uint8_t key;
+};
+
+struct Tick {
+  uint32_t ms;
+};
+
+using Event = utl::variant<KeyPress, Tick>;
+
+static_assert(sizeof(Event) == 5,
+              "a variant is its largest alternative and an index of 1 byte");
+static_assert(__is_trivially_copyable(Event),
+              "a variant of trivially copyable alternatives is trivially "
+              "copyable, as a spsc_queue asks");
+
+// A press of key 7, or a tick of 1000 ms, both from the codes, which are
+// volatile: the target picks the alternative, not the compiler.
+Event MakeEvent(bool press) {
+  if (press) {
+    return KeyPress{codes[2]};
+  }
+  return Tick{static_cast<uint32_t>(codes[1]) * 1000u};
+}
+
+// Not inlined, here and below: inlined into setup(), as a function called
+// once is, their variants would stay in its frame, under every check that
+// follows, as avr-gcc 7.3 shares no slots between functions it inlines; the
+// stack of SelfCheck took 264 bytes so, against 243 without.
+[[gnu::noinline]] void CheckMessages() {
+  Event const press{MakeEvent(codes[1] == 1)};
+  Event const tick{MakeEvent(codes[0] == 1)};
+
+  Check((press.index() == 0) && press.holds_alternative<KeyPress>() &&
+            (tick.index() == 1) && tick.holds_alternative<Tick>(),
+        F("variant holds the alternative it is made of"));
+  Check((press.get_if<KeyPress>()->key == 7) &&
+            (press.get_if<Tick>() == nullptr) && (tick.get_if<1>()->ms == 1000),
+        F("variant::get_if gives the alternative or null"));
+
+  utl::Status const wrong{press.get<Tick>().status()};
+  PrintStatus(wrong);
+  Check((tick.get<Tick>().ValueOr(Tick{0}).ms == 1000) &&
+            (wrong == utl::VariantError::kWrongAlternative),
+        F("variant::get returns a Result"));
+
+  auto const value{utl::Overload(
+      [](KeyPress const& key_press) -> uint32_t { return key_press.key; },
+      [](Tick const& elapsed) { return elapsed.ms; })};
+  Check((press.visit(value) == 7) && (tick.visit(value) == 1000),
+        F("variant::visit calls the lambda of the alternative"));
+}
+
+[[gnu::noinline]] void CheckNotTriviallyCopyable() {
+  using Action = utl::variant<uint8_t, utl::inplace_function<void()>>;
+  uint8_t calls{codes[0]};
+
+  Action copy{utl::inplace_function<void()>{[&calls] { ++calls; }}};
+  Action assigned{uint8_t{1}};
+  assigned = copy;    // the byte for a copy of the function
+  copy = uint8_t{2};  // the function destroyed, the byte made
+  (*assigned.get_if<1>())();
+
+  Check((calls == 1) && copy.holds_alternative<uint8_t>() &&
+            (*copy.get_if<uint8_t>() == 2),
+        F("variant of an inplace_function copies and destroys it"));
+}
+
+}  // namespace
+
+void CheckVariant() {
+  CheckMessages();
+  CheckNotTriviallyCopyable();
+}
+
+}  // namespace self_check

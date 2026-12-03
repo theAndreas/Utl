@@ -711,7 +711,7 @@ examples are built with it to show that utl does not depend on it.
 |---|---|---|---|---|---|---|
 | Basics | 2404 | 2404 | 2404 | 196 | 178 | 196 |
 | Keypad | 2452 | 2452 | 2770 | 212 | 194 | 212 |
-| SelfCheck | 20810 | 20810 | 23684 | 360 | 342 | 370 |
+| SelfCheck | 22134 | 22134 | 25042 | 360 | 342 | 370 |
 <!-- /sizes -->
 
 `ram` keeps the vtables in RAM, the default of avr-gcc; `flash` puts them into flash with the
@@ -747,7 +747,7 @@ the program takes. Where that would be a recursion that cannot happen, a rule of
 `tools/stack.toml` says what such a call never reaches, each with its reason; they are facts of
 these examples, not of every sketch. `tools/stack_cuts.txt` lists the calls each rule cuts, and
 `make stack` fails where they change, so that a changed example has the reasons read again.
-`SelfCheck` takes 205 bytes at most in `checked`, of 1704
+`SelfCheck` takes 209 bytes at most in `checked`, of 1704
 free; what it measures at run time, the paths its checks take, stays below.
 
 ## Build and check
