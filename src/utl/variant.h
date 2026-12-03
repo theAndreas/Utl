@@ -410,13 +410,27 @@ struct IsBoolSource {
                                IsIntegerSource<Bare>::kValue};
 };
 
+// kValue is whether an Arg that braces take may make the alternative, as
+// IsBoolSource says where Asked, true otherwise. Asked only of a bool that
+// braces take the Arg for, so that IsBoolSource meets no type it cannot ask
+// about, as a vector of GCC, which neither makes a bool nor is a number.
+template <bool Asked, typename Arg>
+struct TakesAsBool {
+  static constexpr bool kValue{true};
+};
+template <typename Arg>
+struct TakesAsBool<true, Arg> {
+  static constexpr bool kValue{IsBoolSource<Arg>::kValue};
+};
+
 // kValue is whether an Alternative takes an Arg: in braces, which refuse
 // narrowing, and as IsBoolSource says for a bool.
 template <typename Alternative, typename Arg>
 struct Takes {
-  static constexpr bool kValue{IsBracedFrom<Alternative, Arg>::kValue &&
-                               (!IsSame<RemoveCv<Alternative>, bool>::kValue ||
-                                IsBoolSource<Arg>::kValue)};
+  static constexpr bool kBraced{IsBracedFrom<Alternative, Arg>::kValue};
+  static constexpr bool kBool{IsSame<RemoveCv<Alternative>, bool>::kValue};
+  static constexpr bool kAsked{kBraced && kBool};
+  static constexpr bool kValue{kBraced && TakesAsBool<kAsked, Arg>::kValue};
 };
 
 // An F(First) beside those of the rest, where Arg does not narrow to First.

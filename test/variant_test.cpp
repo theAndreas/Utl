@@ -246,6 +246,21 @@ TEST_F(VariantTest, GivesAClassTheAlternativeItConvertsTo) {
   EXPECT_TRUE(text.holds_alternative<char const*>());
 }
 
+// A vector of GCC and clang: an odd type, of no class and no number, which
+// the rule of a bool alternative must not stop the build at, beside a bool or
+// not.
+using Lanes = uint8_t __attribute__((vector_size(4)));
+
+TEST_F(VariantTest, TakesAnOddTypeBesideABoolOrNot) {
+  Lanes const lanes{1, 2, 3, 4};
+
+  variant<Lanes, char const*> const alone{lanes};
+  variant<bool, Lanes> const beside{lanes};
+
+  EXPECT_EQ(alone.index(), 0u);
+  EXPECT_EQ(beside.index(), 1u);
+}
+
 TEST_F(VariantTest, GivesTheAlternativeByTypeOrIndex) {
   Event press{KeyPress{3}};
 
