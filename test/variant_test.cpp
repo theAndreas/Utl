@@ -365,6 +365,28 @@ TEST_F(VariantTest, HoldsAConstAlternativeThatIsNotTriviallyCopyable) {
   EXPECT_EQ(copy.get_if<Counted const>()->value, 5);
 }
 
+// A copy constructor of its own and the compiler's assignment, which GCC
+// calls deprecated where it is named (-Wdeprecated-copy of -Wextra): the
+// variant must not name it, or a build with -Werror stops at a warning from
+// inside the library.
+// NOLINTNEXTLINE(cppcoreguidelines-special-member-functions): C-3, the case
+struct Legacy {
+  explicit Legacy(int value_in) : value{value_in} {}
+  Legacy(Legacy const& other) : value{other.value} {}
+
+  int value;
+};
+
+TEST_F(VariantTest, HoldsAnAlternativeWithTheCompilersAssignment) {
+  variant<Legacy, uint8_t> value{Legacy{5}};
+  variant<Legacy, uint8_t> const copy{value};
+
+  value = uint8_t{1};
+
+  EXPECT_EQ(copy.get_if<Legacy>()->value, 5);
+  EXPECT_EQ(*value.get_if<uint8_t>(), 1);
+}
+
 TEST_F(VariantTest, PassesThroughASpscQueue) {
   utl::spsc_queue<Event, 4> events;
 

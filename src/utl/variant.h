@@ -400,13 +400,26 @@ struct IsCopyAssignable<
   static constexpr bool kValue{true};
 };
 
+// kValue is whether the compiler copies, moves and assigns an Alternative
+// for the variant: it is trivially copyable, and can be assigned. Assigning
+// is asked only of a type that is trivially copyable: naming the compiler's
+// assignment of one with a copy constructor of its own warns in GCC
+// (-Wdeprecated-copy), and such a type is no trivial one anyway.
+template <typename Alternative, bool = __is_trivially_copyable(Alternative)>
+struct IsTrivialAlternative {
+  static constexpr bool kValue{false};
+};
+template <typename Alternative>
+struct IsTrivialAlternative<Alternative, true> {
+  static constexpr bool kValue{IsCopyAssignable<Alternative>::kValue};
+};
+
 // kValue is whether a variant of Types takes the base of the compiler's
 // copying, moving and assigning.
 template <typename... Types>
 struct IsTrivialVariant {
   static constexpr bool kValue{
-      AllOf<(__is_trivially_copyable(RemoveCv<Types>) &&
-             IsCopyAssignable<RemoveCv<Types>>::kValue)...>::kValue};
+      AllOf<IsTrivialAlternative<RemoveCv<Types>>::kValue...>::kValue};
 };
 
 // What a call of a Visitor& with an Arg returns, and whether it can be made:
