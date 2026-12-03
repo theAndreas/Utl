@@ -239,6 +239,10 @@ struct VariantBase {
       : storage{index, static_cast<Args&&>(args)...},
         active{static_cast<uint8_t>(Index)} {}
 
+  // Nothing to destroy: a trivially copyable alternative is trivially
+  // destructible as well.
+  void Destroy() {}
+
   VariantStorage<true, Types...> storage;
   uint8_t active;
 };
@@ -429,10 +433,10 @@ struct VisitsEach {
  *          as an alternative is named by its type. Never valueless, as no
  *          constructor throws: no `valueless_by_exception()` and no
  *          `variant_npos`. Assigning a variant of the same alternative destroys
- *          and makes it, where the standard assigns it. Left out are emplace(),
- *          the constructors of `in_place_type` and `in_place_index`, swap(),
- *          `<` and its like, `monostate`, `variant_size`, `variant_alternative`
- *          and a visit of several variants.
+ *          and makes it, where the standard assigns it. Left out are the
+ *          constructors of `in_place_type` and `in_place_index`, swap(), `<`
+ *          and its like, `monostate`, `variant_size`, `variant_alternative` and
+ *          a visit of several variants.
  */
 template <typename... Types>
 class variant {
@@ -582,6 +586,48 @@ class variant {
   template <typename Alternative>
   Result<Alternative> get() const {
     return get<IndexOf<Alternative>::kValue>();
+  }
+
+  /*!
+   * \brief Destroys the alternative it holds, and makes the one at `Index` of
+   *        `args` in its place, by its constructor.
+   *
+   * For an alternative that can be neither copied nor moved, which a value
+   * cannot make. An aggregate without a constructor, as a message struct, is
+   * made of its fields only from C++20; assign it as a value instead:
+   * `event = KeyPress{3}`.
+   *
+   * \tparam Index Its index among `Types`, from 0; one beyond them stops the
+   *               build.
+   * \param[in] args What to make the alternative of, forwarded as taken.
+   * \return The new alternative.
+   *
+   * \note An argument that refers into the alternative held is gone before it
+   *       is used, as in the standard.
+   */
+  template <size_t Index, typename... Args>
+  TypeAt<Index>& emplace(Args&&... args) & {
+    state_.Destroy();
+    TypeAt<Index>* const place{__builtin_addressof(
+        internal::AlternativeAt<Index>::Of(state_.storage))};
+    // Parentheses, as the standard forwards arguments to a constructor (T-3).
+    ::new (internal::InPlace{place})
+        TypeAt<Index>(static_cast<Args&&>(args)...);
+    state_.active = static_cast<uint8_t>(Index);
+    return *place;
+  }
+
+  /*!
+   * \brief Destroys the alternative it holds, and makes the one of type
+   *        `Alternative` of `args` in its place, by its constructor.
+   *
+   * \tparam Alternative One of `Types`; any other stops the build.
+   * \param[in] args What to make the alternative of, forwarded as taken.
+   * \return The new alternative.
+   */
+  template <typename Alternative, typename... Args>
+  Alternative& emplace(Args&&... args) & {
+    return emplace<IndexOf<Alternative>::kValue>(static_cast<Args&&>(args)...);
   }
 
   /*!
