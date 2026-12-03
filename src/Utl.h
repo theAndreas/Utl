@@ -60,12 +60,15 @@
 #include "utl/misuse.h"             // IWYU pragma: export
 #include "utl/optional.h"           // IWYU pragma: export
 #include "utl/optional_error.h"     // IWYU pragma: export
+#include "utl/overload.h"           // IWYU pragma: export
 #include "utl/reference_wrapper.h"  // IWYU pragma: export
 #include "utl/result.h"             // IWYU pragma: export
 #include "utl/span.h"               // IWYU pragma: export
 #include "utl/spsc_queue.h"         // IWYU pragma: export
 #include "utl/status.h"             // IWYU pragma: export
 #include "utl/string_view.h"        // IWYU pragma: export
+#include "utl/variant.h"            // IWYU pragma: export
+#include "utl/variant_error.h"      // IWYU pragma: export
 
 /*!
  * \namespace utl

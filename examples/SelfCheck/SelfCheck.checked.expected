@@ -123,6 +123,12 @@ pass inplace_function keeps a lambda with this
 pass inplace_function keeps a copy of its captures
 pass inplace_function copies its callable
 pass inplace_function of a function, and emptied
+pass variant holds the alternative it is made of
+pass variant::get_if gives the alternative or null
+variant: 0
+pass variant::get returns a Result
+pass variant::visit calls the lambda of the alternative
+pass variant of an inplace_function copies and destroys it
 pass string_view of a string
 pass string_view::starts_with, ends_with
 pass string_view::find

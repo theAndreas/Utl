@@ -97,6 +97,19 @@ struct IsVoid {
   static constexpr bool kValue{IsSame<RemoveCv<T>, void>::kValue};
 };
 
+// A list of bools, for AllOf to compare as types.
+template <bool... Bs>
+struct Bools {};
+
+// std::conjunction of values: kValue is whether each of Bs is true, as a fold
+// `(Bs && ...)` of C++17. The list with a true put first is the list with a
+// true put last only if every one is true.
+template <bool... Bs>
+struct AllOf {
+  static constexpr bool kValue{
+      IsSame<Bools<true, Bs...>, Bools<Bs..., true>>::kValue};
+};
+
 // std::is_lvalue_reference: kValue is whether T is a T&, for a function that
 // has to return a reference to something that outlives the call.
 template <typename T>

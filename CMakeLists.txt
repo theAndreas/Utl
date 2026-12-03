@@ -124,6 +124,7 @@ set(test_sources
     test/misuse_test.cpp
     test/optional_reference_test.cpp
     test/optional_test.cpp
+    test/overload_test.cpp
     test/reference_wrapper_test.cpp
     test/result_reference_test.cpp
     test/result_test.cpp
@@ -131,6 +132,7 @@ set(test_sources
     test/spsc_queue_test.cpp
     test/status_test.cpp
     test/string_view_test.cpp
+    test/variant_test.cpp
     test/alpha_error.cpp
     test/beta_error.cpp)
 
