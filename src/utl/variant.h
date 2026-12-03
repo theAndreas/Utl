@@ -300,26 +300,28 @@ struct VariantBase {
 // destroyed itself, and assigned by destroying it and making the other's, so
 // that an alternative that cannot be assigned, as one with a const member,
 // can still be held. A struct, all public, as a variant holds it privately
-// and a sketch sees nothing of it.
+// and a sketch sees nothing of it. Whether it may be copied and moved at all,
+// VariantBase decides below.
 template <typename... Types>
-struct VariantBase<false, Types...> {
+struct VariantOwner {
   using OnActive = Dispatch<0, sizeof...(Types) - 1>;
 
-  VariantBase() = delete;
+  VariantOwner() = delete;
   template <size_t Index, typename... Args>
-  constexpr explicit VariantBase(InPlaceIndex<Index> index, Args&&... args)
+  constexpr explicit VariantOwner(InPlaceIndex<Index> index, Args&&... args)
       : storage{index, static_cast<Args&&>(args)...},
         active{static_cast<uint8_t>(Index)} {}
 
-  VariantBase(VariantBase const& other) : storage{}, active{other.active} {
+  VariantOwner(VariantOwner const& other) : storage{}, active{other.active} {
     OnActive::template Call<CopyAlternative>(active, storage, other.storage);
   }
 
-  VariantBase(VariantBase&& other) noexcept : storage{}, active{other.active} {
+  VariantOwner(VariantOwner&& other) noexcept
+      : storage{}, active{other.active} {
     OnActive::template Call<MoveAlternative>(active, storage, other.storage);
   }
 
-  VariantBase& operator=(VariantBase const& other) & {
+  VariantOwner& operator=(VariantOwner const& other) & {
     if (this != &other) {
       Destroy();
       active = other.active;
@@ -328,7 +330,7 @@ struct VariantBase<false, Types...> {
     return *this;
   }
 
-  VariantBase& operator=(VariantBase&& other) & noexcept {
+  VariantOwner& operator=(VariantOwner&& other) & noexcept {
     if (this != &other) {
       Destroy();
       active = other.active;
@@ -337,7 +339,7 @@ struct VariantBase<false, Types...> {
     return *this;
   }
 
-  ~VariantBase() { Destroy(); }
+  ~VariantOwner() { Destroy(); }
 
   void Destroy() {
     OnActive::template Call<DestroyAlternative>(active, storage);
@@ -345,6 +347,67 @@ struct VariantBase<false, Types...> {
 
   VariantStorage<false, Types...> storage;
   uint8_t active;
+};
+
+// kValue is whether an Alternative is made of an Arg, as CopyAlternative and
+// MoveAlternative make it: in place, in parentheses.
+template <typename Alternative, typename Arg, typename = void>
+struct IsMadeOf {
+  static constexpr bool kValue{false};
+};
+template <typename Alternative, typename Arg>
+struct IsMadeOf<
+    Alternative, Arg,
+    Void<decltype(::new (DeclVal<InPlace>()) Alternative(DeclVal<Arg>()))>> {
+  static constexpr bool kValue{true};
+};
+
+/*
+ * Bases that delete the copying, or the moving, of the class that derives
+ * from them, where Allowed is false: the compiler's own of that class is
+ * deleted then, so that a trait, as std::is_copy_constructible, says so,
+ * rather than a copy written by hand that only fails once it is made. Each
+ * keeps the other: a deleted copy keeps the move, and a deleted move, which
+ * the compiler's of the derived class then leaves out of the overloads, lets
+ * a move copy.
+ */
+template <bool Allowed>
+struct CopyGate {};
+template <>
+struct CopyGate<false> {
+  CopyGate() = default;
+  CopyGate(CopyGate const&) = delete;
+  CopyGate(CopyGate&&) noexcept = default;
+  CopyGate& operator=(CopyGate const&) = delete;
+  CopyGate& operator=(CopyGate&&) noexcept = default;
+  ~CopyGate() = default;
+};
+template <bool Allowed>
+struct MoveGate {};
+template <>
+struct MoveGate<false> {
+  MoveGate() = default;
+  MoveGate(MoveGate const&) = default;
+  MoveGate(MoveGate&&) = delete;
+  MoveGate& operator=(MoveGate const&) = default;
+  MoveGate& operator=(MoveGate&&) = delete;
+  ~MoveGate() = default;
+};
+
+// The owner, copied only where each alternative is, and moved where each
+// is, or else copied; an alternative is copied from a const one and moved
+// from one that is not, both kept without their const. Derived from the
+// owner rather than holding it (C-8), as only the compiler's copying of a
+// class with the gates among its bases is deleted with them, and a gate held
+// as a member would take a byte.
+template <typename... Types>
+struct VariantBase<false, Types...>
+    : VariantOwner<Types...>,
+      CopyGate<AllOf<IsMadeOf<RemoveCv<Types>,
+                              RemoveCv<Types> const&>::kValue...>::kValue>,
+      MoveGate<AllOf<
+          IsMadeOf<RemoveCv<Types>, RemoveCv<Types>&&>::kValue...>::kValue> {
+  using VariantOwner<Types...>::VariantOwner;
 };
 
 /*
@@ -628,7 +691,10 @@ struct monostate {
  * it copies the alternative it holds, moving moves it, and assigning one
  * destroys the alternative held and makes that of the other, so that an
  * alternative that cannot be assigned, as one with a `const` member, is held
- * as well.
+ * as well. It is copied and copy-assigned only where each alternative can be
+ * copied, and moved and move-assigned where each can be moved, or else, by a
+ * copy, where each can be copied, as `std::is_copy_constructible` and its
+ * like say.
  *
  * \tparam Types The types of the alternatives, 1 to 255 of them, each once; no
  *               reference, array, function, `void` or `volatile`, checked when

@@ -102,6 +102,37 @@ struct Pinned {
 };
 int Pinned::alive{0};
 
+// Moved, never copied, as a type that owns what it holds; of 1 byte, so that
+// the size of a variant of it shows every byte; counted as Pinned is.
+struct MovedOnly {
+  static int alive;
+
+  explicit MovedOnly(uint8_t key_in) : key{key_in} { ++alive; }
+  MovedOnly(MovedOnly const&) = delete;
+  MovedOnly(MovedOnly&& other) noexcept : key{other.key} { ++alive; }
+  MovedOnly& operator=(MovedOnly const&) = delete;
+  MovedOnly& operator=(MovedOnly&&) = delete;
+  ~MovedOnly() { --alive; }
+
+  uint8_t key;
+};
+int MovedOnly::alive{0};
+
+// Copied, never moved, as a type may declare it; counted as Pinned is.
+struct CopiedOnly {
+  static int alive;
+
+  explicit CopiedOnly(uint8_t key_in) : key{key_in} { ++alive; }
+  CopiedOnly(CopiedOnly const& other) : key{other.key} { ++alive; }
+  CopiedOnly(CopiedOnly&&) = delete;
+  CopiedOnly& operator=(CopiedOnly const&) = delete;
+  CopiedOnly& operator=(CopiedOnly&&) = delete;
+  ~CopiedOnly() { --alive; }
+
+  uint8_t key;
+};
+int CopiedOnly::alive{0};
+
 // An index of 1 byte beside the largest alternative; trivially copyable when
 // every alternative is, so that a spsc_queue takes it.
 static_assert(sizeof(variant<uint8_t, uint16_t>) == 4);
@@ -114,6 +145,24 @@ static_assert(!std::is_trivially_destructible_v<Mixed>);
 // the compiler's assignment would be deleted otherwise.
 static_assert(std::is_trivially_copyable_v<Fixed>);
 static_assert(!std::is_trivially_copyable_v<variant<Fixed, KeyPress>>);
+
+// Copied only where each alternative is, and moved where each is, or else
+// copied, so that a trait, as a container asks it, tells the truth; assigned
+// likewise, as assigning destroys one and makes the other.
+static_assert(!std::is_copy_constructible_v<variant<uint8_t, Pinned>>);
+static_assert(!std::is_move_constructible_v<variant<uint8_t, Pinned>>);
+static_assert(!std::is_copy_assignable_v<variant<uint8_t, Pinned>>);
+static_assert(!std::is_move_assignable_v<variant<uint8_t, Pinned>>);
+static_assert(!std::is_copy_constructible_v<variant<uint8_t, MovedOnly>>);
+static_assert(std::is_move_constructible_v<variant<uint8_t, MovedOnly>>);
+static_assert(!std::is_copy_assignable_v<variant<uint8_t, MovedOnly>>);
+static_assert(std::is_move_assignable_v<variant<uint8_t, MovedOnly>>);
+static_assert(std::is_copy_constructible_v<variant<uint8_t, CopiedOnly>>);
+static_assert(std::is_move_constructible_v<variant<uint8_t, CopiedOnly>>);
+static_assert(std::is_copy_assignable_v<variant<uint8_t, CopiedOnly>>);
+static_assert(std::is_move_assignable_v<variant<uint8_t, CopiedOnly>>);
+// Deciding it costs no byte.
+static_assert(sizeof(variant<uint8_t, MovedOnly>) == 2);
 
 // Made, asked and read when compiled.
 constexpr Event kTick{Tick{5}};
@@ -182,11 +231,15 @@ class VariantTest : public ::testing::Test {
     Counted::copies = 0;
     Counted::moves = 0;
     Pinned::alive = 0;
+    MovedOnly::alive = 0;
+    CopiedOnly::alive = 0;
   }
   // Each alternative made was destroyed.
   void TearDown() override {
     EXPECT_EQ(Counted::alive, 0);
     EXPECT_EQ(Pinned::alive, 0);
+    EXPECT_EQ(MovedOnly::alive, 0);
+    EXPECT_EQ(CopiedOnly::alive, 0);
   }
 };
 
@@ -499,6 +552,25 @@ TEST_F(VariantTest, MovesAnAlternativeThatIsNotTriviallyCopyable) {
   EXPECT_EQ(Counted::moves, moves_before + 1);
   EXPECT_EQ(Counted::copies, copies_before);
   EXPECT_EQ(moved.get_if<Counted>()->value, 5);
+}
+
+TEST_F(VariantTest, MovesAnAlternativeThatCannotBeCopied) {
+  variant<uint8_t, MovedOnly> original{MovedOnly{5}};
+
+  variant<uint8_t, MovedOnly> const moved{
+      static_cast<variant<uint8_t, MovedOnly>&&>(original)};
+
+  EXPECT_EQ(moved.get_if<MovedOnly>()->key, 5);
+}
+
+TEST_F(VariantTest, CopiesAnAlternativeThatCannotBeMovedWhenMoved) {
+  CopiedOnly const five{5};
+  variant<uint8_t, CopiedOnly> original{five};
+
+  variant<uint8_t, CopiedOnly> const moved{
+      static_cast<variant<uint8_t, CopiedOnly>&&>(original)};
+
+  EXPECT_EQ(moved.get_if<CopiedOnly>()->key, 5);
 }
 
 TEST_F(VariantTest, DestroysTheAlternativeItHeldWhenAssigned) {
