@@ -437,9 +437,12 @@ value makes the alternative an overload for each type would take it as, leaving 
 would narrow to, as in C++20, so `variant<uint8_t, uint16_t>{int32_t{300}}` does not compile,
 and a pointer never makes a `bool`, on avr-gcc 7.3 too. A number written as it is, `5`, is an
 `int`, 16 bits on the Uno and 32 on the host, so `variant<int16_t, int32_t>{5}` holds the
-`int16_t` on the one and the `int32_t` on the other: name the type, `int32_t{5}`. It is the largest alternative and an index of 1 byte: an `Event` is 5 bytes
-on the Uno. If every alternative is trivially copyable, so is the variant, and a `spsc_queue`
-takes it; any other alternative is copied, moved and destroyed when the variant is.
+`int16_t` on the one and the `int32_t` on the other: name the type, `int32_t{5}`. It is the
+largest alternative and an index of 1 byte: an `Event` is 5 bytes on the Uno. If every
+alternative is trivially copyable and can be assigned, the variant is trivially copyable, and a
+`spsc_queue` takes it; any other alternative is copied, moved and destroyed when the variant is,
+and assigned by destroying it and making the other, so that one with a `const` member is held as
+well.
 
 `index()`, `holds_alternative<T>()`, `get_if<T>()` and `visit(f)` are members, where the standard
 has functions beside the class, which would have to be its friends; C++26 makes `visit()` a member

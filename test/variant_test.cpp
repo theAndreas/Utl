@@ -38,6 +38,15 @@ struct Tick {
 
 using Event = variant<KeyPress, Tick>;
 
+// Trivially copyable, but not assignable, as its key never changes: a
+// message as a sketch may write it, which the variant has to hold.
+struct Fixed {
+  // FN-15: the const member is what the test is of; it lies in no class of
+  // src/.
+  // NOLINTNEXTLINE(cppcoreguidelines-avoid-const-or-ref-data-members)
+  uint8_t const key;
+};
+
 // An alternative that is not trivially copyable, and counts how many of it
 // live and how each came to be, so that a test sees every copy, move and
 // destruction a variant makes.
@@ -95,6 +104,10 @@ static_assert(std::is_trivially_copyable_v<Event>);
 static_assert(std::is_trivially_destructible_v<Event>);
 static_assert(!std::is_trivially_copyable_v<Mixed>);
 static_assert(!std::is_trivially_destructible_v<Mixed>);
+// Trivially copyable only where each alternative is assignable as well, as
+// the compiler's assignment would be deleted otherwise.
+static_assert(std::is_trivially_copyable_v<Fixed>);
+static_assert(!std::is_trivially_copyable_v<variant<Fixed, KeyPress>>);
 
 // Made, asked and read when compiled.
 constexpr Event kTick{Tick{5}};
@@ -283,6 +296,16 @@ TEST_F(VariantTest, TakesAnotherAlternativeWhenAssigned) {
 
   EXPECT_TRUE(event.holds_alternative<Tick>());
   EXPECT_EQ(event.get_if<Tick>()->ms, 20u);
+}
+
+// Destroyed and made anew, as is an alternative that is not trivially
+// copyable, and so no longer trivially copyable itself.
+TEST_F(VariantTest, AssignsAnAlternativeThatCannotBeAssigned) {
+  variant<Fixed, KeyPress> message{KeyPress{1}};
+
+  message = Fixed{2};
+
+  EXPECT_EQ(message.get_if<Fixed>()->key, 2);
 }
 
 TEST_F(VariantTest, PassesThroughASpscQueue) {

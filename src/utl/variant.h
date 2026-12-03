@@ -80,7 +80,8 @@ struct TypeAtImpl<Index, First, Rest...> {
  * union of the first and a union of the rest, as a union cannot take a pack.
  * A constexpr constructor makes the alternative at Index, so that a variant of
  * trivial types is made when compiled. Alternatives that are not all
- * trivially copyable need a destructor of the union, which then does nothing:
+ * trivially copyable and assignable need a destructor of the union, which then
+ * does nothing:
  * the variant destroys what it made. The end of the list is a byte, made by
  * the default constructor, so that a union made empty has a member made.
  */
@@ -121,8 +122,8 @@ union VariantStorage<false, First, Rest...> {
       : rest{InPlaceIndex<Index - 1>{}, static_cast<Args&&>(args)...} {}
   // NOLINTNEXTLINE(modernize-use-equals-default): = default would be deleted.
   ~VariantStorage() {}
-  // Deleted already by the alternatives, which are not trivially copyable;
-  // said here, as the variant copies and moves the one it holds itself.
+  // Deleted, as the variant copies and moves the one it holds itself; by an
+  // alternative that is not trivially copyable, already.
   VariantStorage(VariantStorage const&) = delete;
   VariantStorage& operator=(VariantStorage const&) = delete;
 
@@ -236,10 +237,10 @@ struct VisitMovedAlternative {
 
 /*
  * The storage and the index of the alternative it holds. For alternatives
- * that are all trivially copyable, copying, moving and destroying are those
- * of the compiler, and a variant of them is trivially copyable itself, as a
- * spsc_queue asks of its elements: its bytes are copied, those of the
- * alternatives it does not hold among them.
+ * that are all trivially copyable and assignable, copying, moving and
+ * destroying are those of the compiler, and a variant of them is trivially
+ * copyable itself, as a spsc_queue asks of its elements: its bytes are
+ * copied, those of the alternatives it does not hold among them.
  */
 template <bool Trivial, typename... Types>
 struct VariantBase {
@@ -257,7 +258,9 @@ struct VariantBase {
 };
 
 // For alternatives that are not: the one it holds is copied, moved and
-// destroyed itself. A struct, all public, as a variant holds it privately
+// destroyed itself, and assigned by destroying it and making the other's, so
+// that an alternative that cannot be assigned, as one with a const member,
+// can still be held. A struct, all public, as a variant holds it privately
 // and a sketch sees nothing of it.
 template <typename... Types>
 struct VariantBase<false, Types...> {
@@ -277,8 +280,6 @@ struct VariantBase<false, Types...> {
     OnActive::template Call<MoveAlternative>(active, storage, other.storage);
   }
 
-  // Destroys the alternative it holds and makes that of `other`, even where
-  // both are of one type: a type need not be assignable to be held.
   VariantBase& operator=(VariantBase const& other) & {
     if (this != &other) {
       Destroy();
@@ -392,6 +393,28 @@ struct Chooser<Arg, Index, First, Rest...>
     : ChooserStep<Takes<First, Arg>::kValue, Arg, Index, First, Rest...> {};
 template <typename Arg, typename... Types>
 using ChosenIndex = decltype(Chooser<Arg, 0, Types...>::Choose(DeclVal<Arg>()));
+
+// kValue is whether an Alternative can be assigned a copy of another: the
+// compiler's assignment of a union of it is deleted otherwise.
+template <typename Alternative, typename = void>
+struct IsCopyAssignable {
+  static constexpr bool kValue{false};
+};
+template <typename Alternative>
+struct IsCopyAssignable<
+    Alternative,
+    Void<decltype(DeclVal<Alternative&>() = DeclVal<Alternative const&>())>> {
+  static constexpr bool kValue{true};
+};
+
+// kValue is whether a variant of Types takes the base of the compiler's
+// copying, moving and assigning.
+template <typename... Types>
+struct IsTrivialVariant {
+  static constexpr bool kValue{
+      AllOf<(__is_trivially_copyable(Types) &&
+             IsCopyAssignable<Types>::kValue)...>::kValue};
+};
 
 // What a call of a Visitor& with an Arg returns, and whether it can be made:
 // void and false if not, so that visit() says so in its own words.
@@ -513,11 +536,13 @@ struct monostate {
  *       Name the type, `int32_t{5}`, for one alternative on every target.
  *
  * It is the largest alternative and an index of 1 byte: an Event is 5 bytes
- * on the Uno. If every alternative is trivially copyable, so is the variant,
- * as a spsc_queue asks of its elements, and one made of a constant value is a
- * constant when compiled. Otherwise copying it copies the alternative it
- * holds, moving moves it, and assigning one destroys the alternative held and
- * makes that of the other.
+ * on the Uno. If every alternative is trivially copyable and can be assigned,
+ * the variant is trivially copyable, as a spsc_queue asks of its elements, and
+ * one made of a constant value is a constant when compiled. Otherwise copying
+ * it copies the alternative it holds, moving moves it, and assigning one
+ * destroys the alternative held and makes that of the other, so that an
+ * alternative that cannot be assigned, as one with a `const` member, is held
+ * as well.
  *
  * \tparam Types The types of the alternatives, 1 to 255 of them, each once; no
  *               reference, array or `void`, which a union cannot hold. The
@@ -807,8 +832,7 @@ class variant {
   }
 
  private:
-  internal::VariantBase<
-      internal::AllOf<__is_trivially_copyable(Types)...>::kValue, Types...>
+  internal::VariantBase<internal::IsTrivialVariant<Types...>::kValue, Types...>
       state_;
 };
 
