@@ -10,6 +10,8 @@
 #ifndef UTL_SRC_UTL_INTERNAL_TYPE_TRAITS_H_
 #define UTL_SRC_UTL_INTERNAL_TYPE_TRAITS_H_
 
+#include <stddef.h>
+
 namespace utl {
 namespace internal {
 
@@ -80,6 +82,12 @@ using RemoveReference = typename RemoveReferenceImpl<T>::Type;
 template <typename T>
 using RemoveCvRef = RemoveCv<RemoveReference<T>>;
 
+// std::move: `value` as an rvalue, to be moved from.
+template <typename T>
+constexpr RemoveReference<T>&& Move(T&& value) {
+  return static_cast<RemoveReference<T>&&>(value);
+}
+
 // std::is_same: kValue is whether A and B are one type.
 template <typename A, typename B>
 struct IsSame {
@@ -121,6 +129,12 @@ struct IsLvalueReference<T&> {
   static constexpr bool kValue{true};
 };
 
+// std::is_reference: kValue is whether T is a T& or a T&&.
+template <typename T>
+struct IsReference {
+  static constexpr bool kValue{!IsSame<RemoveReference<T>, T>::kValue};
+};
+
 // std::enable_if_t: void, if B is true; no type, and so no overload, if not.
 template <bool B>
 struct EnableIfImpl {};
@@ -146,6 +160,33 @@ struct IsPointer<T* const> {
   static constexpr bool kValue{true};
 };
 
+// kValue is whether T, an arithmetic type, is an integer: 1 / 2 is 0 there
+// and not in floating point. bool is none, as 1 / 1 is not 0. The compiler
+// computes the division alone; no float is computed when running (H-7). Meant
+// for arithmetic types, which a caller has to ensure: of any other it may not
+// compile, or say what the type's own division says.
+template <typename T>
+struct IsInteger {
+  static constexpr bool kValue{(static_cast<T>(1) / static_cast<T>(2)) ==
+                               static_cast<T>(0)};
+};
+
+// std::is_array: kValue is whether T is an array, of known size or not. The
+// arrays are the types asked about, not ones the code keeps, which T-20 is
+// about.
+template <typename T>
+struct IsArray {
+  static constexpr bool kValue{false};
+};
+template <typename T>
+struct IsArray<T[]> {  // NOLINT(modernize-avoid-c-arrays): T-20, asked about
+  static constexpr bool kValue{true};
+};
+template <typename T, size_t N>
+struct IsArray<T[N]> {  // NOLINT(modernize-avoid-c-arrays): T-20, asked about
+  static constexpr bool kValue{true};
+};
+
 // std::is_const: kValue is whether T is const at the top.
 template <typename T>
 struct IsConst {
@@ -153,6 +194,16 @@ struct IsConst {
 };
 template <typename T>
 struct IsConst<T const> {
+  static constexpr bool kValue{true};
+};
+
+// std::is_volatile: kValue is whether T is volatile at the top.
+template <typename T>
+struct IsVolatile {
+  static constexpr bool kValue{false};
+};
+template <typename T>
+struct IsVolatile<T volatile> {
   static constexpr bool kValue{true};
 };
 

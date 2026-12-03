@@ -128,6 +128,7 @@ pass variant::get_if gives the alternative or null
 variant: 0
 pass variant::get returns a Result
 pass variant::visit calls the lambda of the alternative
+pass variant makes no bool of a pointer
 pass variant of an inplace_function copies and destroys it
 pass string_view of a string
 pass string_view::starts_with, ends_with

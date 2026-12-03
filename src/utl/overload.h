@@ -29,7 +29,7 @@ struct Overloaded;
 
 template <typename F>
 struct Overloaded<F> : F {
-  explicit Overloaded(F const& f) : F{f} {}
+  constexpr explicit Overloaded(F const& f) : F{f} {}
 
   using F::operator();
 };
@@ -38,7 +38,7 @@ struct Overloaded<F> : F {
 template <typename F, typename... Rest>
 // NOLINTNEXTLINE(misc-multiple-inheritance): C-8, the idiom itself, as above
 struct Overloaded<F, Rest...> : F, Overloaded<Rest...> {
-  explicit Overloaded(F const& f, Rest const&... rest)
+  constexpr explicit Overloaded(F const& f, Rest const&... rest)
       : F{f}, Overloaded<Rest...>{rest...} {}
 
   using F::operator();
@@ -71,7 +71,7 @@ struct Overloaded<F, Rest...> : F, Overloaded<Rest...> {
  *          does not have.
  */
 template <typename... Fs>
-internal::Overloaded<Fs...> Overload(Fs const&... fs) {
+constexpr internal::Overloaded<Fs...> Overload(Fs const&... fs) {
   return internal::Overloaded<Fs...>{fs...};
 }
 

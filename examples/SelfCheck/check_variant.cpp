@@ -6,6 +6,7 @@
 // copied and destroyed through code of its own.
 
 #include <Utl.h>
+#include <WString.h>
 #include <stdint.h>
 
 #include "self_check.h"
@@ -22,6 +23,35 @@ struct Tick {
 };
 
 using Event = utl::variant<KeyPress, Tick>;
+
+// kValue is whether a Variant is made of an Arg, as a sketch would make it.
+// The Arg is a null pointer dereferenced in decltype, which evaluates nothing:
+// a value of the type without a function to declare for it.
+template <typename Variant, typename Arg, typename = void>
+struct Makes {
+  static constexpr bool kValue{false};
+};
+template <typename Variant, typename Arg>
+struct Makes<Variant, Arg,
+             decltype(static_cast<void>(
+                 Variant{*static_cast<Arg*>(nullptr)}))> {
+  static constexpr bool kValue{true};
+};
+
+// avr-gcc 7.3 counts neither a pointer to bool as narrowing, as C++20 does
+// since P1957, nor a float, as C++11 does already and avr-gcc 7.3 misses, and
+// lets a class through that converts by a pointer, as String does: the
+// variant has to leave the bool out of each itself. Checked when compiling, by
+// the compiler of the board. A float is named here as a type to check, not
+// computed with (H-7).
+using Flagged = utl::variant<bool, KeyPress>;
+static_assert(!Makes<Flagged, String>::kValue,
+              "a String makes no bool of a variant");
+static_assert(!Makes<Flagged, float>::kValue,
+              "a float makes no bool of a variant");
+static_assert(!Makes<Flagged, void (*)()>::kValue,
+              "a pointer to a function makes no bool of a variant");
+static_assert(Makes<Flagged, bool>::kValue, "a bool makes the bool");
 
 static_assert(sizeof(Event) == 5,
               "a variant is its largest alternative and an index of 1 byte");
@@ -49,8 +79,13 @@ Event MakeEvent(bool press) {
   Check((press.index() == 0) && press.holds_alternative<KeyPress>() &&
             (tick.index() == 1) && tick.holds_alternative<Tick>(),
         F("variant holds the alternative it is made of"));
-  Check((press.get_if<KeyPress>()->key == 7) &&
-            (press.get_if<Tick>() == nullptr) && (tick.get_if<1>()->ms == 1000),
+  // Each checked for null before it is read: a wrong alternative prints FAIL
+  // rather than reading address 0.
+  KeyPress const* const held_press{press.get_if<KeyPress>()};
+  Tick const* const held_tick{tick.get_if<1>()};
+  bool const press_read{(held_press != nullptr) && (held_press->key == 7)};
+  bool const tick_read{(held_tick != nullptr) && (held_tick->ms == 1000)};
+  Check(press_read && tick_read && (press.get_if<Tick>() == nullptr),
         F("variant::get_if gives the alternative or null"));
 
   utl::Status const wrong{press.get<Tick>().status()};
@@ -66,6 +101,14 @@ Event MakeEvent(bool press) {
         F("variant::visit calls the lambda of the alternative"));
 }
 
+// avr-gcc 7.3 does not count a pointer to bool as narrowing, as C++20 and the
+// compilers of the host do; the variant has to leave the bool out.
+[[gnu::noinline]] void CheckNoBoolOfAPointer() {
+  utl::variant<bool, utl::string_view> const text{"text"};
+  Check(text.holds_alternative<utl::string_view>(),
+        F("variant makes no bool of a pointer"));
+}
+
 [[gnu::noinline]] void CheckNotTriviallyCopyable() {
   using Action = utl::variant<uint8_t, utl::inplace_function<void()>>;
   uint8_t calls{codes[0]};
@@ -74,10 +117,14 @@ Event MakeEvent(bool press) {
   Action assigned{uint8_t{1}};
   assigned = copy;    // the byte for a copy of the function
   copy = uint8_t{2};  // the function destroyed, the byte made
-  (*assigned.get_if<1>())();
+  utl::inplace_function<void()> const* const action{assigned.get_if<1>()};
+  if (action != nullptr) {
+    (*action)();
+  }
 
-  Check((calls == 1) && copy.holds_alternative<uint8_t>() &&
-            (*copy.get_if<uint8_t>() == 2),
+  uint8_t const* const number{copy.get_if<uint8_t>()};
+  bool const number_made{(number != nullptr) && (*number == 2)};
+  Check((calls == 1) && number_made,
         F("variant of an inplace_function copies and destroys it"));
 }
 
@@ -85,6 +132,7 @@ Event MakeEvent(bool press) {
 
 void CheckVariant() {
   CheckMessages();
+  CheckNoBoolOfAPointer();
   CheckNotTriviallyCopyable();
 }
 

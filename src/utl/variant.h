@@ -80,9 +80,14 @@ struct TypeAtImpl<Index, First, Rest...> {
  * union of the first and a union of the rest, as a union cannot take a pack.
  * A constexpr constructor makes the alternative at Index, so that a variant of
  * trivial types is made when compiled. Alternatives that are not all
- * trivially copyable need a destructor of the union, which then does nothing:
+ * trivially copyable and assignable need a destructor of the union, which then
+ * does nothing:
  * the variant destroys what it made. The end of the list is a byte, made by
  * the default constructor, so that a union made empty has a member made.
+ *
+ * An alternative is kept without its const, so that it is made and
+ * destroyed in place like any other; the variant gives it out as declared,
+ * const, through get_if(), emplace() and visit().
  */
 template <bool Trivial, typename... Types>
 union VariantStorage {
@@ -105,7 +110,7 @@ union VariantStorage<true, First, Rest...> {
                                     Args&&... args)
       : rest{InPlaceIndex<Index - 1>{}, static_cast<Args&&>(args)...} {}
 
-  First first;
+  RemoveCv<First> first;
   VariantStorage<true, Rest...> rest;
 };
 template <typename First, typename... Rest>
@@ -121,12 +126,12 @@ union VariantStorage<false, First, Rest...> {
       : rest{InPlaceIndex<Index - 1>{}, static_cast<Args&&>(args)...} {}
   // NOLINTNEXTLINE(modernize-use-equals-default): = default would be deleted.
   ~VariantStorage() {}
-  // Deleted already by the alternatives, which are not trivially copyable;
-  // said here, as the variant copies and moves the one it holds itself.
+  // Deleted, as the variant copies and moves the one it holds itself; by an
+  // alternative that is not trivially copyable, already.
   VariantStorage(VariantStorage const&) = delete;
   VariantStorage& operator=(VariantStorage const&) = delete;
 
-  First first;
+  RemoveCv<First> first;
   VariantStorage<false, Rest...> rest;
 };
 
@@ -162,7 +167,7 @@ struct AlternativeAt<0> {
 template <size_t Index, size_t Last>
 struct Dispatch {
   template <typename Operation, typename... Args>
-  static auto Call(uint8_t index, Args&&... args)
+  static constexpr auto Call(uint8_t index, Args&&... args)
       -> decltype(Operation::template At<Index>(static_cast<Args&&>(args)...)) {
     return (index == Index)
                ? Operation::template At<Index>(static_cast<Args&&>(args)...)
@@ -173,7 +178,7 @@ struct Dispatch {
 template <size_t Last>
 struct Dispatch<Last, Last> {
   template <typename Operation, typename... Args>
-  static auto Call(uint8_t /*index*/, Args&&... args)
+  static constexpr auto Call(uint8_t /*index*/, Args&&... args)
       -> decltype(Operation::template At<Last>(static_cast<Args&&>(args)...)) {
     return Operation::template At<Last>(static_cast<Args&&>(args)...);
   }
@@ -181,7 +186,9 @@ struct Dispatch<Last, Last> {
 
 // What Dispatch does with the alternative at Index.
 
-// Makes a copy of the alternative of `from` in `to`, where none is made.
+// Makes a copy of the alternative of `from` in `to`, where none is made. In
+// parentheses here and below, as the standard makes an object of an object
+// (T-3): braces would choose a constructor of an initializer_list.
 struct CopyAlternative {
   template <size_t Index, typename Storage>
   static void At(Storage& to, Storage const& from) {
@@ -212,25 +219,67 @@ struct DestroyAlternative {
 
 struct EqualAlternatives {
   template <size_t Index, typename Storage>
-  static bool At(Storage const& a, Storage const& b) {
+  static constexpr bool At(Storage const& a, Storage const& b) {
     return AlternativeAt<Index>::Of(a) == AlternativeAt<Index>::Of(b);
   }
 };
 
+// Declared, const where Kept is.
+template <typename Kept, typename Declared>
+struct WithConstOf {
+  using Type = Declared;
+};
+template <typename Kept, typename Declared>
+struct WithConstOf<Kept const, Declared> {
+  using Type = Declared const;
+};
+
+/*
+ * The alternative at Index of a storage, kept without its const, as Types
+ * declare it, and const where the storage is: a visitor must not write a
+ * const alternative. It returns the member of the storage, never a parameter
+ * of its own, whose reference a temporary would outlive.
+ */
+template <typename... Types>
+struct DeclaredAt {
+  template <size_t Index, typename Storage>
+  using Type =
+      typename WithConstOf<Storage,
+                           typename TypeAtImpl<Index, Types...>::Type>::Type;
+
+  template <size_t Index, typename Storage>
+  static constexpr Type<Index, Storage>& Of(Storage& storage) {
+    return AlternativeAt<Index>::Of(storage);
+  }
+};
+
+// Calls the visitor with the alternative as Types declare it.
+template <typename... Types>
 struct VisitAlternative {
   template <size_t Index, typename Visitor, typename Storage>
-  static auto At(Visitor& visitor, Storage& storage)
-      -> decltype(visitor(AlternativeAt<Index>::Of(storage))) {
-    return visitor(AlternativeAt<Index>::Of(storage));
+  static constexpr auto At(Visitor& visitor, Storage& storage)
+      -> decltype(visitor(DeclaredAt<Types...>::template Of<Index>(storage))) {
+    return visitor(DeclaredAt<Types...>::template Of<Index>(storage));
+  }
+};
+
+// As VisitAlternative, the alternative of a temporary variant moved out.
+template <typename... Types>
+struct VisitMovedAlternative {
+  template <size_t Index, typename Visitor, typename Storage>
+  static constexpr auto At(Visitor& visitor, Storage& storage)
+      -> decltype(visitor(
+          Move(DeclaredAt<Types...>::template Of<Index>(storage)))) {
+    return visitor(Move(DeclaredAt<Types...>::template Of<Index>(storage)));
   }
 };
 
 /*
  * The storage and the index of the alternative it holds. For alternatives
- * that are all trivially copyable, copying, moving and destroying are those
- * of the compiler, and a variant of them is trivially copyable itself, as a
- * spsc_queue asks of its elements: its bytes are copied, those of the
- * alternatives it does not hold among them.
+ * that are all trivially copyable and assignable, copying, moving and
+ * destroying are those of the compiler, and a variant of them is trivially
+ * copyable itself, as a spsc_queue asks of its elements: its bytes are
+ * copied, those of the alternatives it does not hold among them.
  */
 template <bool Trivial, typename... Types>
 struct VariantBase {
@@ -248,7 +297,9 @@ struct VariantBase {
 };
 
 // For alternatives that are not: the one it holds is copied, moved and
-// destroyed itself. A struct, all public, as a variant holds it privately
+// destroyed itself, and assigned by destroying it and making the other's, so
+// that an alternative that cannot be assigned, as one with a const member,
+// can still be held. A struct, all public, as a variant holds it privately
 // and a sketch sees nothing of it.
 template <typename... Types>
 struct VariantBase<false, Types...> {
@@ -268,8 +319,6 @@ struct VariantBase<false, Types...> {
     OnActive::template Call<MoveAlternative>(active, storage, other.storage);
   }
 
-  // Destroys the alternative it holds and makes that of `other`, even where
-  // both are of one type: a type need not be assignable to be held.
   VariantBase& operator=(VariantBase const& other) & {
     if (this != &other) {
       Destroy();
@@ -328,8 +377,79 @@ struct IsBracedFrom<Alternative, Arg, BracedFrom<Alternative, Arg>> {
   static constexpr bool kValue{true};
 };
 
+// kValue is whether Bare is a class, a union or an enum.
+template <typename Bare>
+struct IsClassUnionOrEnum {
+  static constexpr bool kValue{__is_class(Bare) || __is_union(Bare) ||
+                               __is_enum(Bare)};
+};
+
+// kValue is whether Bare is a pointer or becomes one: a pointer to an object,
+// a function or a member, nullptr, an array or a function.
+template <typename Bare>
+struct IsPointerLike {
+  static constexpr bool kValue{
+      IsPointer<Bare>::kValue || IsMemberPointer<Bare>::kValue ||
+      IsSame<Bare, decltype(nullptr)>::kValue || IsArray<Bare>::kValue ||
+      IsFunction<Bare>::kValue};
+};
+
+// kValue is whether Bare is an integer, as IsInteger tells it from floating
+// point; asked of what is neither IsClassUnionOrEnum nor IsPointerLike, which
+// of the standard types leaves the arithmetic ones.
+template <typename Bare, bool = !IsClassUnionOrEnum<Bare>::kValue &&
+                                !IsPointerLike<Bare>::kValue>
+struct IsIntegerSource {
+  static constexpr bool kValue{false};
+};
+template <typename Bare>
+struct IsIntegerSource<Bare, true> {
+  static constexpr bool kValue{IsInteger<Bare>::kValue};
+};
+
+// kValue is whether a bool alternative takes an Arg: a bool, an integer or an
+// enum, never a class, a pointer, an array, a function or floating point.
+// C++20 lets each of them make a bool as long as the conversion does not
+// narrow. A pointer to bool narrows only since P1957, which GCC 10 and clang
+// apply in every mode and avr-gcc 7.3 not at all; a floating point to bool
+// narrows since C++11, which avr-gcc 7.3 does not see, a bug of GCC fixed in
+// GCC 10; and a class converts to a bool through a pointer of its own, as
+// Arduino's String does. Leaving them all out makes the choice the same on
+// every target.
+template <typename Arg>
+struct IsBoolSource {
+  using Bare = RemoveCvRef<Arg>;
+  static constexpr bool kValue{IsSame<Bare, bool>::kValue || __is_enum(Bare) ||
+                               IsIntegerSource<Bare>::kValue};
+};
+
+// kValue is whether an Arg that braces take may make the alternative, as
+// IsBoolSource says where Asked, true otherwise. Asked only of a bool that
+// braces take the Arg for, so that a type braces do not take for a bool, as a
+// vector of GCC and clang, never meets IsBoolSource. A type they do take that
+// is no number but an extension of a compiler, as clang's _Atomic(bool), may
+// still stop the build there; no standard type does.
+template <bool Asked, typename Arg>
+struct TakesAsBool {
+  static constexpr bool kValue{true};
+};
+template <typename Arg>
+struct TakesAsBool<true, Arg> {
+  static constexpr bool kValue{IsBoolSource<Arg>::kValue};
+};
+
+// kValue is whether an Alternative takes an Arg: in braces, which refuse
+// narrowing, and as IsBoolSource says for a bool.
+template <typename Alternative, typename Arg>
+struct Takes {
+  static constexpr bool kBraced{IsBracedFrom<Alternative, Arg>::kValue};
+  static constexpr bool kBool{IsSame<RemoveCv<Alternative>, bool>::kValue};
+  static constexpr bool kAsked{kBraced && kBool};
+  static constexpr bool kValue{kBraced && TakesAsBool<kAsked, Arg>::kValue};
+};
+
 // An F(First) beside those of the rest, where Arg does not narrow to First.
-template <bool Takes, typename Arg, size_t Index, typename First,
+template <bool Taken, typename Arg, size_t Index, typename First,
           typename... Rest>
 struct ChooserStep : Chooser<Arg, Index + 1, Rest...> {
   using Chooser<Arg, Index + 1, Rest...>::Choose;
@@ -342,10 +462,44 @@ struct ChooserStep<false, Arg, Index, First, Rest...>
 
 template <typename Arg, size_t Index, typename First, typename... Rest>
 struct Chooser<Arg, Index, First, Rest...>
-    : ChooserStep<IsBracedFrom<First, Arg>::kValue, Arg, Index, First,
-                  Rest...> {};
+    : ChooserStep<Takes<First, Arg>::kValue, Arg, Index, First, Rest...> {};
 template <typename Arg, typename... Types>
 using ChosenIndex = decltype(Chooser<Arg, 0, Types...>::Choose(DeclVal<Arg>()));
+
+// kValue is whether an Alternative can be assigned a copy of another: the
+// compiler's assignment of a union of it is deleted otherwise.
+template <typename Alternative, typename = void>
+struct IsCopyAssignable {
+  static constexpr bool kValue{false};
+};
+template <typename Alternative>
+struct IsCopyAssignable<
+    Alternative,
+    Void<decltype(DeclVal<Alternative&>() = DeclVal<Alternative const&>())>> {
+  static constexpr bool kValue{true};
+};
+
+// kValue is whether the compiler copies, moves and assigns an Alternative
+// for the variant: it is trivially copyable, and can be assigned. Assigning
+// is asked only of a type that is trivially copyable: naming the compiler's
+// assignment of one with a copy constructor of its own warns in GCC
+// (-Wdeprecated-copy), and such a type is no trivial one anyway.
+template <typename Alternative, bool = __is_trivially_copyable(Alternative)>
+struct IsTrivialAlternative {
+  static constexpr bool kValue{false};
+};
+template <typename Alternative>
+struct IsTrivialAlternative<Alternative, true> {
+  static constexpr bool kValue{IsCopyAssignable<Alternative>::kValue};
+};
+
+// kValue is whether a variant of Types takes the base of the compiler's
+// copying, moving and assigning.
+template <typename... Types>
+struct IsTrivialVariant {
+  static constexpr bool kValue{
+      AllOf<IsTrivialAlternative<RemoveCv<Types>>::kValue...>::kValue};
+};
 
 // What a call of a Visitor& with an Arg returns, and whether it can be made:
 // void and false if not, so that visit() says so in its own words.
@@ -361,17 +515,31 @@ struct CallResult<Visitor, Arg,
   using Type = decltype(DeclVal<Visitor&>()(DeclVal<Arg>()));
 };
 
-// kValue is whether a Visitor& takes each of Args, and returns one type for
-// all.
+// What a Visitor& returns for the first of the alternatives, as visit()
+// passes them: the type each overload of visit() returns. Without a check of
+// its own, as the compiler forms it for every overload it weighs.
+// Through a struct, as an alias template takes no pack for a parameter that
+// is none (CWG 1430).
+template <typename Visitor, typename First, typename... Rest>
+struct VisitResultImpl {
+  using Type = typename CallResult<Visitor, First>::Type;
+};
+template <typename Visitor, typename... Args>
+using VisitResult = typename VisitResultImpl<Visitor, Args...>::Type;
+
+// Stops the build where a Visitor& does not take each of Args, or returns
+// another type for one; kValue, true, is what visit() names to have it
+// checked, in the body of the overload it calls alone.
 template <typename Visitor, typename First, typename... Rest>
 struct VisitsEach {
-  using Result = typename CallResult<Visitor, First>::Type;
-  static constexpr bool kTakesEach{
-      AllOf<CallResult<Visitor, First>::kCallable,
-            CallResult<Visitor, Rest>::kCallable...>::kValue};
-  static constexpr bool kReturnsOneType{
-      AllOf<IsSame<typename CallResult<Visitor, Rest>::Type,
-                   Result>::kValue...>::kValue};
+  static_assert(AllOf<CallResult<Visitor, First>::kCallable,
+                      CallResult<Visitor, Rest>::kCallable...>::kValue,
+                "variant: visit's visitor takes each alternative");
+  static_assert(AllOf<IsSame<typename CallResult<Visitor, Rest>::Type,
+                             VisitResult<Visitor, First>>::kValue...>::kValue,
+                "variant: visit's visitor returns one type for every "
+                "alternative");
+  static constexpr bool kValue{true};
 };
 
 }  // namespace internal
@@ -442,30 +610,51 @@ struct monostate {
  * without a value. A value makes the alternative that an overload for each
  * of `Types` would take it as, leaving out each it would narrow to, as in
  * C++20: `Event{KeyPress{3}}` holds the KeyPress, and
- * `utl::variant<uint8_t, int16_t>{5}` does not compile, as the `int` 5 would
- * narrow to either; write `int16_t{5}`. Assigning a value makes its
- * alternative in place of the one held.
+ * `utl::variant<uint8_t, uint16_t>{int32_t{300}}` does not compile, as the
+ * `int32_t` would narrow to either. A `bool` alternative takes only a `bool`,
+ * an integer or an enum, never a class, a pointer, an array, a function or
+ * floating point, so that the choice is the same on every target. Assigning a
+ * value makes its alternative in place of the one held.
+ *
+ * \note A number written as it is, as `5`, is an `int`, whose width is the
+ *       target's: `utl::variant<int16_t, int32_t>{5}` holds the `int16_t` on
+ *       the Uno, where an `int` has 16 bits, and the `int32_t` on the host.
+ *       Name the type, `int32_t{5}`, for one alternative on every target.
  *
  * It is the largest alternative and an index of 1 byte: an Event is 5 bytes
- * on the Uno. If every alternative is trivially copyable, so is the variant,
- * as a spsc_queue asks of its elements, and one made of a constant value is a
- * constant when compiled. Otherwise copying it copies the alternative it
- * holds, moving moves it, and assigning one destroys the alternative held and
- * makes that of the other.
+ * on the Uno. If every alternative is trivially copyable and can be assigned,
+ * the variant is trivially copyable, as a spsc_queue asks of its elements, and
+ * one made of a constant value is a constant when compiled. Otherwise copying
+ * it copies the alternative it holds, moving moves it, and assigning one
+ * destroys the alternative held and makes that of the other, so that an
+ * alternative that cannot be assigned, as one with a `const` member, is held
+ * as well.
  *
  * \tparam Types The types of the alternatives, 1 to 255 of them, each once; no
- *               reference, array or `void`, which a union cannot hold. The
- *               first needs a default constructor for a variant made without a
- *               value, and a type that get() returns one for its Result.
+ *               reference, array, function, `void` or `volatile`, checked when
+ *               compiled: the index is no `volatile`, and copying and comparing
+ *               read an alternative as any other. A variant shared with an
+ *               interrupt is read and written in a critical section (H-6,
+ *               AVR-2), as any data wider than a byte is. 255 compile slowly,
+ *               avr-gcc 7.3 takes most of a minute for one file. The first
+ *               needs a default constructor for a variant made without a value.
+ *               get() needs one of the type it returns, as its Result holds a
+ *               value even with an error; for a type without one, use get_if().
  *
  * \stddiff holds_alternative(), get_if(), get() and visit() are members, where
  *          the standard has functions beside the class, which would have to be
  *          its friends (CodingStyle C-12); visit() is a member from C++26 as
  *          well. get() returns a copy in a Result, with
  *          VariantError::kWrongAlternative, where `std::get` throws
- *          `bad_variant_access`, as `optional::value()` does. Each type once,
- *          as an alternative is named by its type. Never valueless, as no
- *          constructor throws: no `valueless_by_exception()` and no
+ *          `bad_variant_access`, as `optional::value()` does. A `bool`
+ *          alternative takes no class, where C++20 takes one that converts to a
+ *          `bool` without narrowing: avr-gcc 7.3 lets a class through that
+ *          converts by a pointer, as Arduino's String does, and the host
+ *          compilers do not; convert it first, `bool{flag}`. A `const`
+ *          alternative is given out as declared, but a variant of one can be
+ *          assigned, which replaces it, where `std::variant` cannot be. Each
+ *          type once, as an alternative is named by its type. Never valueless,
+ *          as no constructor throws: no `valueless_by_exception()` and no
  *          `variant_npos`. Assigning a variant of the same alternative destroys
  *          and makes it, where the standard assigns it. Left out are the
  *          constructors of `in_place_type` and `in_place_index`, swap(), `<`
@@ -475,6 +664,15 @@ struct monostate {
 template <typename... Types>
 class variant {
   static_assert(sizeof...(Types) > 0, "variant: at least one alternative");
+  static_assert(
+      internal::AllOf<
+          (internal::IsSame<internal::RemoveReference<Types>, Types>::kValue &&
+           !internal::IsArray<Types>::kValue &&
+           !internal::IsFunction<Types>::kValue &&
+           !internal::IsVoid<Types>::kValue &&
+           !internal::IsVolatile<Types>::kValue)...>::kValue,
+      "variant: no reference, array, function, void or volatile among its "
+      "types");
   static_assert(static_cast<uint8_t>(sizeof...(Types)) == sizeof...(Types),
                 "variant: at most 255 alternatives, as its index is a byte");
   static_assert(
@@ -642,11 +840,12 @@ class variant {
   template <size_t Index, typename... Args>
   TypeAt<Index>& emplace(Args&&... args) & {
     state_.Destroy();
-    TypeAt<Index>* const place{__builtin_addressof(
+    // Without its const, as it is kept so.
+    using Kept = internal::RemoveCv<TypeAt<Index>>;
+    Kept* const place{__builtin_addressof(
         internal::AlternativeAt<Index>::Of(state_.storage))};
     // Parentheses, as the standard forwards arguments to a constructor (T-3).
-    ::new (internal::InPlace{place})
-        TypeAt<Index>(static_cast<Args&&>(args)...);
+    ::new (internal::InPlace{place}) Kept(static_cast<Args&&>(args)...);
     state_.active = static_cast<uint8_t>(Index);
     return *place;
   }
@@ -676,15 +875,9 @@ class variant {
    * \return What `visitor` returns.
    */
   template <typename Visitor>
-  typename internal::CallResult<Visitor, TypeAt<0>&>::Type visit(
-      Visitor&& visitor) {
-    using Check = internal::VisitsEach<Visitor, Types&...>;
-    static_assert(Check::kTakesEach,
-                  "variant: visit's visitor takes each alternative");
-    static_assert(Check::kReturnsOneType,
-                  "variant: visit's visitor returns one type for every "
-                  "alternative");
-    return OnActive::template Call<internal::VisitAlternative>(
+  internal::VisitResult<Visitor, Types&...> visit(Visitor&& visitor) & {
+    static_assert(internal::VisitsEach<Visitor, Types&...>::kValue, "");
+    return OnActive::template Call<internal::VisitAlternative<Types...>>(
         state_.active, visitor, state_.storage);
   }
 
@@ -697,15 +890,62 @@ class variant {
    * \return What `visitor` returns.
    */
   template <typename Visitor>
-  typename internal::CallResult<Visitor, TypeAt<0> const&>::Type visit(
-      Visitor&& visitor) const {
-    using Check = internal::VisitsEach<Visitor, Types const&...>;
-    static_assert(Check::kTakesEach,
-                  "variant: visit's visitor takes each alternative");
-    static_assert(Check::kReturnsOneType,
-                  "variant: visit's visitor returns one type for every "
-                  "alternative");
-    return OnActive::template Call<internal::VisitAlternative>(
+  constexpr internal::VisitResult<Visitor, Types const&...> visit(
+      Visitor&& visitor) const& {
+    static_assert(internal::VisitsEach<Visitor, Types const&...>::kValue, "");
+    return OnActive::template Call<internal::VisitAlternative<Types...>>(
+        state_.active, visitor, state_.storage);
+  }
+
+  /*!
+   * \brief Calls `visitor` with the alternative of a temporary variant, moved
+   *        out, and returns what it returns, which is no reference.
+   *
+   * The alternative is an rvalue, so that a visitor that takes an
+   * `Alternative&` does not compile, nor one that returns a reference, checked
+   * when compiled: whether it took the alternative by `Alternative&&` or
+   * `Alternative const&`, a reference it returned into it would dangle at the
+   * end of the statement. A visitor that returns a value works:
+   * `MakeEvent().visit(f)`.
+   *
+   * \param[in] visitor What to call, with an `Alternative&&`; as for the other.
+   * \return What `visitor` returns.
+   *
+   * \stddiff `std::visit` takes a visitor that returns a reference into a
+   *          temporary too, which dangles.
+   */
+  template <typename Visitor>
+  internal::VisitResult<Visitor, Types&&...> visit(Visitor&& visitor) && {
+    static_assert(internal::VisitsEach<Visitor, Types&&...>::kValue, "");
+    static_assert(
+        !internal::IsReference<
+            internal::VisitResult<Visitor, Types&&...>>::kValue,
+        "variant: visit of a temporary returns no reference, which would "
+        "dangle");
+    return OnActive::template Call<internal::VisitMovedAlternative<Types...>>(
+        state_.active, visitor, state_.storage);
+  }
+
+  /*!
+   * \brief Calls `visitor` with the alternative of a const temporary variant,
+   *        and returns what it returns, which is no reference.
+   *
+   * As for one that is not const, so that a const temporary does not pass
+   * through the `const&` overload (CodingStyle C-16).
+   *
+   * \param[in] visitor What to call, with an `Alternative const&&`; as for the
+   *                    other.
+   * \return What `visitor` returns.
+   */
+  template <typename Visitor>
+  internal::VisitResult<Visitor, Types const&&...> visit(
+      Visitor&& visitor) const&& {
+    static_assert(internal::VisitsEach<Visitor, Types const&&...>::kValue, "");
+    static_assert(!internal::IsReference<
+                      internal::VisitResult<Visitor, Types const&&...>>::kValue,
+                  "variant: visit of a temporary returns no reference, which "
+                  "would dangle");
+    return OnActive::template Call<internal::VisitMovedAlternative<Types...>>(
         state_.active, visitor, state_.storage);
   }
 
@@ -716,7 +956,7 @@ class variant {
    * \param[in] a A variant.
    * \param[in] b Another variant.
    */
-  friend bool operator==(variant const& a, variant const& b) {
+  friend constexpr bool operator==(variant const& a, variant const& b) {
     return (a.state_.active == b.state_.active) &&
            OnActive::template Call<internal::EqualAlternatives>(
                a.state_.active, a.state_.storage, b.state_.storage);
@@ -728,13 +968,12 @@ class variant {
    * \param[in] a A variant.
    * \param[in] b Another variant.
    */
-  friend bool operator!=(variant const& a, variant const& b) {
+  friend constexpr bool operator!=(variant const& a, variant const& b) {
     return !(a == b);
   }
 
  private:
-  internal::VariantBase<
-      internal::AllOf<__is_trivially_copyable(Types)...>::kValue, Types...>
+  internal::VariantBase<internal::IsTrivialVariant<Types...>::kValue, Types...>
       state_;
 };
 

@@ -434,10 +434,17 @@ last.get<Tick>().ValueOr(Tick{0});       // a Result: VariantError::kWrongAltern
 `variant<Types...>` (`variant.h`) is `std::variant`: one value of one of its types, its
 alternatives, always one of them. Made without a value it holds the first, value-initialized; a
 value makes the alternative an overload for each type would take it as, leaving out those it
-would narrow to, as in C++20, so `variant<uint8_t, int16_t>{5}` does not compile, and
-`int16_t{5}` does. It is the largest alternative and an index of 1 byte: an `Event` is 5 bytes
-on the Uno. If every alternative is trivially copyable, so is the variant, and a `spsc_queue`
-takes it; any other alternative is copied, moved and destroyed when the variant is.
+would narrow to, as in C++20, so `variant<uint8_t, uint16_t>{int32_t{300}}` does not compile,
+and a `bool` alternative takes only a `bool`, an integer or an enum, never a class, a pointer, an
+array, a function or a `float`, so that a text, a `float` or Arduino's `String` makes no `bool` on
+avr-gcc 7.3 either, where C++20 would take a class that converts to `bool`. A number written as it is, `5`, is an
+`int`, 16 bits on the Uno and 32 on the host, so `variant<int16_t, int32_t>{5}` holds the
+`int16_t` on the one and the `int32_t` on the other: name the type, `int32_t{5}`. It is the
+largest alternative and an index of 1 byte: an `Event` is 5 bytes on the Uno. If every
+alternative is trivially copyable and can be assigned, the variant is trivially copyable, and a
+`spsc_queue` takes it; any other alternative is copied, moved and destroyed when the variant is,
+and assigned by destroying it and making the other, so that one with a `const` member is held as
+well.
 
 `index()`, `holds_alternative<T>()`, `get_if<T>()` and `visit(f)` are members, where the standard
 has functions beside the class, which would have to be its friends; C++26 makes `visit()` a member
@@ -445,7 +452,10 @@ as well. `get_if<T>()` and `get_if<I>()` give a pointer, null for another altern
 temporary variant do not compile. `get<T>()` cannot throw `bad_variant_access`, so it returns a
 copy in a `Result` with `VariantError::kWrongAlternative`, the group `variant`. `visit(f)` calls
 `f` with the alternative and returns what it returns; a visitor that misses an alternative, or
-returns another type for one, stops the build. `Overload()` (`overload.h`) makes one visitor of a
+returns another type for one, stops the build. Of a temporary variant, `MakeEvent().visit(f)`,
+the alternative is passed moved out, and a visitor that returns a reference stops the build, as
+the reference would point into what is gone at the end of the statement, where `std::visit`
+lets it dangle. `Overload()` (`overload.h`) makes one visitor of a
 lambda for each, as the `overloaded` of C++17's examples, which gnu++11 cannot write.
 `emplace<T>(args...)` destroys the alternative held and makes a `T` of `args` in its place, for a
 type that can be neither copied nor moved; an aggregate such as `KeyPress` is made of its fields
@@ -717,7 +727,7 @@ examples are built with it to show that utl does not depend on it.
 |---|---|---|---|---|---|---|
 | Basics | 2404 | 2404 | 2404 | 196 | 178 | 196 |
 | Keypad | 2452 | 2452 | 2770 | 212 | 194 | 212 |
-| SelfCheck | 22134 | 22134 | 25042 | 360 | 342 | 370 |
+| SelfCheck | 22240 | 22240 | 25148 | 360 | 342 | 370 |
 <!-- /sizes -->
 
 `ram` keeps the vtables in RAM, the default of avr-gcc; `flash` puts them into flash with the
@@ -753,7 +763,7 @@ the program takes. Where that would be a recursion that cannot happen, a rule of
 `tools/stack.toml` says what such a call never reaches, each with its reason; they are facts of
 these examples, not of every sketch. `tools/stack_cuts.txt` lists the calls each rule cuts, and
 `make stack` fails where they change, so that a changed example has the reasons read again.
-`SelfCheck` takes 209 bytes at most in `checked`, of 1704
+`SelfCheck` takes 211 bytes at most in `checked`, of 1704
 free; what it measures at run time, the paths its checks take, stays below.
 
 ## Build and check
