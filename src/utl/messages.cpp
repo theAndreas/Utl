@@ -3,10 +3,10 @@
 
 #include "utl/messages.h"
 
-#include <avr/pgmspace.h>
 #include <stdint.h>
 
 #include "utl/error_group.h"
+#include "utl/internal/pgmspace.h"
 
 namespace utl {
 namespace {

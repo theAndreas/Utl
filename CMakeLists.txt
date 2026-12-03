@@ -162,6 +162,15 @@ endfunction()
 add_variant(default)
 add_variant(checked UTL_CHECK_ACCESS=1)
 
+# A core that keeps its access to flash in pgmspace.h and has no avr/pgmspace.h, as
+# arduino-esp32: the library and every header Utl.h includes, compiled against the mock of such
+# a core, so that a file asking for avr/pgmspace.h by that name, or using what that core's
+# macros do not give, fails the build (docs/Testing.md TS-32). Only compiled, as what the
+# library computes is the same as with the mock above.
+add_library(utl_esp32 OBJECT ${library_sources} test/mock_esp32/utl.cpp)
+target_include_directories(utl_esp32 PRIVATE src test/mock_esp32 ${CMAKE_SOURCE_DIR})
+target_compile_options(utl_esp32 PRIVATE -std=gnu++11 ${CHECK_WARNINGS})
+
 # What must not compile: each file in test/compile_fail/ uses utl wrongly, and its test passes
 # only if the compiler stops it with what its line "// Expected: ..." names: the message of a
 # static_assert, or ValueOutOfRange, which make_array<T>() calls for a value that does not fit T

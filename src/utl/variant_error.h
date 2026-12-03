@@ -9,10 +9,10 @@
 #ifndef UTL_SRC_UTL_VARIANT_ERROR_H_
 #define UTL_SRC_UTL_VARIANT_ERROR_H_
 
-#include <avr/pgmspace.h>
 #include <stdint.h>
 
 #include "utl/error_group.h"
+#include "utl/internal/pgmspace.h"
 
 namespace utl {
 
