@@ -377,13 +377,27 @@ struct IsBracedFrom<Alternative, Arg, BracedFrom<Alternative, Arg>> {
   static constexpr bool kValue{true};
 };
 
+// kValue is whether Bare is a class, a union or an enum.
+template <typename Bare>
+struct IsClassUnionOrEnum {
+  static constexpr bool kValue{__is_class(Bare) || __is_union(Bare) ||
+                               __is_enum(Bare)};
+};
+
+// kValue is whether Bare is a pointer or becomes one: a pointer to an object,
+// a function or a member, nullptr, an array or a function.
+template <typename Bare>
+struct IsPointerLike {
+  static constexpr bool kValue{
+      IsPointer<Bare>::kValue || IsMemberPointer<Bare>::kValue ||
+      IsSame<Bare, decltype(nullptr)>::kValue || IsArray<Bare>::kValue ||
+      IsFunction<Bare>::kValue};
+};
+
 // kValue is whether Bare, of no class, pointer, array, function or enum, is
 // an integer, as IsInteger tells it from floating point.
-template <typename Bare,
-          bool = !__is_class(Bare) && !__is_union(Bare) && !__is_enum(Bare) &&
-                 !IsPointer<Bare>::kValue && !IsMemberPointer<Bare>::kValue &&
-                 !IsArray<Bare>::kValue && !IsFunction<Bare>::kValue &&
-                 !IsSame<Bare, decltype(nullptr)>::kValue>
+template <typename Bare, bool = !IsClassUnionOrEnum<Bare>::kValue &&
+                                !IsPointerLike<Bare>::kValue>
 struct IsIntegerSource {
   static constexpr bool kValue{false};
 };
