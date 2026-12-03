@@ -233,6 +233,16 @@ TEST_F(VariantTest, MakesNoBoolOfAPointer) {
   EXPECT_TRUE(flag.holds_alternative<bool>());
 }
 
+// A class goes to the alternative it converts to, never to the bool.
+TEST_F(VariantTest, GivesAClassTheAlternativeItConvertsTo) {
+  variant<bool, uint8_t> const number{Flag{}};
+  variant<bool, char const*> const text{ToText{}};
+
+  EXPECT_TRUE(number.holds_alternative<uint8_t>());
+  EXPECT_EQ(*number.get_if<uint8_t>(), 1);
+  EXPECT_TRUE(text.holds_alternative<char const*>());
+}
+
 TEST_F(VariantTest, GivesTheAlternativeByTypeOrIndex) {
   Event press{KeyPress{3}};
 
@@ -381,18 +391,23 @@ TEST_F(VariantTest, HoldsAConstAlternativeThatIsNotTriviallyCopyable) {
 // inside the library.
 // NOLINTNEXTLINE(cppcoreguidelines-special-member-functions): C-3, the case
 struct Legacy {
+  static int copies;
+
   explicit Legacy(int value_in) : value{value_in} {}
-  Legacy(Legacy const& other) : value{other.value} {}
+  Legacy(Legacy const& other) : value{other.value} { ++copies; }
 
   int value;
 };
+int Legacy::copies{0};
 
 TEST_F(VariantTest, HoldsAnAlternativeWithTheCompilersAssignment) {
   variant<Legacy, uint8_t> value{Legacy{5}};
+  int const copies_before{Legacy::copies};
   variant<Legacy, uint8_t> const copy{value};
 
   value = uint8_t{1};
 
+  EXPECT_EQ(Legacy::copies, copies_before + 1);
   EXPECT_EQ(copy.get_if<Legacy>()->value, 5);
   EXPECT_EQ(*value.get_if<uint8_t>(), 1);
 }
@@ -496,9 +511,10 @@ TEST_F(VariantTest, ComparesAlternativesThatAreNotTriviallyCopyable) {
 
 // The least: one alternative, which it always holds.
 TEST_F(VariantTest, CopiesASingleAlternative) {
-  variant<Counted> const one{Counted{5}};
+  variant<Counted> one{Counted{5}};
 
   variant<Counted> const copy{one};
+  one = variant<Counted>{Counted{6}};
 
   EXPECT_EQ(copy, (variant<Counted>{Counted{5}}));
   EXPECT_EQ(Counted::alive, 2);
