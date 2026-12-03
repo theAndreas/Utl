@@ -25,13 +25,15 @@ using utl::VariantError;
 
 // Two messages, as an interrupt hands them to loop().
 struct KeyPress {
-  friend bool operator==(KeyPress a, KeyPress b) { return a.key == b.key; }
+  friend constexpr bool operator==(KeyPress a, KeyPress b) {
+    return a.key == b.key;
+  }
 
   uint8_t key;
 };
 
 struct Tick {
-  friend bool operator==(Tick a, Tick b) { return a.ms == b.ms; }
+  friend constexpr bool operator==(Tick a, Tick b) { return a.ms == b.ms; }
 
   uint32_t ms;
 };
@@ -118,6 +120,12 @@ static_assert(kTick.get_if<1>()->ms == 5);
 static_assert(kTick.get_if<Tick>()->ms == 5);
 static_assert(kTick.get_if<KeyPress>() == nullptr);
 static_assert(Event{}.index() == 0);
+static_assert(kTick == Event{Tick{5}});
+static_assert(kTick != Event{Tick{6}});
+static_assert(kTick != Event{KeyPress{5}});
+static_assert(kTick.visit(Overload([](KeyPress const&) { return 0u; },
+                                   [](Tick const& tick) { return tick.ms; })) ==
+              5);
 
 // No value, one byte, and every one equal to every other, when compiled too.
 static_assert(sizeof(monostate) == 1);

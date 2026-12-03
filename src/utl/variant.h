@@ -163,7 +163,7 @@ struct AlternativeAt<0> {
 template <size_t Index, size_t Last>
 struct Dispatch {
   template <typename Operation, typename... Args>
-  static auto Call(uint8_t index, Args&&... args)
+  static constexpr auto Call(uint8_t index, Args&&... args)
       -> decltype(Operation::template At<Index>(static_cast<Args&&>(args)...)) {
     return (index == Index)
                ? Operation::template At<Index>(static_cast<Args&&>(args)...)
@@ -174,7 +174,7 @@ struct Dispatch {
 template <size_t Last>
 struct Dispatch<Last, Last> {
   template <typename Operation, typename... Args>
-  static auto Call(uint8_t /*index*/, Args&&... args)
+  static constexpr auto Call(uint8_t /*index*/, Args&&... args)
       -> decltype(Operation::template At<Last>(static_cast<Args&&>(args)...)) {
     return Operation::template At<Last>(static_cast<Args&&>(args)...);
   }
@@ -213,14 +213,14 @@ struct DestroyAlternative {
 
 struct EqualAlternatives {
   template <size_t Index, typename Storage>
-  static bool At(Storage const& a, Storage const& b) {
+  static constexpr bool At(Storage const& a, Storage const& b) {
     return AlternativeAt<Index>::Of(a) == AlternativeAt<Index>::Of(b);
   }
 };
 
 struct VisitAlternative {
   template <size_t Index, typename Visitor, typename Storage>
-  static auto At(Visitor& visitor, Storage& storage)
+  static constexpr auto At(Visitor& visitor, Storage& storage)
       -> decltype(visitor(AlternativeAt<Index>::Of(storage))) {
     return visitor(AlternativeAt<Index>::Of(storage));
   }
@@ -229,7 +229,7 @@ struct VisitAlternative {
 // As VisitAlternative, the alternative of a temporary variant moved out.
 struct VisitMovedAlternative {
   template <size_t Index, typename Visitor, typename Storage>
-  static auto At(Visitor& visitor, Storage& storage)
+  static constexpr auto At(Visitor& visitor, Storage& storage)
       -> decltype(visitor(Move(AlternativeAt<Index>::Of(storage)))) {
     return visitor(Move(AlternativeAt<Index>::Of(storage)));
   }
@@ -791,7 +791,7 @@ class variant {
    * \return What `visitor` returns.
    */
   template <typename Visitor>
-  internal::VisitResult<Visitor, Types const&...> visit(
+  constexpr internal::VisitResult<Visitor, Types const&...> visit(
       Visitor&& visitor) const& {
     static_assert(internal::VisitsEach<Visitor, Types const&...>::kValue, "");
     return OnActive::template Call<internal::VisitAlternative>(
@@ -824,7 +824,7 @@ class variant {
    * \param[in] a A variant.
    * \param[in] b Another variant.
    */
-  friend bool operator==(variant const& a, variant const& b) {
+  friend constexpr bool operator==(variant const& a, variant const& b) {
     return (a.state_.active == b.state_.active) &&
            OnActive::template Call<internal::EqualAlternatives>(
                a.state_.active, a.state_.storage, b.state_.storage);
@@ -836,7 +836,7 @@ class variant {
    * \param[in] a A variant.
    * \param[in] b Another variant.
    */
-  friend bool operator!=(variant const& a, variant const& b) {
+  friend constexpr bool operator!=(variant const& a, variant const& b) {
     return !(a == b);
   }
 
