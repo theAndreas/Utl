@@ -4,9 +4,11 @@
 // variant: one value of several types.
 
 #include <gtest/gtest.h>
+#include <utl/inplace_function.h>
 #include <utl/optional.h>
 #include <utl/overload.h>
 #include <utl/spsc_queue.h>
+#include <utl/string_view.h>
 #include <utl/variant.h>
 #include <utl/variant_error.h>
 
@@ -120,6 +122,8 @@ static_assert(std::is_constructible_v<variant<uint8_t, int32_t>, int16_t>);
 static_assert(!std::is_constructible_v<variant<uint8_t, uint16_t>, int32_t>);
 static_assert(!std::is_constructible_v<Event, uint8_t>);
 static_assert(!std::is_convertible_v<Event, KeyPress>);
+// Nor of a pointer that only a bool would take.
+static_assert(!std::is_constructible_v<variant<bool, uint8_t>, char const*>);
 
 class VariantTest : public ::testing::Test {
  protected:
@@ -165,6 +169,21 @@ TEST_F(VariantTest, ChoosesTheAlternativeAsAnOverloadWould) {
   EXPECT_TRUE(widened.holds_alternative<uint32_t>());
   EXPECT_EQ(*widened.get_if<uint32_t>(), 300u);
   EXPECT_TRUE(exact.holds_alternative<bool>());
+}
+
+void DoNothing() {}
+
+// A pointer makes no bool, as in C++20: a text makes the string_view and a
+// function the inplace_function, though either is a pointer that converts to
+// a bool. SelfCheck shows it on avr-gcc 7.3, which alone would take the bool.
+TEST_F(VariantTest, MakesNoBoolOfAPointer) {
+  variant<bool, utl::string_view> const text{"text"};
+  variant<bool, utl::inplace_function<void()>> const action{&DoNothing};
+  variant<bool, uint8_t> const flag{true};
+
+  EXPECT_TRUE(text.holds_alternative<utl::string_view>());
+  EXPECT_TRUE(action.holds_alternative<utl::inplace_function<void()>>());
+  EXPECT_TRUE(flag.holds_alternative<bool>());
 }
 
 TEST_F(VariantTest, GivesTheAlternativeByTypeOrIndex) {

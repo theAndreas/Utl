@@ -64,6 +64,12 @@ Event MakeEvent(bool press) {
       [](Tick const& elapsed) { return elapsed.ms; })};
   Check((press.visit(value) == 7) && (tick.visit(value) == 1000),
         F("variant::visit calls the lambda of the alternative"));
+
+  // avr-gcc 7.3 does not count a pointer to bool as narrowing, as C++20 and
+  // the compilers of the host do; the variant has to leave the bool out.
+  utl::variant<bool, utl::string_view> const text{"text"};
+  Check(text.holds_alternative<utl::string_view>(),
+        F("variant makes no bool of a pointer"));
 }
 
 [[gnu::noinline]] void CheckNotTriviallyCopyable() {

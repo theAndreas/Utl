@@ -328,6 +328,44 @@ struct IsBracedFrom<Alternative, Arg, BracedFrom<Alternative, Arg>> {
   static constexpr bool kValue{true};
 };
 
+// kValue is whether Type is an array, of known size or not.
+template <typename Type>
+struct IsArray {
+  static constexpr bool kValue{false};
+};
+template <typename Element>
+struct IsArray<Element[]> {  // NOLINT(modernize-avoid-c-arrays): T-20, tested
+  static constexpr bool kValue{true};
+};
+template <typename Element, size_t Size>
+struct IsArray<Element[Size]> {  // NOLINT(modernize-avoid-c-arrays): T-20
+  static constexpr bool kValue{true};
+};
+
+// kValue is whether an Arg becomes a bool only as a pointer: a pointer, a
+// pointer to a member, or an array or a function, which decay to one.
+template <typename Arg>
+struct IsPointerLike {
+  using Bare = RemoveCvRef<Arg>;
+  static constexpr bool kValue{
+      IsPointer<Bare>::kValue || IsMemberPointer<Bare>::kValue ||
+      IsArray<Bare>::kValue || IsFunction<Bare>::kValue};
+};
+
+/*
+ * kValue is whether an Alternative takes an Arg: in braces, which refuse
+ * narrowing, and never a bool of a pointer. C++20 counts that as narrowing
+ * too (P1957), as GCC 10 and clang do in every mode; avr-gcc 7.3 does not,
+ * and would make a variant<bool, string_view> of "text" the bool, on the AVR
+ * alone.
+ */
+template <typename Alternative, typename Arg>
+struct Takes {
+  static constexpr bool kValue{IsBracedFrom<Alternative, Arg>::kValue &&
+                               !(IsSame<RemoveCv<Alternative>, bool>::kValue &&
+                                 IsPointerLike<Arg>::kValue)};
+};
+
 // An F(First) beside those of the rest, where Arg does not narrow to First.
 template <bool Takes, typename Arg, size_t Index, typename First,
           typename... Rest>
@@ -342,8 +380,7 @@ struct ChooserStep<false, Arg, Index, First, Rest...>
 
 template <typename Arg, size_t Index, typename First, typename... Rest>
 struct Chooser<Arg, Index, First, Rest...>
-    : ChooserStep<IsBracedFrom<First, Arg>::kValue, Arg, Index, First,
-                  Rest...> {};
+    : ChooserStep<Takes<First, Arg>::kValue, Arg, Index, First, Rest...> {};
 template <typename Arg, typename... Types>
 using ChosenIndex = decltype(Chooser<Arg, 0, Types...>::Choose(DeclVal<Arg>()));
 
