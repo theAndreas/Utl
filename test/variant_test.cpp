@@ -71,6 +71,10 @@ struct Counted {
   Counted& operator=(Counted&&) = delete;
   ~Counted() { --alive; }
 
+  friend bool operator==(Counted const& a, Counted const& b) {
+    return a.value == b.value;
+  }
+
   int value;
 };
 int Counted::alive{0};
@@ -391,6 +395,39 @@ TEST_F(VariantTest, MovesTheAlternativeOfAnotherWhenAssigned) {
   EXPECT_EQ(Counted::copies, copies_before);
   EXPECT_EQ(Counted::alive, 2);
   EXPECT_EQ(value.get_if<Counted>()->value, 6);
+}
+
+TEST_F(VariantTest, CopiesTheAlternativeOfTheSameTypeWhenAssigned) {
+  Mixed value{Counted{5}};
+  Mixed const other{Counted{6}};
+  int const copies_before{Counted::copies};
+
+  value = other;
+
+  EXPECT_EQ(Counted::copies, copies_before + 1);
+  EXPECT_EQ(Counted::alive, 2);
+  EXPECT_EQ(value.get_if<Counted>()->value, 6);
+}
+
+TEST_F(VariantTest, ComparesAlternativesThatAreNotTriviallyCopyable) {
+  Mixed const five{Counted{5}};
+
+  EXPECT_EQ(five, (Mixed{Counted{5}}));
+  EXPECT_NE(five, (Mixed{Counted{6}}));
+  EXPECT_NE(five, (Mixed{uint8_t{5}}));
+}
+
+// The least: one alternative, which it always holds.
+TEST_F(VariantTest, HoldsASingleAlternative) {
+  variant<Counted> one{Counted{5}};
+  variant<Counted> const copy{one};
+
+  one = variant<Counted>{Counted{6}};
+
+  EXPECT_EQ(one.index(), 0u);
+  EXPECT_EQ(one.visit([](Counted const& counted) { return counted.value; }), 6);
+  EXPECT_EQ(copy, (variant<Counted>{Counted{5}}));
+  EXPECT_EQ(Counted::alive, 2);
 }
 
 TEST_F(VariantTest, KeepsItsAlternativeWhenAssignedItself) {
