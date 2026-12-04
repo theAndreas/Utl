@@ -6,11 +6,14 @@
 #include <avr/pgmspace.h>
 #include <utl/array.h>
 #include <utl/error.h>
+#include <utl/error_group.h>
 #include <utl/messages.h>
 
 namespace self_check {
 
 char const kAlphaErrorGroup[] PROGMEM = "alpha";
+
+utl::ErrorTable<AlphaError> const kAlphaErrors PROGMEM{kAlphaErrorGroup};
 
 namespace {
 

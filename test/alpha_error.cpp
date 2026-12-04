@@ -13,6 +13,9 @@ namespace utl_test {
 
 char const kAlphaErrorGroup[] PROGMEM = "alpha";
 
+utl::ErrorEntry const kAlphaUnknownEntry PROGMEM{kAlphaErrorGroup, 7};
+utl::ErrorTable<AlphaError> const kAlphaErrors PROGMEM{kAlphaErrorGroup};
+
 namespace {
 
 char const kFirstText[] PROGMEM = "alpha first";

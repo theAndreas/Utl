@@ -277,6 +277,22 @@ template <typename From, typename To>
 using ArrayConvertible =
     decltype(ConvertTo<ArrayPointer<To>>(DeclVal<ArrayPointer<From>>()));
 
+// std::index_sequence and std::make_index_sequence: 0, 1, ..., N - 1 as a
+// pack, to make an element per index in a constexpr constructor. Up to N
+// levels of templates, enough for the 255 codes of a group.
+template <size_t... Indices>
+struct IndexSequence {};
+template <size_t N, size_t... Indices>
+struct MakeIndexSequenceImpl {
+  using Type = typename MakeIndexSequenceImpl<N - 1, N - 1, Indices...>::Type;
+};
+template <size_t... Indices>
+struct MakeIndexSequenceImpl<0, Indices...> {
+  using Type = IndexSequence<Indices...>;
+};
+template <size_t N>
+using MakeIndexSequence = typename MakeIndexSequenceImpl<N>::Type;
+
 }  // namespace internal
 }  // namespace utl
 

@@ -15,18 +15,17 @@ using utl::Result;
 using utl::span;
 using utl::Status;
 
-static_assert(sizeof(Error) == 3, "an Error is a pointer and a byte");
-static_assert(sizeof(Status) == 3,
-              "a Status is an Error, with a null group if ok");
-static_assert(sizeof(Result<uint8_t>) == 4, "a Result is a value and a Status");
-static_assert(sizeof(Result<void>) == 3, "a Result<void> is a Status");
+static_assert(sizeof(Error) == 2, "an Error is the address of its entry");
+static_assert(sizeof(Status) == 2, "a Status is an Error, with no entry if ok");
+static_assert(sizeof(Result<uint8_t>) == 3, "a Result is a value and a Status");
+static_assert(sizeof(Result<void>) == 2, "a Result<void> is a Status");
 static_assert(sizeof(utl::array<uint8_t, 3>) == 3, "an array is its elements");
 static_assert(sizeof(span<uint8_t>) == 4, "a span is a pointer and a size");
 static_assert(sizeof(utl::optional<uint8_t>) == 2,
               "an optional is a value and a flag");
 static_assert(sizeof(utl::optional<uint8_t&>) == 2,
               "an optional of a reference is a pointer");
-static_assert(sizeof(Result<uint8_t&>) == 5,
+static_assert(sizeof(Result<uint8_t&>) == 4,
               "a Result of a reference is a pointer and a Status");
 static_assert(sizeof(utl::reference_wrapper<uint8_t>) == 2,
               "a reference_wrapper is a pointer");

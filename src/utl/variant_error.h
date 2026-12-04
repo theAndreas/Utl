@@ -20,6 +20,8 @@ namespace utl {
 enum class VariantError : uint8_t {
   /*! \brief `get()` of an alternative the variant does not hold. */
   kWrongAlternative,
+  /*! \brief No code: the number of codes, for ErrorTable. */
+  kCount,
 };
 
 /*!
@@ -32,10 +34,13 @@ enum class VariantError : uint8_t {
 // NOLINTNEXTLINE(modernize-avoid-c-arrays)
 extern char const kVariantErrorGroup[] PROGMEM;
 
-/*! \brief Returns the group of a VariantError, for argument-dependent lookup.
+/*! \brief The entries of the codes of a VariantError. */
+extern ErrorTable<VariantError> const kVariantErrors PROGMEM;
+
+/*! \brief Returns the table of a VariantError, for argument-dependent lookup.
  */
-constexpr ErrorGroup GetErrorGroup(VariantError) {
-  return ErrorGroup{kVariantErrorGroup};
+constexpr ErrorTable<VariantError> const& GetErrorTable(VariantError) {
+  return kVariantErrors;
 }
 
 /*!

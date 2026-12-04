@@ -9,12 +9,14 @@
 
 #include <avr/pgmspace.h>
 #include <stdint.h>
+#include <utl/array.h>
 #include <utl/error_group.h>
 
 namespace utl_test {
 
 enum class BetaError : uint8_t {
   kFirst,
+  kCount,  // No code: the number of codes, for ErrorTable.
 };
 
 // "beta", defined in beta_error.cpp; its address is the group.
@@ -23,9 +25,15 @@ enum class BetaError : uint8_t {
 // NOLINTNEXTLINE(modernize-avoid-c-arrays)
 extern char const kBetaErrorGroup[] PROGMEM;
 
-constexpr utl::ErrorGroup GetErrorGroup(BetaError) {
-  return utl::ErrorGroup{kBetaErrorGroup};
+// The entries of the codes, defined beside the name.
+extern utl::ErrorTable<BetaError> const kBetaErrors PROGMEM;
+
+constexpr utl::ErrorTable<BetaError> const& GetErrorTable(BetaError) {
+  return kBetaErrors;
 }
+
+// Codes beyond BetaError, to print as numbers: 10, 105 and 255.
+extern utl::array<utl::ErrorEntry, 3> const kBetaUnknownEntries PROGMEM;
 
 }  // namespace utl_test
 

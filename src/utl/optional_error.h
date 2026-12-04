@@ -19,6 +19,8 @@ namespace utl {
 /*! \brief What went wrong with an optional. */
 enum class OptionalError : uint8_t {
   kEmpty, /*!< `value()` of an optional that holds none. */
+  /*! \brief No code: the number of codes, for ErrorTable. */
+  kCount,
 };
 
 /*!
@@ -31,10 +33,13 @@ enum class OptionalError : uint8_t {
 // NOLINTNEXTLINE(modernize-avoid-c-arrays)
 extern char const kOptionalErrorGroup[] PROGMEM;
 
-/*! \brief Returns the group of a OptionalError, for argument-dependent lookup.
+/*! \brief The entries of the codes of a OptionalError. */
+extern ErrorTable<OptionalError> const kOptionalErrors PROGMEM;
+
+/*! \brief Returns the table of a OptionalError, for argument-dependent lookup.
  */
-constexpr ErrorGroup GetErrorGroup(OptionalError) {
-  return ErrorGroup{kOptionalErrorGroup};
+constexpr ErrorTable<OptionalError> const& GetErrorTable(OptionalError) {
+  return kOptionalErrors;
 }
 
 /*!

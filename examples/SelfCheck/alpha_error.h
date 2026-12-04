@@ -16,6 +16,7 @@ namespace self_check {
 enum class AlphaError : uint8_t {
   kFirst,
   kSecond,
+  kCount,  // No code: the number of codes, for ErrorTable.
 };
 
 // "alpha", defined in alpha_error.cpp; its address is the group.
@@ -24,8 +25,11 @@ enum class AlphaError : uint8_t {
 // NOLINTNEXTLINE(modernize-avoid-c-arrays)
 extern char const kAlphaErrorGroup[] PROGMEM;
 
-constexpr utl::ErrorGroup GetErrorGroup(AlphaError) {
-  return utl::ErrorGroup{kAlphaErrorGroup};
+// The entries of the codes, defined beside the name.
+extern utl::ErrorTable<AlphaError> const kAlphaErrors PROGMEM;
+
+constexpr utl::ErrorTable<AlphaError> const& GetErrorTable(AlphaError) {
+  return kAlphaErrors;
 }
 
 // Turns on the texts of the group: until then its errors print their codes.

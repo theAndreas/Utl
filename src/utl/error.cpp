@@ -46,19 +46,21 @@ size_t PrintCode(Print& out, uint8_t code) {
 }  // namespace
 
 __FlashStringHelper const* Error::Message() const {
-  __FlashStringHelper const* const text{Messages::Find(group_, code_)};
+  __FlashStringHelper const* const text{Messages::Find(group(), code())};
   return (text != nullptr) ? text : F("");
 }
 
-// Not Printable, whose vptr would make an Error 5 bytes rather than 3.
+// Not Printable, whose vptr would make an Error 4 bytes rather than 2.
 size_t Error::PrintTo(Print& out) const {
-  size_t count{out.print(group_.Name())};
+  ErrorGroup const group_of{group()};
+  uint8_t const code_of{code()};
+  size_t count{out.print(group_of.Name())};
   count += out.print(F(": "));
-  __FlashStringHelper const* const text{Messages::Find(group_, code_)};
+  __FlashStringHelper const* const text{Messages::Find(group_of, code_of)};
   if (text != nullptr) {
     count += out.print(text);
   } else {
-    count += PrintCode(out, code_);
+    count += PrintCode(out, code_of);
   }
   return count;
 }

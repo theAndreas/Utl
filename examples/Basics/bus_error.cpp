@@ -5,11 +5,14 @@
 
 #include <avr/pgmspace.h>
 #include <utl/array.h>
+#include <utl/error_group.h>
 #include <utl/messages.h>
 
 namespace bus {
 
 char const kBusErrorGroup[] PROGMEM = "bus";
+
+utl::ErrorTable<BusError> const kBusErrors PROGMEM{kBusErrorGroup};
 
 namespace {
 
