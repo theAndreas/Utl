@@ -296,6 +296,22 @@ class Bit {
   }
 
   /*!
+   * \brief Returns `value` with the bits that `mask` selects inverted, the
+   *        other bits left as they were.
+   *
+   * What a `^` does, as of a value with itself shifted, the step of a
+   * xorshift generator of 32 bits:
+   * `Bit<uint32_t>::ToggleBitGroup(state, Bit<uint32_t>::ShiftUp(state, 13))`.
+   *
+   * \param[in] value The integer to change.
+   * \param[in] mask The bits to invert, as they stand in the value.
+   * \return The changed integer.
+   */
+  static constexpr Integer ToggleBitGroup(Integer value, Integer mask) {
+    return static_cast<Integer>(value ^ mask);
+  }
+
+  /*!
    * \brief Returns `value` with its bits moved `count` places up, towards the
    *        most significant.
    *

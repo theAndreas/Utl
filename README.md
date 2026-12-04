@@ -658,8 +658,9 @@ integer, one byte for a `Bit<uint8_t>`. A value that is kept is a `Bit` and inde
 `std::bitset`'s reference does. A value that is only passed through goes through the static
 functions, `constexpr` all but the three for a register: `ToMask()`, `SetBit()`, `ClearBit()`,
 `ToggleBit()`, `WriteBit()` and `ReadBit()` for one bit, `ReadBitGroup()` for a group in place or,
-with its position, shifted down to bit 0. A register is changed in place by `SetBits()`,
-`ClearBits()` and `WriteBitGroup()`, each a read-modify-write as `|=` is, and so not for a register
+with its position, shifted down to bit 0, and `ToggleBitGroup()`, which inverts a group in place.
+A register is changed in place by `SetBits()`, `ClearBits()` and `WriteBitGroup()`, each a
+read-modify-write as `|=` is, and so not for a register
 of flags that a 1 written clears, as `TIFR1`, nor for `PINB` and its like, where a 1 written
 toggles the pin; nor atomic. A mask is as wide as the integer, or an `unsigned int` where that is
 narrower, never 64 bits. A signed integer or `bool` does not compile.
