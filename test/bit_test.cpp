@@ -37,6 +37,7 @@ static_assert(Bit<uint8_t>::WriteBit(0x00, 3, true) == 0x08);
 static_assert(Bit<uint8_t>::ReadBit(0x08, 3));
 static_assert(Bit<uint8_t>::ReadBitGroup(0x3C, 0x0F) == 0x0C);
 static_assert(Bit<uint8_t>::ReadBitGroup(0x3C, 0x03, 4) == 0x03);
+static_assert(Bit<uint8_t>::ToggleBitGroup(0x3C, 0x0F) == 0x33);
 static_assert(Bit<uint8_t>::ShiftUp(0x03, 2) == 0x0C);
 static_assert(Bit<uint8_t>::ShiftDown(0x0C, 2) == 0x03);
 
@@ -224,6 +225,23 @@ TEST(BitTest, ReadsTheHighestGroupShiftedDown) {
   EXPECT_EQ(Bit<uint8_t>::ReadBitGroup(0xC0, 0x03, 6), 0x03);
   EXPECT_EQ(Bit<uint16_t>::ReadBitGroup(0xF000, 0x0F, 12), 0x0F);
   EXPECT_EQ(Bit<uint8_t>::ReadBitGroup(0x80, 0x01, 7), 0x01);
+}
+
+TEST(BitTest, TogglesAGroupAndLeavesTheOthers) {
+  EXPECT_EQ(Bit<uint8_t>::ToggleBitGroup(0x3C, 0x0F), 0x33);
+}
+
+TEST(BitTest, TogglesTheTopBitOfAByte) {
+  EXPECT_EQ(Bit<uint8_t>::ToggleBitGroup(0x0F, 0xFF), 0xF0);
+}
+
+TEST(BitTest, TogglesEveryBitOfAFullMask) {
+  EXPECT_EQ(Bit<uint32_t>::ToggleBitGroup(0x0000FFFFuL, 0xFFFFFFFFuL),
+            0xFFFF0000uL);
+}
+
+TEST(BitTest, TogglesNoBitOfAnEmptyMask) {
+  EXPECT_EQ(Bit<uint16_t>::ToggleBitGroup(0xA5A5u, 0x0000u), 0xA5A5u);
 }
 
 TEST(BitTest, ShiftsUp) {
