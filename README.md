@@ -25,9 +25,11 @@ standard where it has an answer, and checked where the standard leaves a call un
   a callback that is kept, a lambda with its captures among them.
 - **Text**: `string_view` for text in RAM, as in the standard, and `flash_string_view` for text in
   flash, `PROGMEM` or `F("...")`, which the standard does not know; the two compare with each
-  other.
+  other. `kNullCharacter` names the char that ends a string, which `'0'` does not.
 - **Numbers**: `to_chars` and `from_chars`, integers to text and back, as in the standard, with a
   `Result` in place of `std::errc`, and each in the width of its type.
+- **`to_underlying`**, the value of an enum as the type that holds it, as in C++23, for the number
+  of an `enum class` without a cast that names the type.
 - **`Bit`**, single bits and groups of bits of an unsigned integer: a value kept and indexed as
   `bits[3] = true`, or a register or a byte read off a bus changed through static functions.
 
@@ -632,6 +634,9 @@ reference. Both are 4 bytes, a pointer and a size, and own nothing. `string_view
 standard does; `compare()` gives an `int8_t`, -1, 0 or 1, not an `int`. `starts_with()`,
 `ends_with()`, `find()` and `==` work between RAM and flash.
 
+`kNullCharacter` (`null_character.h`) is the char that ends a string, `'\0'`, by a name: the
+literal is one character away from `'0'`, the digit, which compiles as well and ends nothing.
+
 ## Numbers: to_chars and from_chars
 
 ```cpp
@@ -661,6 +666,19 @@ sketch that prints a `uint8_t` with it takes 1574 bytes of flash, against 1616 w
 error gives no pointer, as a `Result` holds a value or an error, where the standard gives one past
 the digits of a number out of range; and there is no floating point, as a correct `to_chars()` of
 a `double` would not fit on an Uno, and avr-libc has `dtostrf()`.
+
+## to_underlying
+
+```cpp
+enum class Mode : uint8_t { kOff, kOn, kBlink };
+
+uint8_t const index{utl::to_underlying(Mode::kBlink)};  // 2, to index a table by
+```
+
+`to_underlying()` (`utility.h`) is C++23's `std::to_underlying()`: the value of an enum as the type
+that holds it, `uint8_t` for one of `uint8_t`, without a cast that names that type and has to
+change when the enum's does. One difference: of a type that is no enum, the build stops with a
+message that says so, where the standard's leaves the overload set.
 
 ## Bit
 

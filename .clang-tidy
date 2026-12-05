@@ -235,5 +235,5 @@ CheckOptions:
   # reference_wrapper, function_ref, inplace_function, string_view, ...), as Google allows.
   readability-identifier-naming.ClassIgnoredRegexp: '^(array|span|optional|reference_wrapper|function_ref|inplace_function|inplace_vector|basic_string_view|string_view|basic_flash_string_view|flash_string_view|flash_span|spsc_queue|const_iterator|iterator|variant)$'
   readability-identifier-naming.StructIgnoredRegexp: '^(array|constant_wrapper|nullopt_t|is_[a-z_]+|remove_[a-z_]+|enable_if|integral_constant|true_type|false_type|monostate)$'
-  readability-identifier-naming.FunctionIgnoredRegexp: '^(make_array|ref|cref|to_chars|from_chars|swap|begin|end)$'
+  readability-identifier-naming.FunctionIgnoredRegexp: '^(make_array|ref|cref|to_chars|from_chars|to_underlying|swap|begin|end)$'
   readability-identifier-naming.ConstexprVariableIgnoredRegexp: '^(npos|nullopt|value)$'
