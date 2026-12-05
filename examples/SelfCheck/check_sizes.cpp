@@ -41,6 +41,9 @@ static_assert((sizeof(utl::string_view) == 4) &&
 constexpr utl::array<uint8_t, 3> kConstantRows{{1, 2, 3}};
 static_assert((kConstantRows[1] == 2) && (kConstantRows.size() == 3),
               "an array is constexpr");
+enum class Probe : uint8_t { kFirst = 0, kLast = 255 };
+static_assert(utl::to_underlying(Probe::kLast) == 255,
+              "to_underlying is constexpr, in gnu++11 and on avr-gcc as well");
 constexpr auto kMadeRows{utl::make_array(uint8_t{1}, uint8_t{2}, uint8_t{3})};
 static_assert((kMadeRows.size() == 3) && (kMadeRows[2] == 3) &&
                   (sizeof(kMadeRows) == 3),

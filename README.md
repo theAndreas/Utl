@@ -28,6 +28,8 @@ standard where it has an answer, and checked where the standard leaves a call un
   other.
 - **Numbers**: `to_chars` and `from_chars`, integers to text and back, as in the standard, with a
   `Result` in place of `std::errc`, and each in the width of its type.
+- **`to_underlying`**, the value of an enum as the type that holds it, as in C++23, for the number
+  of an `enum class` without a cast that names the type.
 - **`Bit`**, single bits and groups of bits of an unsigned integer: a value kept and indexed as
   `bits[3] = true`, or a register or a byte read off a bus changed through static functions.
 

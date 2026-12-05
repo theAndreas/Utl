@@ -67,6 +67,7 @@
 #include "utl/spsc_queue.h"         // IWYU pragma: export
 #include "utl/status.h"             // IWYU pragma: export
 #include "utl/string_view.h"        // IWYU pragma: export
+#include "utl/utility.h"            // IWYU pragma: export
 #include "utl/variant.h"            // IWYU pragma: export
 #include "utl/variant_error.h"      // IWYU pragma: export
 
