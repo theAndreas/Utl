@@ -4,9 +4,9 @@ A small standard library for Arduino on the AVR. avr-gcc comes without the C++ s
 Utl brings what a sketch or a library misses most, in the namespace `utl`: in the manner of the
 standard where it has an answer, and checked where the standard leaves a call undefined.
 
-- **Errors** that say what went wrong and where it came from, in 3 bytes each: `Error`, `Status`,
-  `Result<T>` and `Result<void>`, with a fluent API after Rust, and groups of errors that any
-  library or sketch adds without changing this one.
+- **Errors** that say what went wrong and where it came from, an error or ok in 2 bytes: `Error`,
+  `Status`, `Result<T>` and `Result<void>`, with a fluent API after Rust, and groups of errors
+  that any library or sketch adds without changing this one.
 - **Containers**: `array`, `span` and `make_array`, as in the standard, and `inplace_vector`, as
   in C++26, a vector without the heap, except that what can go out of range or be full returns a
   `Result` or a `Status` rather than being undefined or throwing; and, which the standard does not
@@ -87,21 +87,24 @@ in order, and only once it has found it does `<utl/...>` work.
 
 ### Defining a group
 
-A group is its name, a text in flash whose address no other group has; an enum class of its codes;
-a `GetErrorGroup()` beside the enum; and, for a group with texts, a table of them and a function
-that turns them on. From `examples/Basics`:
+A group is its name, a text in flash whose address no other group has; an enum class of its codes,
+which ends with `kCount`; the `ErrorTable` of their entries; a `GetErrorTable()` beside the enum;
+and, for a group with texts, a table of them and a function that turns them on. From
+`examples/Basics`:
 
 ```cpp
 // font_error.h
 enum class FontError : uint8_t {
   kUnknownChar,
   kNullText,
+  kCount,  // no code: the number of codes, for the table
 };
 
 extern char const kFontErrorGroup[] PROGMEM;  // "font"; its address is the group
+extern utl::ErrorTable<FontError> const kFontErrors PROGMEM;
 
-constexpr utl::ErrorGroup GetErrorGroup(FontError) {
-  return utl::ErrorGroup{kFontErrorGroup};
+constexpr utl::ErrorTable<FontError> const& GetErrorTable(FontError) {
+  return kFontErrors;
 }
 
 void UseFontMessages();  // turns the texts on
@@ -110,6 +113,7 @@ void UseFontMessages();  // turns the texts on
 ```cpp
 // font_error.cpp
 char const kFontErrorGroup[] PROGMEM = "font";
+utl::ErrorTable<FontError> const kFontErrors PROGMEM{kFontErrorGroup};  // an entry per code
 
 char const kUnknownCharText[] PROGMEM = "unknown char";
 char const kNullTextText[] PROGMEM = "null text";
@@ -124,33 +128,49 @@ void UseFontMessages() {
 }
 ```
 
-- **The name, defined in one `.cpp`**, and declared `extern` in the header. A `const` array
-  defined in a header gets a copy in every file that includes it, each at an address of its own,
-  and errors made in different files would not compare equal. Two groups may say the same words;
-  they are two groups, as their arrays are two.
+- **The name and the table, defined in one `.cpp`**, and declared `extern` in the header. A
+  `const` defined in a header gets a copy in every file that includes it, each at an address of
+  its own, and errors made in different files would not compare equal. Two groups may say the same
+  words; they are two groups, as their arrays are two.
+- **An `Error` is the address of its entry** in the table, a name and a code: 2 bytes, which
+  avr-gcc returns in registers, where the name's address and a code, 3 bytes, came back through a
+  stack frame. The linker makes the address unique, as it does the name's: no one hands out
+  numbers, and this library knows no group of another.
+- **`kCount` ends the enum**: it is no code, but their number, and `ErrorTable` makes an entry for
+  each code from it when compiled, so a code added later has one too. An enum without it does not
+  compile. The table has an entry for `kCount` as well, so an `Error` of it, which nothing keeps
+  from being made, prints and compares as a code of its group rather than reading beyond. A table
+  costs 3 bytes of flash per code and one more entry on the Uno.
 - **`static` with a constant initializer**: `Messages` names the group by its array, not through
   a function, so that it is set up when compiled; a call in the initializer would make it a static
   initialized at run time, with a guard, which costs flash and RAM.
-- **`GetErrorGroup()` lies beside the enum**, in its namespace, where argument-dependent lookup
+- **`GetErrorTable()` lies beside the enum**, in its namespace, where argument-dependent lookup
   finds it. It is what lets a code convert to an `Error`; an enum without one does not.
 - **The texts lie in a `constexpr` table in `PROGMEM`.** `constexpr`, so that the table is
   complete when compiled: one initialized at start-up would be written to flash, which fails
   without a word. A group has at most 255 texts, as a code is a `uint8_t`; `Messages` checks that
   when compiled.
-- **Codes of different groups may overlap**: two errors are equal only if group and code are.
+- **Codes of different groups may overlap**: two errors are equal only if they are the same
+  entry, so the same group and code.
+- **A code known only at run time**, as a byte a device reports, is no `Error` of its own: an
+  `Error` points to an entry in flash, and there is one only for each code of the enum. A value
+  cast to the enum beyond `kCount` is the error of `kCount`. A number that should print as itself
+  needs an `ErrorEntry` of its own in flash, `{kFontErrorGroup, 42}`; that is another error than
+  any of the table, even of the same group and code.
 
 ### The types
 
 One class per file in `src/utl/`:
 
-- `Error` (`error.h`): always an error, a group and a code; there is no `Error()`. A code of a
+- `Error` (`error.h`): always an error, a group and a code, as the address of its entry in flash;
+  there is no `Error()`. A code of a
   group converts to it implicitly, so `Error e{FontError::kUnknownChar}` and
   `error == FontError::kUnknownChar` need no function around the code; no other type converts.
 - `Status` (`status.h`): what a function returns that has nothing else to return, ok or an
   `Error`, as Rust's `Result<(), E>` or `absl::Status`. `Status::Ok()` is ok, a code or an `Error`
   converts to a `Status`, and `error()` gives the `Error` or null, so that no one gets hold
-  of an `Error` that is none. Still 3 bytes: inside, ok is an `Error` with a null group, which
-  only `Status` can make.
+  of an `Error` that is none. Still 2 bytes: inside, ok is an `Error` with no entry, which only
+  `Status` makes.
 - `Result<T>` (`result.h`): a value or an `Error`, the value and a `Status` side by side rather
   than in a union; `error()` as in `Status`, and `status()` to compare or print.
 - `Result<void>` (`result.h`): a `Status`, for code that is generic in `T`. It is one, by
@@ -158,7 +178,7 @@ One class per file in `src/utl/`:
   its own `Map()` makes a value from "ok". A sketch's function returns a `Status`.
 - `Result<T&>` (`result.h`): a reference to an object that lies elsewhere, or an `Error`, for a
   function that finds an object or fails, `Result<Led&> GetLed(uint8_t pin)`. A pointer and a
-  `Status`, 5 bytes; `T` needs no default constructor. It binds an lvalue only, assigning one
+  `Status`, 4 bytes; `T` needs no default constructor. It binds an lvalue only, assigning one
   rebinds it, and `Map()` and the others give their function the `T&` itself. `value()` of one
   with an error is undefined, as there is no `T` to give; `ValueOr()` gives a `T&`, of the object
   or of the fallback.
@@ -168,6 +188,9 @@ Of a temporary `Result`, `value()` and `status()` give copies, so `GetRow(3).val
 as its pointer would point into what is gone at the end of the statement: name it first.
 - `ErrorGroup` (`error_group.h`): a group, the address of its name in flash, a value of 2 bytes that
   takes no memory of its own; no virtual function.
+- `ErrorTable<Code>` and `ErrorEntry` (`error_group.h`): the entries of a group's codes, one per
+  code, made when compiled; an `ErrorEntry` of its own makes an `Error` of a code the enum does not
+  name.
 - `Messages` (`messages.h`): the texts of a group, and `UseMessages()`, which turns them on.
 
 The fluent functions follow Rust's `Result`, on `Status` and `Result`: `AndThen()` goes on while
@@ -726,9 +749,9 @@ examples are built with it to show that utl does not depend on it.
 <!-- sizes -->
 | Example | Flash, ram | Flash, flash | Flash, checked | RAM, ram | RAM, flash | RAM, checked |
 |---|---|---|---|---|---|---|
-| Basics | 2404 | 2404 | 2404 | 196 | 178 | 196 |
-| Keypad | 2452 | 2452 | 2770 | 212 | 194 | 212 |
-| SelfCheck | 22240 | 22240 | 25148 | 360 | 342 | 370 |
+| Basics | 2474 | 2474 | 2474 | 196 | 178 | 196 |
+| Keypad | 2452 | 2452 | 2764 | 212 | 194 | 212 |
+| SelfCheck | 20046 | 20046 | 22898 | 360 | 342 | 370 |
 <!-- /sizes -->
 
 `ram` keeps the vtables in RAM, the default of avr-gcc; `flash` puts them into flash with the
@@ -764,7 +787,7 @@ the program takes. Where that would be a recursion that cannot happen, a rule of
 `tools/stack.toml` says what such a call never reaches, each with its reason; they are facts of
 these examples, not of every sketch. `tools/stack_cuts.txt` lists the calls each rule cuts, and
 `make stack` fails where they change, so that a changed example has the reasons read again.
-`SelfCheck` takes 211 bytes at most in `checked`, of 1704
+`SelfCheck` takes 151 bytes at most in `checked`, of 1704
 free; what it measures at run time, the paths its checks take, stays below.
 
 ## Build and check

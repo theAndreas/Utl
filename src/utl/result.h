@@ -20,7 +20,7 @@ namespace utl {
 /*!
  * \brief A value of T, or an Error.
  *
- * The value and a Status side by side: a `Result<uint8_t>` is 4 bytes on the
+ * The value and a Status side by side: a `Result<uint8_t>` is 3 bytes on the
  * Uno.
  *
  * \code{.cpp}
@@ -77,7 +77,7 @@ class [[nodiscard]] Result : public internal::ValueFluent<Result<T>, T const&> {
    *
    * \param[in] code The code; see Error.
    */
-  template <typename Code, typename = decltype(GetErrorGroup(Code{}))>
+  template <typename Code, typename = decltype(GetErrorTable(Code{}))>
   constexpr Result(Code code)  // NOLINT(runtime/explicit)
       : value_{}, status_{code} {}
 
@@ -172,7 +172,7 @@ class [[nodiscard]] Result : public internal::ValueFluent<Result<T>, T const&> {
 /*!
  * \brief A reference to a T that lies elsewhere, or an Error.
  *
- * A pointer and a Status, 5 bytes on the Uno, for a function that finds an
+ * A pointer and a Status, 4 bytes on the Uno, for a function that finds an
  * object or fails. T needs no default constructor.
  *
  * \code{.cpp}
@@ -231,7 +231,7 @@ class [[nodiscard]] Result<T&> : public internal::ValueFluent<Result<T&>, T&> {
    *
    * \param[in] code The code; see Error.
    */
-  template <typename Code, typename = decltype(GetErrorGroup(Code{}))>
+  template <typename Code, typename = decltype(GetErrorTable(Code{}))>
   constexpr Result(Code code)  // NOLINT(runtime/explicit)
       : pointer_{nullptr}, status_{code} {}
 

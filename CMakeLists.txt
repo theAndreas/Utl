@@ -119,6 +119,7 @@ set(test_sources
     test/flash_span_test.cpp
     test/flash_string_view_test.cpp
     test/function_ref_test.cpp
+    test/index_sequence_test.cpp
     test/inplace_function_test.cpp
     test/inplace_vector_test.cpp
     test/misuse_test.cpp

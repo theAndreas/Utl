@@ -20,14 +20,13 @@ using utl::Status;
 namespace {
 
 void CheckError() {
-  Error const alpha_first{utl::ErrorGroup{self_check::kAlphaErrorGroup},
-                          codes[0]};
-  Error const alpha_second{utl::ErrorGroup{self_check::kAlphaErrorGroup},
-                           codes[1]};
-  Error const beta_first{utl::ErrorGroup{self_check::kBetaErrorGroup},
-                         codes[0]};
-  Error const beta_unknown{utl::ErrorGroup{self_check::kBetaErrorGroup},
-                           codes[2]};
+  // The entries by codes[], which the compiler does not know.
+  Error const alpha_first{
+      kAlphaErrors.entry(static_cast<AlphaError>(codes[0]))};
+  Error const alpha_second{
+      kAlphaErrors.entry(static_cast<AlphaError>(codes[1]))};
+  Error const beta_first{kBetaErrors.entry(static_cast<BetaError>(codes[0]))};
+  Error const beta_unknown{&kBetaUnknownEntries[codes[0]]};
 
   // Until its texts are on, a group prints its code; then its text.
   PrintStatus(alpha_first);
@@ -39,8 +38,8 @@ void CheckError() {
   PrintStatus(alpha_second);
   PrintStatus(beta_first);
   PrintStatus(beta_unknown);
-  PrintStatus(Error{utl::ErrorGroup{self_check::kBetaErrorGroup}, 10});
-  PrintStatus(Error{utl::ErrorGroup{self_check::kBetaErrorGroup}, 105});
+  PrintStatus(Error{&kBetaUnknownEntries[codes[1]]});
+  PrintStatus(Error{&kBetaUnknownEntries[codes[1] + 1]});
 
   // "alpha: alpha first", 18 chars.
   size_t const printed{alpha_first.PrintTo(Serial)};

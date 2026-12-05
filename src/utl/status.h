@@ -23,7 +23,7 @@ namespace utl {
 /*!
  * \brief Ok, or an Error.
  *
- * 3 bytes on the Uno, as Rust's `Result<(), E>` or `absl::Status`.
+ * 2 bytes on the Uno, as Rust's `Result<(), E>` or `absl::Status`.
  *
  * \code{.cpp}
  * utl::Status SetChar(char c) {
@@ -56,7 +56,7 @@ namespace utl {
 class Status : public internal::ErrorFluent<Status> {
  public:
   /*! \brief Makes an ok Status; Ok() says the same where it is returned. */
-  constexpr Status() : error_{ErrorGroup{internal::NoGroupName()}, 0} {}
+  constexpr Status() : error_{internal::NoEntry()} {}
 
   /*! \brief Returns an ok Status. */
   static constexpr Status Ok() { return Status{}; }
@@ -77,7 +77,7 @@ class Status : public internal::ErrorFluent<Status> {
    *
    * \param[in] code The code; see Error.
    */
-  template <typename Code, typename = decltype(GetErrorGroup(Code{}))>
+  template <typename Code, typename = decltype(GetErrorTable(Code{}))>
   constexpr Status(Code code)  // NOLINT(runtime/explicit)
       : error_{code} {
     // Without it, `return FontError::kUnknownChar;` would need two conversions
@@ -85,9 +85,7 @@ class Status : public internal::ErrorFluent<Status> {
   }
 
   /*! \brief Returns whether there is no error. */
-  bool IsOk() const {
-    return error_.group() == ErrorGroup{internal::NoGroupName()};
-  }
+  bool IsOk() const { return error_ == Error{internal::NoEntry()}; }
 
   /*!
    * \brief Returns the error, or null if IsOk().
@@ -169,7 +167,7 @@ class Status : public internal::ErrorFluent<Status> {
    * \param[in] b Another Status.
    */
   friend bool operator==(Status const& a, Status const& b) {
-    // Two ok ones are equal, as both hold the same null group and code 0.
+    // Two ok ones are equal, as both hold no entry.
     return a.error_ == b.error_;
   }
 
@@ -183,7 +181,7 @@ class Status : public internal::ErrorFluent<Status> {
 
  private:
   /*
-   * With no group if ok, which only a Status makes and never hands out: error()
+   * With no entry if ok, which only a Status makes and never hands out: error()
    * returns a null pointer then.
    */
   Error error_;

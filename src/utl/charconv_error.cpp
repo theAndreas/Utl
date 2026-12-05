@@ -4,6 +4,7 @@
 #include "utl/charconv_error.h"
 
 #include "utl/array.h"
+#include "utl/error_group.h"
 #include "utl/internal/pgmspace.h"
 #include "utl/messages.h"
 
@@ -12,6 +13,8 @@ namespace utl {
 // The name of the group, declared in charconv_error.h without its text, as only
 // one file may define it: a name in flash is a char array.
 char const kCharconvErrorGroup[] PROGMEM = "charconv";
+
+ErrorTable<CharconvError> const kCharconvErrors PROGMEM{kCharconvErrorGroup};
 
 namespace {
 

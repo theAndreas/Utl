@@ -16,6 +16,7 @@ namespace font {
 enum class FontError : uint8_t {
   kUnknownChar,
   kNullText,
+  kCount,  // No code: the number of codes, for ErrorTable.
 };
 
 // "font", defined in font_error.cpp; its address is the group.
@@ -24,8 +25,11 @@ enum class FontError : uint8_t {
 // NOLINTNEXTLINE(modernize-avoid-c-arrays)
 extern char const kFontErrorGroup[] PROGMEM;
 
-constexpr utl::ErrorGroup GetErrorGroup(FontError) {
-  return utl::ErrorGroup{kFontErrorGroup};
+// The entries of the codes, defined beside the name.
+extern utl::ErrorTable<FontError> const kFontErrors PROGMEM;
+
+constexpr utl::ErrorTable<FontError> const& GetErrorTable(FontError) {
+  return kFontErrors;
 }
 
 // Turns on the texts of the group: until then its errors print their codes.

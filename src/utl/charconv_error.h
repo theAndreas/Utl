@@ -27,6 +27,8 @@ enum class CharconvError : uint8_t {
   kOutOfRange,
   /*! \brief The text of the number does not fit into the buffer. */
   kValueTooLarge,
+  /*! \brief No code: the number of codes, for ErrorTable. */
+  kCount,
 };
 
 /*!
@@ -39,10 +41,13 @@ enum class CharconvError : uint8_t {
 // NOLINTNEXTLINE(modernize-avoid-c-arrays)
 extern char const kCharconvErrorGroup[] PROGMEM;
 
-/*! \brief Returns the group of a CharconvError, for argument-dependent lookup.
+/*! \brief The entries of the codes of a CharconvError. */
+extern ErrorTable<CharconvError> const kCharconvErrors PROGMEM;
+
+/*! \brief Returns the table of a CharconvError, for argument-dependent lookup.
  */
-constexpr ErrorGroup GetErrorGroup(CharconvError) {
-  return ErrorGroup{kCharconvErrorGroup};
+constexpr ErrorTable<CharconvError> const& GetErrorTable(CharconvError) {
+  return kCharconvErrors;
 }
 
 /*!

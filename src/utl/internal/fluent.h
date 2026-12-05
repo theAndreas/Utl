@@ -7,7 +7,7 @@
  *
  * What they do with an error lies in ErrorFluent, what they do with a value in
  * ValueFluent. Each class derives from what it has and keeps what differs
- * itself. The bases hold nothing: a Status stays 3 bytes, and a Result its
+ * itself. The bases hold nothing: a Status stays 2 bytes, and a Result its
  * value and a Status.
  */
 
@@ -79,7 +79,7 @@ struct IsErrorOrCodeImpl {
   static constexpr bool kValue{false};
 };
 template <typename T>
-struct IsErrorOrCodeImpl<T, Void<decltype(GetErrorGroup(T{}))>> {
+struct IsErrorOrCodeImpl<T, Void<decltype(GetErrorTable(T{}))>> {
   static constexpr bool kValue{true};
 };
 template <>

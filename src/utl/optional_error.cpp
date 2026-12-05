@@ -4,6 +4,7 @@
 #include "utl/optional_error.h"
 
 #include "utl/array.h"
+#include "utl/error_group.h"
 #include "utl/internal/pgmspace.h"
 #include "utl/messages.h"
 
@@ -12,6 +13,8 @@ namespace utl {
 // The name of the group, declared in optional_error.h without its text, as only
 // one file may define it: a name in flash is a char array.
 char const kOptionalErrorGroup[] PROGMEM = "optional";
+
+ErrorTable<OptionalError> const kOptionalErrors PROGMEM{kOptionalErrorGroup};
 
 namespace {
 

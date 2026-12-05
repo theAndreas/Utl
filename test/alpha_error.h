@@ -17,6 +17,7 @@ namespace utl_test {
 enum class AlphaError : uint8_t {
   kFirst,
   kSecond,
+  kCount,  // No code: the number of codes, for ErrorTable.
 };
 
 // "alpha", defined in alpha_error.cpp; its address is the group.
@@ -25,15 +26,21 @@ enum class AlphaError : uint8_t {
 // NOLINTNEXTLINE(modernize-avoid-c-arrays)
 extern char const kAlphaErrorGroup[] PROGMEM;
 
-constexpr utl::ErrorGroup GetErrorGroup(AlphaError) {
-  return utl::ErrorGroup{kAlphaErrorGroup};
+// The entries of the codes, defined beside the name.
+extern utl::ErrorTable<AlphaError> const kAlphaErrors PROGMEM;
+
+constexpr utl::ErrorTable<AlphaError> const& GetErrorTable(AlphaError) {
+  return kAlphaErrors;
 }
+
+// Code 7 of the group, beyond its texts.
+extern utl::ErrorEntry const kAlphaUnknownEntry PROGMEM;
 
 // Turns on the texts of the group: until then its errors print their codes.
 void UseAlphaMessages();
 
 // Made in alpha_error.cpp, so that a test compares an error from another
-// translation unit: equal only if both see the group at the same address.
+// translation unit: equal only if both see the same entry.
 utl::Error MakeAlphaSecondElsewhere();
 
 }  // namespace utl_test

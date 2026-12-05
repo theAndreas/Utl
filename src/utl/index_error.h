@@ -21,6 +21,8 @@ namespace utl {
 enum class IndexError : uint8_t {
   kOutOfRange, /*!< The index, or the part asked for, lies beyond the end. */
   kFull,       /*!< An inplace_vector has no room for another element. */
+  /*! \brief No code: the number of codes, for ErrorTable. */
+  kCount,
 };
 
 /*!
@@ -33,9 +35,12 @@ enum class IndexError : uint8_t {
 // NOLINTNEXTLINE(modernize-avoid-c-arrays)
 extern char const kIndexErrorGroup[] PROGMEM;
 
-/*! \brief Returns the group of a IndexError, for argument-dependent lookup. */
-constexpr ErrorGroup GetErrorGroup(IndexError) {
-  return ErrorGroup{kIndexErrorGroup};
+/*! \brief The entries of the codes of a IndexError. */
+extern ErrorTable<IndexError> const kIndexErrors PROGMEM;
+
+/*! \brief Returns the table of a IndexError, for argument-dependent lookup. */
+constexpr ErrorTable<IndexError> const& GetErrorTable(IndexError) {
+  return kIndexErrors;
 }
 
 /*!

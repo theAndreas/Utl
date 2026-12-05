@@ -14,15 +14,17 @@
 #include <stdint.h>
 
 #include "utl/error_group.h"
+#include "utl/internal/pgmspace.h"
 
 namespace utl {
 
 /*!
  * \brief An error, always: a group and a code within it.
  *
- * 3 bytes on the Uno. What a function returns that may succeed is a Status or
- * a Result, which hold an Error only when something went wrong; "no error" is
- * neither an Error nor a code that a group would have to keep free.
+ * The address of its entry in flash, 2 bytes on the Uno. What a function
+ * returns that may succeed is a Status or a Result, which hold an Error only
+ * when something went wrong; "no error" is neither an Error nor a code that a
+ * group would have to keep free.
  *
  * \code{.cpp}
  * utl::Error const error{FontError::kUnknownChar};
@@ -30,33 +32,52 @@ namespace utl {
  * error.Message();       // "unknown char", once UseFontMessages() was called
  * \endcode
  *
- * Two errors are equal if both the group and the code are, so the codes of
- * different groups may overlap. A dropped Error warns, as `[[nodiscard]]`:
- * nothing returns one but to be looked at.
+ * Two errors are equal if they are the same entry. As each entry holds its
+ * group and its code, the codes of different groups may overlap. A dropped
+ * Error warns, as `[[nodiscard]]`: nothing returns one but to be looked at.
  */
 class [[nodiscard]] Error {
  public:
   /*!
-   * \brief Makes the error `code` of `group`.
+   * \brief Makes the error of `entry`.
    *
-   * \param[in] group The group.
-   * \param[in] code The code within the group.
+   * \param[in] entry An entry of a group's table, in `PROGMEM`.
+   * \pre `entry` is not null: null is the no error of an ok Status, and
+   *      group(), code() and PrintTo() would read through it. Only the constant
+   *      `nullptr` is refused when compiled.
    */
-  constexpr Error(ErrorGroup group, uint8_t code)
-      : group_{group}, code_{code} {}
+  constexpr explicit Error(ErrorEntry const* entry) : entry_{entry} {}
+
+  /*! \brief Not of a null pointer, which is the no error of an ok Status. */
+  explicit Error(decltype(nullptr)) = delete;
 
   /*!
    * \brief Makes the error of a code of a group, as `FontError::kUnknownChar`.
    *
    * Implicit, so that `return FontError::kUnknownChar;` and
    * `error == FontError::kUnknownChar` need no function around the code. Only
-   * an enum with a `GetErrorGroup()` beside it converts; see ErrorGroup.
+   * an enum with a `GetErrorTable()` beside it converts:
    *
-   * \param[in] code The code; its group is `GetErrorGroup(code)`.
+   * \code{.cpp}
+   * // font_error.h
+   * enum class FontError : uint8_t { kUnknownChar, kNullText, kCount };
+   * extern utl::ErrorTable<FontError> const kFontErrors PROGMEM;
+   * constexpr utl::ErrorTable<FontError> const& GetErrorTable(FontError) {
+   *   return kFontErrors;
+   * }
+   *
+   * // font_error.cpp
+   * char const kName[] PROGMEM = "font";
+   * utl::ErrorTable<FontError> const kFontErrors PROGMEM{kName};
+   * \endcode
+   *
+   * \param[in] code The code; its entry is that of `GetErrorTable(code)`. A
+   *                 value beyond `kCount`, cast from a number, is the error of
+   *                 `kCount`, as ErrorTable::entry() says.
    */
-  template <typename Code, typename = decltype(GetErrorGroup(Code{}))>
+  template <typename Code, typename = decltype(GetErrorTable(Code{}))>
   constexpr Error(Code code)  // NOLINT(runtime/explicit)
-      : group_{GetErrorGroup(code)}, code_{static_cast<uint8_t>(code)} {
+      : entry_{GetErrorTable(code).entry(code)} {
     /*
      * Implicit, unlike the Google default, because a code of a group is an
      * error and nothing else. The default template argument takes it out of
@@ -64,11 +85,14 @@ class [[nodiscard]] Error {
      */
   }
 
-  /*! \brief Returns the group the error comes from. */
-  ErrorGroup group() const { return group_; }
+  /*! \brief Returns the group the error comes from, read from flash. */
+  ErrorGroup group() const {
+    return ErrorGroup{
+        static_cast<char const*>(pgm_read_ptr(&entry_->group_name))};
+  }
 
-  /*! \brief Returns the code within the group. */
-  uint8_t code() const { return code_; }
+  /*! \brief Returns the code within the group, read from flash. */
+  uint8_t code() const { return pgm_read_byte(&entry_->code); }
 
   /*!
    * \brief Returns the text of the error, from flash.
@@ -90,7 +114,7 @@ class [[nodiscard]] Error {
   size_t PrintTo(Print& out) const;
 
   /*!
-   * \brief Returns whether `a` and `b` are the same error, group and code.
+   * \brief Returns whether `a` and `b` are the same error, the same entry.
    *
    * A code converts on either side, as in `error == FontError::kNullText`.
    *
@@ -100,7 +124,7 @@ class [[nodiscard]] Error {
   friend bool operator==(Error const& a, Error const& b) {
     // A hidden friend: found only through an Error, and with the implicit
     // conversion above on either side.
-    return (a.group_ == b.group_) && (a.code_ == b.code_);
+    return a.entry_ == b.entry_;
   }
 
   /*!
@@ -112,8 +136,13 @@ class [[nodiscard]] Error {
   friend bool operator!=(Error const& a, Error const& b) { return !(a == b); }
 
  private:
-  ErrorGroup group_;
-  uint8_t code_;
+  /*
+   * The address of an entry rather than the address of the name and a code:
+   * 2 bytes, so that avr-gcc returns an Error, a Status and a Result<void> in
+   * registers, and a 3-byte one through a stack frame; see issue #99. The
+   * linker still makes it unique, as it did the name.
+   */
+  ErrorEntry const* entry_;
 };
 
 }  // namespace utl

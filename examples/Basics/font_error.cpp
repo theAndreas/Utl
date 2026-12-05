@@ -5,11 +5,14 @@
 
 #include <avr/pgmspace.h>
 #include <utl/array.h>
+#include <utl/error_group.h>
 #include <utl/messages.h>
 
 namespace font {
 
 char const kFontErrorGroup[] PROGMEM = "font";
+
+utl::ErrorTable<FontError> const kFontErrors PROGMEM{kFontErrorGroup};
 
 namespace {
 

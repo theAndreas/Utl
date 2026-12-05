@@ -1,8 +1,7 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A group of a null pointer, which would compare equal to the no group of an
-// ok Status: a group is named by an array of chars.
+// A group of a null pointer: a group is named by an array of chars.
 //
 // Expected: deleted (function|constructor)
 

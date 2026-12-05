@@ -16,6 +16,7 @@ namespace bus {
 enum class BusError : uint8_t {
   kNack,
   kTimeout,
+  kCount,  // No code: the number of codes, for ErrorTable.
 };
 
 // "bus", defined in bus_error.cpp; its address is the group.
@@ -24,8 +25,11 @@ enum class BusError : uint8_t {
 // NOLINTNEXTLINE(modernize-avoid-c-arrays)
 extern char const kBusErrorGroup[] PROGMEM;
 
-constexpr utl::ErrorGroup GetErrorGroup(BusError) {
-  return utl::ErrorGroup{kBusErrorGroup};
+// The entries of the codes, defined beside the name.
+extern utl::ErrorTable<BusError> const kBusErrors PROGMEM;
+
+constexpr utl::ErrorTable<BusError> const& GetErrorTable(BusError) {
+  return kBusErrors;
 }
 
 // Turns on the texts of the group: until then its errors print their codes.
