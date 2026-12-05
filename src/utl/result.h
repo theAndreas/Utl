@@ -160,10 +160,13 @@ class [[nodiscard]] Result : public internal::ValueFluent<Result<T>, T const&> {
  private:
   /*
    * The value and the Status lie side by side, not in a union: in return the
-   * class needs no tag, no placement new and no deviation under a safety
-   * standard's rules on unions. What Result<T> and Result<T&> share lies in
-   * internal/fluent.h; here is what differs: the storage, value(), ValueOr()
-   * and ValueOrElse().
+   * class needs no placement new and no deviation from MISRA C++:2023 Rule
+   * 12.3.1, which variant cannot do without and Result can. The T an error
+   * carries costs nothing where the Result is inlined: nothing reads it, and
+   * the compiler drops it. On the AVR a union measured the same, give or take
+   * the few dozen bytes the inliner moves. What Result<T> and Result<T&> share
+   * lies in internal/fluent.h; here is what differs: the storage, value(),
+   * ValueOr() and ValueOrElse().
    */
   T value_;
   Status status_;
