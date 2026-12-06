@@ -1,8 +1,8 @@
-# What a call through a pointer never reaches in the examples, for tools/avr_stack.py, which
-# takes such a call to reach every function whose address a program takes. Each rule is a fact
-# of these examples and of arduino:avr 1.8.8, not of every sketch, and its reason says why it
-# holds; one that does not makes make stack's bound a lower one. Names as avr-c++filt prints
-# them, * for any text; a template names its return type first.
+# What a call through a pointer never reaches in the examples, for
+# tools/lib/stack/avr_stack.py, which takes such a call to reach every function whose address a
+# program takes. Each rule is a fact of these examples and of arduino:avr 1.8.8, not of every
+# sketch, and its reason says why it holds; one that does not makes make stack's bound a lower
+# one. Names as avr-c++filt prints them, * for any text; a template names its return type first.
 #
 # A trampoline is named by its class, function_ref or inplace_function, not as utl::*::Call*,
 # which would take in internal::MapCall, Invoker and CallReturning as well: a function_ref passed

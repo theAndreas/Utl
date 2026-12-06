@@ -798,7 +798,7 @@ core. `make setup` builds one for each avr-gcc, `build/avr-flash-vtbl.so` for th
 
 `make stack` adds up the deepest stack of each example of the target `cmake`, from the call
 graphs avr-gcc 14 writes, as avr-gcc 7.3 of the core cannot, and fails where it does not fit the
-RAM that `.data` and `.bss` leave: the template's `tools/avr_stack.py`, its interrupts
+RAM that `.data` and `.bss` leave: the template's `tools/lib/stack/avr_stack.py`, its interrupts
 included. A call through a pointer, as a virtual function of the core's `Print`, a
 `function_ref` or an `inplace_function` makes, is taken to reach every function whose address
 the program takes. Where that would be a recursion that cannot happen, a rule of
