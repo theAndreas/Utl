@@ -41,6 +41,17 @@ TEST(SpanTest, MadeFromAnything) {
   EXPECT_EQ(Sum(span<int const>{rows.data(), 2}), 1);
 }
 
+TEST(SpanTest, ViewsAnArrayOfNoElements) {
+  utl::array<int, 0> none{};
+  constexpr utl::array<int, 0> kNone{};
+
+  span<int> const view{none};
+  constexpr span<int const> kView{kNone};
+
+  EXPECT_TRUE(view.empty());
+  static_assert(kView.empty(), "a view of none is empty");
+}
+
 TEST(SpanTest, WritesThrough) {
   utl::array<int, 4> rows{{0, 1, 7, 3}};
   span<int> const all{rows};

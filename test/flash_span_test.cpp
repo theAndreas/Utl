@@ -45,6 +45,7 @@ constexpr Color kColors[] PROGMEM{{255, 0, 0}, {0, 128, 255}};
 // NOLINTNEXTLINE(modernize-avoid-c-arrays)
 constexpr Pin kPins[] PROGMEM{Pin{2}, Pin{13}};
 constexpr utl::array<uint8_t, 3> kArray PROGMEM{{7, 8, 9}};
+constexpr utl::array<uint8_t, 0> kNoArray PROGMEM{};
 
 static_assert(sizeof(flash_span<uint8_t>) == (sizeof(void*) + sizeof(size_t)));
 static_assert(std::is_trivially_copyable_v<flash_span<Color>>);
@@ -99,6 +100,13 @@ TEST(FlashSpanTest, IsMadeOfAnArrayOrAPointerAndASize) {
   flash_span<uint8_t> const none;
   EXPECT_TRUE(none.empty());
   EXPECT_EQ(none.data(), nullptr);
+}
+
+TEST(FlashSpanTest, IsMadeOfAnArrayOfNoElements) {
+  flash_span<uint8_t> const none{kNoArray};
+
+  EXPECT_TRUE(none.empty());
+  EXPECT_TRUE(Read(none).empty());
 }
 
 TEST(FlashSpanTest, GivesItsElements) {

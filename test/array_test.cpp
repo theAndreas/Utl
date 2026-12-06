@@ -60,6 +60,64 @@ TEST(ArrayTest, CopiesComparesAndFills) {
   EXPECT_EQ(copy[0] + copy[2], 10);
 }
 
+constexpr array<uint8_t, 0> kNone{};
+constexpr array<uint8_t, 0> kAlsoNone{};
+// NOLINTNEXTLINE(readability-container-size-empty): size() is tested
+static_assert(kNone.size() == 0, "an array of none has size 0");
+static_assert(kNone.max_size() == 0, "and can hold no more");
+static_assert(kNone.empty(), "and is empty");
+static_assert(kNone.data() == nullptr, "with no element to point to");
+static_assert(kNone.begin() == kNone.end(), "nor any to iterate");
+static_assert(kNone.cbegin() == kNone.cend(), "for reading either");
+static_assert(kNone == kAlsoNone, "it equals another of none");
+static_assert(!(kNone != kAlsoNone), "and never differs from one");
+
+TEST(ArrayTest, HoldsNoElementsAtSizeZero) {
+  array<int, 0> none{};
+
+  EXPECT_EQ(none.size(), 0u);
+  EXPECT_TRUE(none.empty());
+  EXPECT_EQ(none.data(), nullptr);
+  EXPECT_EQ(none.at(0).status(), utl::IndexError::kOutOfRange);
+}
+
+TEST(ArrayTest, NeverIteratesOverNoElements) {
+  array<int, 0> none{};
+  int count{0};
+
+  for (int const element : none) {
+    static_cast<void>(element);
+    ++count;
+  }
+
+  for (int const element : static_cast<array<int, 0> const&>(none)) {
+    static_cast<void>(element);
+    ++count;
+  }
+
+  EXPECT_EQ(count, 0);
+  EXPECT_EQ(none.begin(), none.end());
+}
+
+TEST(ArrayTest, FillsNoElementsAndEqualsAnother) {
+  array<int, 0> none{};
+  array<int, 0> const other{};
+
+  none.fill(5);
+
+  EXPECT_EQ(none, other);
+  EXPECT_FALSE(none != other);
+}
+
+TEST(ArrayTest, TakesBracesOfNoValuesAsOneOfNTakesValues) {
+  array<uint8_t, 0> const braced{{}};
+  constexpr auto kMade{utl::make_array<uint8_t>()};
+
+  static_assert(std::is_same_v<decltype(kMade), array<uint8_t, 0> const>);
+  EXPECT_TRUE(braced.empty());
+  EXPECT_TRUE(kMade.empty());
+}
+
 TEST(ArrayTest, MakeArrayTakesTypeAndSize) {
   constexpr auto kMade{utl::make_array(uint8_t{1}, uint8_t{2})};
   static_assert(sizeof(kMade) == 2, "two uint8_t");
