@@ -61,16 +61,16 @@ TEST(ArrayTest, CopiesComparesAndFills) {
 }
 
 constexpr array<uint8_t, 0> kNone{};
-// NOLINTNEXTLINE(readability-container-size-empty): S-1, size() is what is
-// tested
+constexpr array<uint8_t, 0> kAlsoNone{};
+// NOLINTNEXTLINE(readability-container-size-empty): size() is tested
 static_assert(kNone.size() == 0, "an array of none has size 0");
 static_assert(kNone.max_size() == 0, "and can hold no more");
 static_assert(kNone.empty(), "and is empty");
 static_assert(kNone.data() == nullptr, "with no element to point to");
 static_assert(kNone.begin() == kNone.end(), "nor any to iterate");
 static_assert(kNone.cbegin() == kNone.cend(), "for reading either");
-static_assert(kNone == kNone, "it equals another of none");
-static_assert(!(kNone != kNone), "and never differs from one");
+static_assert(kNone == kAlsoNone, "it equals another of none");
+static_assert(!(kNone != kAlsoNone), "and never differs from one");
 
 TEST(ArrayTest, HoldsNoElementsAtSizeZero) {
   array<int, 0> none{};
