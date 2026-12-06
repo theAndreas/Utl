@@ -131,7 +131,7 @@ void setup() {
   Serial.begin(115200);
   pinMode(LED_BUILTIN, OUTPUT);
   for (uint8_t key{0}; key < kKeyCount; ++key) {
-    pinMode(kFirstPin + key, INPUT_PULLUP);
+    pinMode(static_cast<uint8_t>(kFirstPin + key), INPUT_PULLUP);
   }
   utl::Bit<uint8_t>::SetBits(PCMSK0, kKeyMask);   // pins 8 to 11 raise PCINT0
   utl::Bit<uint8_t>::SetBits(PCICR, _BV(PCIE0));  // and PCINT0 is on

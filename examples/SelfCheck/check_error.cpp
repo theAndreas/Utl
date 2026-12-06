@@ -39,7 +39,7 @@ void CheckError() {
   PrintStatus(beta_first);
   PrintStatus(beta_unknown);
   PrintStatus(Error{&kBetaUnknownEntries[codes[1]]});
-  PrintStatus(Error{&kBetaUnknownEntries[codes[1] + 1]});
+  PrintStatus(Error{&kBetaUnknownEntries[codes[1] + 1u]});
 
   // "alpha: alpha first", 18 chars.
   size_t const printed{alpha_first.PrintTo(Serial)};
