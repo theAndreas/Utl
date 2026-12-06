@@ -22,12 +22,12 @@ namespace {
 size_t PrintCode(Print& out, uint8_t code) {
   constexpr uint8_t kHundred{100};
   constexpr uint8_t kTen{10};
-  uint8_t hundreds{0};
+  uint_fast8_t hundreds{0};
   while (code >= kHundred) {
     code = static_cast<uint8_t>(code - kHundred);
     ++hundreds;
   }
-  uint8_t tens{0};
+  uint_fast8_t tens{0};
   while (code >= kTen) {
     code = static_cast<uint8_t>(code - kTen);
     ++tens;
