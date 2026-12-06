@@ -28,7 +28,7 @@ file(GLOB library_sources CONFIGURE_DEPENDS src/utl/*.cpp)
 # The target cmake of tools/project.sh: the examples for the AVR, by avr-gcc from apt, and the
 # Arduino core with them, compiled here as arduino:avr's platform.txt compiles it, so that
 # avr-gcc writes the call graphs make stack adds up (tools/stack.sh). Each example is
-# programs/<Name>.elf, named in programs.txt, as tools/lib/cmake.sh reads them.
+# programs/<Name>.elf, named in programs.txt, as tools/lib/build_systems/cmake.sh reads them.
 if(CMAKE_CROSSCOMPILING)
   enable_language(C ASM)
 
