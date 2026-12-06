@@ -190,15 +190,19 @@ void UnusedCoreIncludeCheck::check(
       NamedDeclaration(using_decl->getLocation(), shadow);
     }
   } else if (auto const* const type = nodes.getNodeAs<clang::TypeLoc>("type")) {
+    // A type with const or volatile is a qualified TypeLoc, whose type the
+    // matcher does not visit on its own: the pointee of __FlashStringHelper
+    // const*, the type F() gives.
+    clang::UnqualTypeLoc const unqualified{type->getUnqualifiedLoc()};
     clang::Decl const* decl{nullptr};
-    if (auto const tag = type->getAs<clang::TagTypeLoc>()) {
+    if (auto const tag = unqualified.getAs<clang::TagTypeLoc>()) {
       decl = tag.getDecl();
-    } else if (auto const alias = type->getAs<clang::TypedefTypeLoc>()) {
+    } else if (auto const alias = unqualified.getAs<clang::TypedefTypeLoc>()) {
       decl = alias.getDecl();
-    } else if (auto const used = type->getAs<clang::UsingTypeLoc>()) {
+    } else if (auto const used = unqualified.getAs<clang::UsingTypeLoc>()) {
       decl = used.getDecl();
     } else if (auto const specialization =
-                   type->getAs<clang::TemplateSpecializationTypeLoc>()) {
+                   unqualified.getAs<clang::TemplateSpecializationTypeLoc>()) {
       decl = specialization.getTypePtr()->getTemplateName().getAsTemplateDecl();
     } else {
       // Any other kind of type names no declaration of its own: a pointer or
