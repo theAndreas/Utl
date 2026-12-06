@@ -522,7 +522,7 @@ class inplace_vector : private internal::VectorBase<T, N> {
    */
   void pop_back() {
     if (internal::Check(this->length != 0, Misuse::kEmpty)) {
-      DestroyFrom(this->length - 1);
+      DestroyFrom(this->length - 1u);
     }
   }
 

@@ -44,17 +44,23 @@ void CheckResult() {
 
   Result<uint8_t> const chained{
       GetCode(0)
-          .AndThen([](uint8_t code) { return GetCode(code + 1); })
-          .AndThen([](uint8_t code) { return GetCode(code + 1); })};
+          .AndThen([](uint8_t code) {
+            return GetCode(static_cast<uint8_t>(code + 1));
+          })
+          .AndThen([](uint8_t code) {
+            return GetCode(static_cast<uint8_t>(code + 1));
+          })};
   Check(chained.ValueOr(0) == 7, F("Result::AndThen chains"));
   calls = 0;
-  Result<uint8_t> const broken{
-      GetCode(1)
-          .AndThen([](uint8_t code) { return GetCode(code + 8); })
-          .AndThen([&calls](uint8_t code) {
-            ++calls;
-            return GetCode(code);
-          })};
+  Result<uint8_t> const broken{GetCode(1)
+                                   .AndThen([](uint8_t code) {
+                                     return GetCode(
+                                         static_cast<uint8_t>(code + 8));
+                                   })
+                                   .AndThen([&calls](uint8_t code) {
+                                     ++calls;
+                                     return GetCode(code);
+                                   })};
   Check((broken.status() == BetaError::kFirst) && (calls == 0),
         F("Result::AndThen stops at an error"));
   Status const checked{GetCode(2).AndThen([](uint8_t code) {
