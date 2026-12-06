@@ -244,11 +244,11 @@ Result<char const*> ReadDigits(char const* first, char const* last,
   DigitAppender<U> const appender{base, limit};
   char const* in{first};
   while (in != last) {
-    uint8_t const digit{DigitValue(*in)};
+    uint_fast8_t const digit{DigitValue(*in)};
     if (digit >= base) {
       break;
     }
-    if (!appender.Append(magnitude, digit)) {
+    if (!appender.Append(magnitude, static_cast<uint8_t>(digit))) {
       return CharconvError::kOutOfRange;
     }
     ++in;

@@ -29,7 +29,7 @@ constexpr auto kTexts PROGMEM{
 }  // namespace
 
 size_t PrintMisuse(Print& out, Misuse misuse) {
-  auto const index{static_cast<uint8_t>(misuse)};
+  auto const index{static_cast<uint_fast8_t>(misuse)};
   size_t count{out.print(F("utl: "))};
   if (index < kTexts.size()) {
     count += out.print(
