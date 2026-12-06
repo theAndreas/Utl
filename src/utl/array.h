@@ -35,19 +35,16 @@ namespace utl {
  * `PROGMEM` as one.
  *
  * \tparam T The type of the elements.
- * \tparam N The number of elements, at least 1; checked when compiled.
+ * \tparam N The number of elements; one of none is array<T, 0> below.
  *
  * \stddiff at() returns a Result with IndexError::kOutOfRange where
- *          std::array::at() throws, as a sketch is built without exceptions. No
- *          array of no elements. Of a temporary array, operator[], front() and
- *          back() give a copy, and data() and the iterators do not compile,
- *          where the standard gives what dangles at the end of the statement.
+ *          std::array::at() throws, as a sketch is built without exceptions. Of
+ *          a temporary array, operator[], front() and back() give a copy, and
+ *          data() and the iterators do not compile, where the standard gives
+ *          what dangles at the end of the statement.
  */
 template <typename T, size_t N>
 struct array {
-  // A C array of no elements is ill-formed, and nothing here needs one.
-  static_assert(N > 0, "utl::array needs at least one element");
-
   using value_type = T;             /*!< The type of an element. */
   using size_type = size_t;         /*!< The type of a size. */
   using reference = T&;             /*!< A reference to an element. */
@@ -71,7 +68,7 @@ struct array {
   /*! \brief Returns the number of elements, N, as std::array does. */
   constexpr size_type max_size() const { return N; }
 
-  /*! \brief Returns false: an array has at least one element. */
+  /*! \brief Returns false: this array has N elements, N above 0. */
   constexpr bool empty() const { return false; }
 
   /*!
@@ -221,6 +218,123 @@ struct array {
    * \param[in] b Another array of the same type and size.
    */
   friend bool operator!=(array const& a, array const& b) { return !(a == b); }
+};
+
+/*!
+ * \brief An array of no elements, as a table that a configuration leaves empty:
+ *        generic code written for an array of N compiles for none too.
+ *
+ * \code{.cpp}
+ * constexpr utl::array<Option, 0> kOptions PROGMEM{};
+ * for (Option const option : utl::flash_span<Option>{kOptions}) { ... }  //
+ * never
+ * \endcode
+ *
+ * Its size() is 0, empty() is true, begin() is end(), at() returns
+ * IndexError::kOutOfRange, fill() changes nothing, and two are always equal.
+ * As a C array of no elements is ill-formed, its member is an empty struct,
+ * which takes `{}` as the elements of one of N take their values, so that
+ * `array<T, 0>{{}}` and make_array<T>() of no values compile; data() is a null
+ * pointer. It still takes a byte, as every object does.
+ *
+ * \tparam T The type the elements would have.
+ *
+ * \stddiff operator[], front() and back() do not compile, where the standard
+ *          leaves them undefined, as there is no element to give. at() returns
+ *          a Result, and data() and the iterators of a temporary do not
+ *          compile, as for an array of N, so that code behaves alike for every
+ *          N.
+ */
+template <typename T>
+struct array<T, 0> {
+  using value_type = T;             /*!< The type of an element. */
+  using size_type = size_t;         /*!< The type of a size. */
+  using reference = T&;             /*!< A reference to an element. */
+  using const_reference = T const&; /*!< One that cannot write. */
+  using pointer = T*;               /*!< A pointer to an element. */
+  using const_pointer = T const*;   /*!< One that cannot write. */
+  using iterator = T*;              /*!< An iterator, a pointer. */
+  using const_iterator = T const*;  /*!< One that cannot write. */
+
+  /*! \brief What stands in for the elements: nothing. */
+  struct None {};
+
+  /*!
+   * \brief The elements, of which there are none.
+   *
+   * Public, so that the array is an aggregate, as one of N is.
+   */
+  None elements;
+
+  /*! \brief Returns the number of elements, 0. */
+  constexpr size_type size() const { return 0; }
+
+  /*! \brief Returns the number of elements, 0, as std::array does. */
+  constexpr size_type max_size() const { return 0; }
+
+  /*! \brief Returns true: the array has no element. */
+  constexpr bool empty() const { return true; }
+
+  /*!
+   * \brief Returns IndexError::kOutOfRange, as no index lies within.
+   *
+   * \stddiff Returns a Result where std::array::at() throws std::out_of_range.
+   */
+  constexpr Result<internal::RemoveCv<T>> at(size_type /*index*/) const {
+    return IndexError::kOutOfRange;
+  }
+
+  /*! \brief Returns a null pointer, as there is no element. */
+  pointer data() & { return nullptr; }
+
+  /*! \copydoc data() */
+  constexpr const_pointer data() const& { return nullptr; }
+
+  /*! \brief Deleted, so that a temporary behaves as one of N does. */
+  const_pointer data() const&& = delete;
+
+  /*! \brief Returns an iterator that is end(). */
+  iterator begin() & { return nullptr; }
+
+  /*! \copydoc begin() */
+  constexpr const_iterator begin() const& { return nullptr; }
+
+  /*! \brief Deleted, so that a temporary behaves as one of N does. */
+  const_iterator begin() const&& = delete;
+
+  /*! \brief Returns an iterator that cannot write and is cend(). */
+  constexpr const_iterator cbegin() const& { return nullptr; }
+
+  /*! \brief Deleted, so that a temporary behaves as one of N does. */
+  const_iterator cbegin() const&& = delete;
+
+  /*! \brief Returns an iterator past the last element, which is begin(). */
+  iterator end() & { return nullptr; }
+
+  /*! \copydoc end() */
+  constexpr const_iterator end() const& { return nullptr; }
+
+  /*! \brief Deleted, so that a temporary behaves as one of N does. */
+  const_iterator end() const&& = delete;
+
+  /*! \brief Returns an iterator that cannot write and is cbegin(). */
+  constexpr const_iterator cend() const& { return nullptr; }
+
+  /*! \brief Deleted, so that a temporary behaves as one of N does. */
+  const_iterator cend() const&& = delete;
+
+  /*! \brief Does nothing, as there is no element to set. */
+  void fill(T const& /*value*/) {}
+
+  /*! \brief Returns true: two arrays of no elements hold the same. */
+  friend constexpr bool operator==(array const& /*a*/, array const& /*b*/) {
+    return true;
+  }
+
+  /*! \brief Returns false: two arrays of no elements never differ. */
+  friend constexpr bool operator!=(array const& /*a*/, array const& /*b*/) {
+    return false;
+  }
 };
 
 /*!

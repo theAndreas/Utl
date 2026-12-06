@@ -194,7 +194,7 @@ class flash_span {
    */
   template <size_t N>
   constexpr explicit flash_span(array<T, N> const& elements)
-      : data_{elements.elements}, size_{N} {}
+      : data_{elements.data()}, size_{N} {}
 
   /*!
    * \brief Returns the address of the first element, in flash, or null if made

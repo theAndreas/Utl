@@ -293,7 +293,10 @@ constexpr auto kHeart PROGMEM{
   `utl::UseIndexMessages()`. Of a temporary array, `[]`, `front()` and `back()` give a copy, and
   `data()` and the iterators do not compile, as what they give would be gone at the end of the
   statement; the standard lets them dangle. A span refers to what others own, and gives its
-  references of a temporary span too.
+  references of a temporary span too. An array of no elements, `array<T, 0>`, is there for a table
+  that a configuration leaves empty, so that code written for N compiles for none, `{{}}` and
+  `make_array<T>()` of no values included; its `[]`, `front()` and `back()` do not compile, where
+  the standard leaves them undefined.
 - `make_array(...)` (`array.h`): an array whose type and size come from its arguments, what
   `std::array a = {...}` deduces from C++17 on. It refuses arguments that would narrow, although
   Arduino compiles with `-fpermissive -Wno-error=narrowing`.
