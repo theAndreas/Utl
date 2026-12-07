@@ -4,9 +4,11 @@
 # The tests on the host: the library against a mock of the Arduino core, on
 # GoogleTest, as built by default and with UTL_CHECK_ACCESS, as SelfCheck runs
 # in simavr as well. The library is built as gnu++11, as avr-gcc builds it;
-# only the tests are C++17, which GoogleTest needs.
+# only the tests are C++17, which GoogleTest needs. The presets cxx20 and
+# clang-cxx20 build all of it as C++20, as a newer core does.
 #
 #   cmake --workflow --preset default    # the tests
+#   make cxx20                           # the tests as C++20, by GCC and by clang
 #   cmake --workflow --preset sanitize   # under ASan and UBSan
 #   tools/coverage.sh                    # the tests, and what they reach
 #
@@ -100,6 +102,20 @@ endif()
 find_package(GTest REQUIRED)
 include(GoogleTest)
 
+# The standards of the build on the host: the library as gnu++11, the tests as C++17, and what
+# must not compile in both; or, under the presets cxx20 and clang-cxx20, all of it as C++20,
+# which removes and changes what C++17 still allows, as an increment of a volatile or a reversed
+# operator==. The build for the AVR above keeps its gnu++11.
+if(UTL_CXX20)
+  set(library_standard gnu++20)
+  set(test_standard cxx_std_20)
+  set(check_standards c++20)
+else()
+  set(library_standard gnu++11)
+  set(test_standard cxx_std_17)
+  set(check_standards gnu++11 c++17)
+endif()
+
 set(warnings -Wall -Wextra -Werror)
 set(instrument)
 if(UTL_COVERAGE)
@@ -147,12 +163,12 @@ function(add_variant name)
   add_library(utl_${name} STATIC ${library_sources} test/mock/Arduino.cpp)
   target_include_directories(utl_${name} PUBLIC src test/mock)
   target_compile_definitions(utl_${name} PUBLIC ${defines})
-  target_compile_options(utl_${name} PRIVATE -std=gnu++11 ${CHECK_WARNINGS}
+  target_compile_options(utl_${name} PRIVATE -std=${library_standard} ${CHECK_WARNINGS}
                                               ${CHECK_INSTRUMENT})
   target_link_options(utl_${name} PUBLIC ${CHECK_INSTRUMENT})
 
   add_executable(utl_test_${name} ${test_sources})
-  target_compile_features(utl_test_${name} PRIVATE cxx_std_17)
+  target_compile_features(utl_test_${name} PRIVATE ${test_standard})
   # The root, so that a test includes its helpers as "test/...", as Google
   # wants an include to name the directory.
   target_include_directories(utl_test_${name} PRIVATE ${CMAKE_SOURCE_DIR})
@@ -172,12 +188,12 @@ add_variant(checked UTL_CHECK_ACCESS=1)
 # library computes is the same as with the mock above.
 add_library(utl_esp32 OBJECT ${library_sources} test/mock_esp32/utl.cpp)
 target_include_directories(utl_esp32 PRIVATE src test/mock_esp32 ${CMAKE_SOURCE_DIR})
-target_compile_options(utl_esp32 PRIVATE -std=gnu++11 ${CHECK_WARNINGS})
+target_compile_options(utl_esp32 PRIVATE -std=${library_standard} ${CHECK_WARNINGS})
 
 # What must not compile: each file in test/compile_fail/ uses utl wrongly, and its test passes
 # only if the compiler stops it with what its line "// Expected: ..." names: the message of a
 # static_assert, or ValueOutOfRange, which make_array<T>() calls for a value that does not fit T
 # to stop the constant evaluation. In gnu++11, as avr-gcc builds a sketch, and in C++17, as the
-# tests are.
-add_compile_fail_tests(DIRECTORY ${CMAKE_SOURCE_DIR}/test/compile_fail STANDARDS gnu++11 c++17
+# tests are; or in C++20 alone.
+add_compile_fail_tests(DIRECTORY ${CMAKE_SOURCE_DIR}/test/compile_fail STANDARDS ${check_standards}
                        INCLUDES ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/test/mock)
