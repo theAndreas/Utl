@@ -28,7 +28,9 @@ namespace internal {
 
 // Reads the T at `from`, in flash, into `to`, in RAM: one of 1, 2 or 4 bytes
 // with one read of its width, any other with memcpy_P(). The bytes go through
-// __builtin_memcpy, as T is trivially copyable and needs no constructor.
+// __builtin_memcpy, as T is trivially copyable and needs no constructor; to it
+// as a void*, as GCC's -Wclass-memaccess otherwise refuses a T that is not
+// trivial or has private members, which trivially copyable allows.
 template <typename T, size_t Size = sizeof(T)>
 struct FlashRead {
   static void Into(T& to, T const* from) {
@@ -42,21 +44,21 @@ template <typename T>
 struct FlashRead<T, 1> {
   static void Into(T& to, T const* from) {
     uint8_t const value{pgm_read_byte(from)};
-    __builtin_memcpy(&to, &value, 1);
+    __builtin_memcpy(static_cast<void*>(&to), &value, 1);
   }
 };
 template <typename T>
 struct FlashRead<T, 2> {
   static void Into(T& to, T const* from) {
     uint16_t const value{pgm_read_word(from)};
-    __builtin_memcpy(&to, &value, 2);
+    __builtin_memcpy(static_cast<void*>(&to), &value, 2);
   }
 };
 template <typename T>
 struct FlashRead<T, 4> {
   static void Into(T& to, T const* from) {
     uint32_t const value{pgm_read_dword(from)};
-    __builtin_memcpy(&to, &value, 4);
+    __builtin_memcpy(static_cast<void*>(&to), &value, 4);
   }
 };
 
