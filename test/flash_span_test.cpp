@@ -34,6 +34,20 @@ struct Pin {
   uint8_t number;
 };
 
+// Two bytes, trivially copyable but not trivial, with private members: GCC's
+// -Wclass-memaccess refuses either in a memcpy to its type.
+class Option {
+ public:
+  enum class Kind : uint8_t { kFlag, kNumber };
+  constexpr Option(char name, Kind kind) : name_{name}, kind_{kind} {}
+  [[nodiscard]] char GetName() const { return name_; }
+  [[nodiscard]] Kind GetKind() const { return kind_; }
+
+ private:
+  char name_;
+  Kind kind_;
+};
+
 // NOLINTNEXTLINE(modernize-avoid-c-arrays)
 constexpr uint8_t kRows[] PROGMEM{0x3c, 0x42, 0xa5, 0x81};
 // NOLINTNEXTLINE(modernize-avoid-c-arrays)
@@ -44,6 +58,9 @@ constexpr int32_t kOffsets[] PROGMEM{-70000, 70000};
 constexpr Color kColors[] PROGMEM{{255, 0, 0}, {0, 128, 255}};
 // NOLINTNEXTLINE(modernize-avoid-c-arrays)
 constexpr Pin kPins[] PROGMEM{Pin{2}, Pin{13}};
+// NOLINTNEXTLINE(modernize-avoid-c-arrays)
+constexpr Option kOptions[] PROGMEM{Option{'a', Option::Kind::kFlag},
+                                    Option{'b', Option::Kind::kNumber}};
 constexpr utl::array<uint8_t, 3> kArray PROGMEM{{7, 8, 9}};
 constexpr utl::array<uint8_t, 0> kNoArray PROGMEM{};
 
@@ -81,6 +98,12 @@ TEST(FlashSpanTest, ReadsEachWidth) {
   EXPECT_EQ(offsets[0], -70000);
   EXPECT_EQ(colors[1].blue, 255);
   EXPECT_EQ(flash_span<Pin>{kPins}[1].number, 13);
+}
+
+TEST(FlashSpanTest, ReadsAClassWithPrivateMembers) {
+  Option const option{flash_span<Option>{kOptions}[1]};
+  EXPECT_EQ(option.GetName(), 'b');
+  EXPECT_EQ(option.GetKind(), Option::Kind::kNumber);
 }
 
 TEST(FlashSpanTest, GoesThroughARangeBasedFor) {
