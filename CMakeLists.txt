@@ -129,6 +129,8 @@ endif()
 set(test_sources
     test/array_test.cpp
     test/bit_test.cpp
+    test/byte_alias_test.cpp
+    test/byte_test.cpp
     test/charconv_test.cpp
     test/constant_wrapper_test.cpp
     test/error_test.cpp
@@ -154,6 +156,13 @@ set(test_sources
     test/variant_test.cpp
     test/alpha_error.cpp
     test/beta_error.cpp)
+
+# The case of a byte that aliases another object passes in a build without
+# optimization for any type, as only an optimizer that tells objects apart by
+# their types reads a stale value. It holds nothing else, so that what the
+# coverage counts is built as the rest.
+set_source_files_properties(test/byte_alias_test.cpp PROPERTIES COMPILE_OPTIONS
+                                                                -O2)
 
 # One library and one test program per variant: the switches change what is
 # compiled, so each variant is a build of its own.

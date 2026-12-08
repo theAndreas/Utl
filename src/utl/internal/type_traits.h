@@ -227,6 +227,44 @@ struct IsMemberPointer<M C::*> {
   static constexpr bool kValue{true};
 };
 
+// kValue is whether Bare is a class, a union or an enum.
+template <typename Bare>
+struct IsClassUnionOrEnum {
+  static constexpr bool kValue{__is_class(Bare) || __is_union(Bare) ||
+                               __is_enum(Bare)};
+};
+
+// kValue is whether Bare is a pointer or becomes one: a pointer to an object,
+// a function or a member, nullptr, an array or a function.
+template <typename Bare>
+struct IsPointerLike {
+  static constexpr bool kValue{
+      IsPointer<Bare>::kValue || IsMemberPointer<Bare>::kValue ||
+      IsSame<Bare, decltype(nullptr)>::kValue || IsArray<Bare>::kValue ||
+      IsFunction<Bare>::kValue};
+};
+
+// kValue is whether Bare is an integer, as IsInteger tells it from floating
+// point; asked of what is neither IsClassUnionOrEnum nor IsPointerLike, which
+// of the standard types leaves the arithmetic ones.
+template <typename Bare, bool = !IsClassUnionOrEnum<Bare>::kValue &&
+                                !IsPointerLike<Bare>::kValue>
+struct IsIntegerSource {
+  static constexpr bool kValue{false};
+};
+template <typename Bare>
+struct IsIntegerSource<Bare, true> {
+  static constexpr bool kValue{IsInteger<Bare>::kValue};
+};
+
+// std::is_integral: kValue is whether T, const or not, is a bool or an
+// integer; not an enum, which a static_cast makes of an integer as well.
+template <typename T>
+struct IsIntegral {
+  static constexpr bool kValue{IsSame<RemoveCv<T>, bool>::kValue ||
+                               IsIntegerSource<RemoveCv<T>>::kValue};
+};
+
 // The type of a template parameter that takes a value of type T: a pointer
 // to the function for a function type, which a parameter cannot have, and T
 // without its const otherwise, as a parameter drops it.
