@@ -30,6 +30,9 @@ standard where it has an answer, and checked where the standard leaves a call un
   `Result` in place of `std::errc`, and each in the width of its type.
 - **`to_underlying`**, the value of an enum as the type that holds it, as in C++23, for the number
   of an `enum class` without a cast that names the type.
+- **`byte`**, a byte of raw data, as `std::byte` of C++17: the bitwise operators and no
+  arithmetic, and a number only through `to_integer()`, for a register or a frame that is bits
+  and not a count.
 - **`Bit`**, single bits and groups of bits of an unsigned integer: a value kept and indexed as
   `bits[3] = true`, or a register or a byte read off a bus changed through static functions.
 
@@ -683,6 +686,22 @@ that holds it, `uint8_t` for one of `uint8_t`, without a cast that names that ty
 change when the enum's does. One difference: of a type that is no enum, the build stops with a
 message that says so, where the standard's leaves the overload set.
 
+## byte
+
+```cpp
+utl::byte const status{static_cast<utl::byte>(Wire.read())};
+bool const ready{(status & kReady) != utl::byte{}};
+uint8_t const count{utl::to_integer<uint8_t>(status >> 4)};  // a number again
+```
+
+`byte` (`byte.h`) is C++17's `std::byte`: a byte of raw data, a register or a byte of a frame,
+that takes `|`, `&`, `^`, `~`, `<<`, `>>` and their assignments, no arithmetic, and becomes a
+number only through `to_integer()`. Like the standard's, it may alias an object of any type.
+Two differences: it is made of an integer by a `static_cast` only, as braces take one from C++17
+on, and the assignments are not `constexpr`, which C++11 does not allow. Arduino's `byte`, a
+`uint8_t`, is another type: a sketch that writes `using namespace utl;` has two of the name and
+writes `::byte` or `utl::byte`.
+
 ## Bit
 
 ```cpp
@@ -772,7 +791,7 @@ examples are built with it to show that utl does not depend on it.
 |---|---|---|---|---|---|---|
 | Basics | 2474 | 2474 | 2474 | 196 | 178 | 196 |
 | Keypad | 2452 | 2452 | 2764 | 212 | 194 | 212 |
-| SelfCheck | 20046 | 20046 | 22898 | 360 | 342 | 370 |
+| SelfCheck | 20308 | 20308 | 23160 | 360 | 342 | 370 |
 <!-- /sizes -->
 
 `ram` keeps the vtables in RAM, the default of avr-gcc; `flash` puts them into flash with the

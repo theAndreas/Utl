@@ -52,6 +52,7 @@ utl::optional<uint8_t> FindCode(uint8_t wanted);
 [[gnu::noinline]] void CheckFlashSpan();         // check_flash_span.cpp
 [[gnu::noinline]] void CheckSpscQueue();         // check_spsc_queue.cpp
 [[gnu::noinline]] void CheckBit();               // check_bit.cpp
+[[gnu::noinline]] void CheckByte();              // check_byte.cpp
 [[gnu::noinline]] void CheckMisuse();            // check_misuse.cpp
 
 // Not an area: the interrupt of check_spsc_queue.cpp calls it.
