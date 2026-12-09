@@ -33,6 +33,7 @@ void setup() {
   self_check::CheckFlashSpan();
   self_check::CheckSpscQueue();
   self_check::CheckBit();
+  self_check::CheckNumericLimits();
   self_check::CheckByte();
   self_check::CheckMisuse();
   self_check::CheckStack();
