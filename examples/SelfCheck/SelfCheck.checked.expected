@@ -168,6 +168,7 @@ pass spsc_queue full under an interrupt, no tick lost
 pass Bit<uint16_t> reads, clears and shifts down its top bit
 pass Bit<uint32_t> makes the mask of its top bit
 pass SetBits, ClearBits and WriteBitGroup on a register
+pass numeric_limits: its members by their address
 pass byte flips, shifts and converts its eight bits
 pass byte changes in place by each assignment
 pass byte aliases the word it is written into

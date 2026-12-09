@@ -58,6 +58,7 @@
 #include "utl/index_error.h"        // IWYU pragma: export
 #include "utl/inplace_function.h"   // IWYU pragma: export
 #include "utl/inplace_vector.h"     // IWYU pragma: export
+#include "utl/limits.h"             // IWYU pragma: export
 #include "utl/messages.h"           // IWYU pragma: export
 #include "utl/min_max.h"            // IWYU pragma: export
 #include "utl/misuse.h"             // IWYU pragma: export

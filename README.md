@@ -28,6 +28,8 @@ standard where it has an answer, and checked where the standard leaves a call un
   other. `kNullCharacter` names the char that ends a string, which `'0'` does not.
 - **Numbers**: `to_chars` and `from_chars`, integers to text and back, as in the standard, with a
   `Result` in place of `std::errc`, and each in the width of its type.
+- **`numeric_limits`**, the least and the greatest value of an arithmetic type and its digits, as
+  in the standard, for a bound that each target works out for its own widths.
 - **`Min` and `Max`**, the lesser and the greater of two values, as `std::min()` and `std::max()`,
   in place of the AVR core's macros `min()` and `max()`, which evaluate an argument twice.
 - **`all_of` and `any_of`**, whether every element of a range, or one of them, has a property, as
@@ -684,6 +686,27 @@ error gives no pointer, as a `Result` holds a value or an error, where the stand
 the digits of a number out of range; and there is no floating point, as a correct `to_chars()` of
 a `double` would not fit on an Uno, and avr-libc has `dtostrf()`.
 
+## numeric_limits
+
+```cpp
+constexpr uint8_t kAnimations{12};
+static_assert(kAnimations <= utl::numeric_limits<uint16_t>::digits, "a bit each");
+uint16_t const most{utl::numeric_limits<uint16_t>::Max()};  // 65535
+utl::numeric_limits<int>::Max();                            // 32767 on the Uno
+```
+
+`numeric_limits<Number>` (`limits.h`) is `std::numeric_limits` of an integer type of up to 64 bits,
+`float` and `double`, with the members `is_signed`, `is_integer`, `digits`, `digits10`, `Min()`, `Max()` and
+`Lowest()`, each a constant expression. The three functions are named as [`Min()` and
+`Max()`](#min-and-max) are, for the same reason: the AVR core's macros `min()` and `max()` would
+expand `numeric_limits<int>::max()` as well. Those of an integer are worked out of its width and
+sign, so an `int` has the 16 bits of the Uno there and the 32 of a host here; those of `float` and
+`double` are the compiler's, and on the Uno a `double` is a `float`. It has none of the standard's
+other members, and of any other type it does not compile: not of `bool`, which a sketch takes for a
+number by mistake rather than meant, nor of `long double`, whose width differs most between
+targets, though the standard has limits of both; nor of an enum or a class, of which the
+standard's gives zeros.
+
 ## Min and Max
 
 ```cpp
@@ -852,7 +875,7 @@ examples are built with it to show that utl does not depend on it.
 |---|---|---|---|---|---|---|
 | Basics | 2474 | 2474 | 2474 | 196 | 178 | 196 |
 | Keypad | 2452 | 2452 | 2764 | 212 | 194 | 212 |
-| SelfCheck | 20540 | 20540 | 23420 | 364 | 346 | 374 |
+| SelfCheck | 20634 | 20634 | 23514 | 370 | 352 | 380 |
 <!-- /sizes -->
 
 `ram` keeps the vtables in RAM, the default of avr-gcc; `flash` puts them into flash with the
