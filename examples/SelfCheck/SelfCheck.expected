@@ -131,6 +131,7 @@ pass variant::get returns a Result
 pass variant::visit calls the lambda of the alternative
 pass variant makes no bool of a pointer
 pass variant of an inplace_function copies and destroys it
+pass is_base_of's value links by its address
 pass string_view of a string
 pass string_view::starts_with, ends_with
 pass string_view::find

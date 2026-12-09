@@ -36,6 +36,8 @@ standard where it has an answer, and checked where the standard leaves a call un
   in the standard, for the loop that returns at the first element it finds.
 - **`to_underlying`**, the value of an enum as the type that holds it, as in C++23, for the number
   of an `enum class` without a cast that names the type.
+- **`is_base_of`**, whether a class is a base of another, as in the standard, for a base of the
+  curiously recurring template pattern that asserts it is given the class that inherits it.
 - **`byte`**, a byte of raw data, as `std::byte` of C++17: the bitwise operators and no
   arithmetic, and a number only through `to_integer()`, for a register or a frame that is bits
   and not a count.
@@ -748,6 +750,25 @@ that holds it, `uint8_t` for one of `uint8_t`, without a cast that names that ty
 change when the enum's does. One difference: of a type that is no enum, the build stops with a
 message that says so, where the standard's leaves the overload set.
 
+## is_base_of
+
+```cpp
+template <typename Derived>
+class Overlay {
+ private:
+  Overlay() {
+    static_assert(utl::is_base_of<Overlay, Derived>::value, "Derived inherits Overlay");
+  }
+  friend Derived;
+};
+```
+
+`is_base_of<Base, Derived>` (`type_traits.h`) is `std::is_base_of`: whether `Base` is a base of
+`Derived`, public, private or ambiguous, or the same class, not a union. It has the member `value`
+alone, a constant expression, and no `is_base_of_v`, which needs the variable templates of C++14.
+The base above asserts in its constructor, as in its class body `Derived` is not complete yet, and
+of an incomplete class the build stops.
+
 ## byte
 
 ```cpp
@@ -854,7 +875,7 @@ examples are built with it to show that utl does not depend on it.
 |---|---|---|---|---|---|---|
 | Basics | 2474 | 2474 | 2474 | 196 | 178 | 196 |
 | Keypad | 2452 | 2452 | 2764 | 212 | 194 | 212 |
-| SelfCheck | 20570 | 20570 | 23450 | 368 | 350 | 378 |
+| SelfCheck | 20634 | 20634 | 23514 | 370 | 352 | 380 |
 <!-- /sizes -->
 
 `ram` keeps the vtables in RAM, the default of avr-gcc; `flash` puts them into flash with the
