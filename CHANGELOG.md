@@ -4,6 +4,30 @@ What changed in each version of Utl, and what a user of the library has to do to
 What the next version brings is in `changelog.d/`, an entry for each change, until its release
 gathers them here: `make changelog`, with `VERSION=` for the first one.
 
+## v0.9.0
+
+`flash_span` reads an element into an object the caller already has.
+
+`is_base_of`, whether a class is a base of another, as `std::is_base_of`.
+
+`numeric_limits`, the limits of the arithmetic types, as `std::numeric_limits`.
+
+- **New:** `flash_span::Read(index, value)`, unchecked and [checked](README.md#checked-access) as
+  `[]`, and `flash_span::at(index, value)`, which returns a `Status` and leaves the object as it was
+  beyond the end. For an element larger than a few bytes, a glyph of a font, they save the copy a
+  returned element costs, some hundreds of bytes of flash on the AVR for the glyphs of a few fonts.
+- **New:** `utl::is_base_of<Base, Derived>` in `<utl/type_traits.h>`: its `value`, a constant
+  expression, defined outside the class before C++17, so that one whose address is taken links in
+  a sketch of gnu++11.
+- **New:** `utl::numeric_limits<Number>` in `<utl/limits.h>`, of every integer type but `bool`, the
+  64-bit ones on the AVR among them, of `float` and of `double`: `is_signed`, `is_integer`,
+  `digits`, `digits10`, `Min()`, `Max()` and `Lowest()`, each a constant expression, and defined
+  outside the class before C++17, so that one whose address is taken links in a sketch of gnu++11.
+  The functions are named as `Min()` and `Max()` are, as the AVR core's macros `min()` and `max()`
+  would expand the standard's names.
+- **Changed:** `to_chars()` and `from_chars()` of an unscoped enum stop the build with their own
+  message, as of any type that is no integer, where they converted it before.
+
 ## v0.8.0
 
 `all_of()` and `any_of()`, whether every element of a range, or one of them, has a property, as
