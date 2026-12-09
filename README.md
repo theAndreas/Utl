@@ -357,6 +357,8 @@ utl::flash_span<uint8_t> const smiley(kSmiley);  // explicit: the array lies in 
 for (uint8_t const row : smiley) { ... }         // each row read from flash
 smiley.at(9).ValueOr(0);                         // 0, as 9 lies beyond the end
 smiley.subspan(2, 4).Map(Draw);                  // a Result: subspan() can fail
+uint8_t row{0};
+smiley.Read(3, row);                             // into an object of the caller's
 ```
 
 `flash_span<T>` (`flash_span.h`) is a `span` of elements in flash, `PROGMEM`, as
@@ -366,7 +368,10 @@ bytes. Each element is read with `pgm_read_byte()`, `pgm_read_word()` or `pgm_re
 size, or `memcpy_P()` for any other, and given as a value, not a reference, as there is nothing in
 RAM to refer to; so `T` is trivially copyable, and not `const`, as nothing writes to flash anyway.
 Its names are those of `span`, and `at()`, `first()`, `last()` and `subspan()` return a `Result`
-as there; `[]`, `front()` and `back()` are [checked](#checked-access).
+as there; `[]`, `front()`, `back()` and `Read()` are [checked](#checked-access). `Read()`, and
+`at()` with an object as well, copy an element into an object the caller already has, rather than
+return it: for an element larger than a few bytes, a glyph of a font, the copy of a returned one
+costs flash.
 
 It is made of a C array or a `utl::array` only explicitly, `flash_span<uint8_t>{kSmiley}`, as the
 type of an array does not tell where it lies: one of an array in RAM reads whatever lies in flash
@@ -766,7 +771,8 @@ narrower, never 64 bits. A signed integer or `bool` does not compile.
 
 What the standard leaves undefined, or what gives a placeholder here, can be reported before it
 happens, for finding a mistake while a sketch is written, as the DET of AUTOSAR Classic does:
-`value()` of a `Result` with an error, `*` and `->` of an empty `optional`, `[]` beyond the end,
+`value()` of a `Result` with an error, `*` and `->` of an empty `optional`, `[]` and
+`flash_span::Read()` beyond the end,
 `front()` or `back()` of an empty `span`, `flash_span`, `string_view` or `inplace_vector`,
 `pop_back()` of an empty `inplace_vector`, `erase()` beyond its end and one made of more elements
 than it holds, which then each do nothing or keep what fits, and `remove_prefix()` or
@@ -825,7 +831,7 @@ examples are built with it to show that utl does not depend on it.
 |---|---|---|---|---|---|---|
 | Basics | 2474 | 2474 | 2474 | 196 | 178 | 196 |
 | Keypad | 2452 | 2452 | 2764 | 212 | 194 | 212 |
-| SelfCheck | 20384 | 20384 | 23240 | 360 | 342 | 370 |
+| SelfCheck | 20474 | 20474 | 23354 | 360 | 342 | 370 |
 <!-- /sizes -->
 
 `ram` keeps the vtables in RAM, the default of avr-gcc; `flash` puts them into flash with the

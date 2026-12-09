@@ -227,9 +227,13 @@ TEST(MisuseTest, ReportsAMisusedFlashSpan) {
               // Empty, after the first: back() reads the one before.
               utl::flash_span<uint8_t> const none{kRows.data() + 1, 0};
               EXPECT_EQ(one[1], 2);
+              uint8_t row{0};
+              one.Read(1, row);
+              EXPECT_EQ(row, 2);
               EXPECT_EQ(none.front(), 2);
               EXPECT_EQ(none.back(), 1);
             }),
+            "utl: [] beyond the end\r\n"
             "utl: [] beyond the end\r\n"
             "utl: front(), back() or pop_back() when empty\r\n"
             "utl: front(), back() or pop_back() when empty\r\n");
