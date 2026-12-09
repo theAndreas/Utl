@@ -52,6 +52,17 @@ constexpr auto kTypedRows{utl::make_array<uint8_t>(1, 2, 255)};
 static_assert((kTypedRows.size() == 3) && (kTypedRows[2] == 255) &&
                   (sizeof(kTypedRows) == 3),
               "make_array<uint8_t> takes the size from its values");
+static_assert((utl::numeric_limits<int>::Max() == 32767) &&
+                  (utl::numeric_limits<int>::digits == 15),
+              "numeric_limits: an int of 16 bits");
+static_assert(utl::numeric_limits<double>::digits ==
+                  utl::numeric_limits<float>::digits,
+              "numeric_limits: a double of a float's");
+static_assert((utl::numeric_limits<int64_t>::Lowest() == INT64_MIN) &&
+                  (utl::numeric_limits<uint64_t>::Max() == UINT64_MAX) &&
+                  (utl::numeric_limits<int64_t>::digits10 == 18) &&
+                  (utl::numeric_limits<uint64_t>::digits10 == 19),
+              "numeric_limits of 64 bits, worked out in an int of 16 bits");
 
 }  // namespace
 }  // namespace self_check

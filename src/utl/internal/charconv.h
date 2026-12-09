@@ -16,23 +16,21 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "utl/bit.h"
 #include "utl/charconv_error.h"
 #include "utl/internal/type_traits.h"
+#include "utl/limits.h"
 #include "utl/result.h"
 
 namespace utl {
 namespace internal {
 
 // Whether T is an integer that charconv takes: not bool, as in the standard,
-// and no floating point.
+// no floating point, and no enum, which converts to an integer but has none
+// of its limits.
 template <typename T>
 struct IsCharconvInteger {
-  static constexpr bool kValue{IsInteger<T>::kValue};
-};
-template <>
-struct IsCharconvInteger<bool> {
-  static constexpr bool kValue{false};
+  static constexpr bool kValue{IsIntegral<T>::kValue &&
+                               !IsSame<RemoveCv<T>, bool>::kValue};
 };
 
 /*
@@ -60,13 +58,6 @@ struct UnsignedOfSizeImpl<sizeof(uint64_t)> {
 };
 template <typename T>
 using UnsignedOf = typename UnsignedOfSizeImpl<sizeof(T)>::Type;
-
-// Whether T is signed; -1 < 1 rather than -1 < 0, which GCC takes for an
-// unsigned compared with 0 and warns about.
-template <typename T>
-struct IsSigned {
-  static constexpr bool kValue{static_cast<T>(-1) < static_cast<T>(1)};
-};
 
 // The minus, for a signed T; Sign<false> has none, so an unsigned T has no
 // branch for it at all.
@@ -134,8 +125,8 @@ T FromMagnitude(UnsignedOf<T> magnitude, bool negative) {
 template <typename T>
 UnsignedOf<T> MagnitudeLimit(bool negative) {
   using U = UnsignedOf<T>;
-  U const all{Bit<U>::Invert(U{0})};
-  U const highest{IsSigned<T>::kValue ? static_cast<U>(all / 2u) : all};
+  // NOLINTNEXTLINE(build/include_what_you_use): utl's, not <limits>
+  U const highest{static_cast<U>(numeric_limits<T>::Max())};
   return negative ? static_cast<U>(highest + 1) : highest;
 }
 

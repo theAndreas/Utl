@@ -171,6 +171,14 @@ struct IsInteger {
                                static_cast<T>(0)};
 };
 
+// std::is_signed for an arithmetic type: kValue is whether T holds values
+// below 0. -1 < 1 rather than -1 < 0, which GCC takes for an unsigned compared
+// with 0 and warns about.
+template <typename T>
+struct IsSigned {
+  static constexpr bool kValue{static_cast<T>(-1) < static_cast<T>(1)};
+};
+
 // std::is_array: kValue is whether T is an array, of known size or not. The
 // arrays are the types asked about, not ones the code keeps, which T-20 is
 // about.
