@@ -48,9 +48,13 @@ constexpr int_fast16_t kExponentLimit{9999};
 // minus, and the '\0'.
 constexpr size_t kTextSize{1u + kSignificantDigits + 1u + 1u + 6u + 1u};
 
+// The number as it is read, its text written as it goes: the digits are not
+// kept a second time, as the stack of an Uno is short.
 struct Decimal {
-  bool negative{false};
-  array<char, kSignificantDigits> digits{};
+  // All '\0' to begin with, so that what is written is terminated.
+  array<char, kTextSize> text{};
+  uint_fast8_t length{0};
+  // The significant digits in `text`.
   uint_fast8_t count{0};
   // Whether a digit other than 0 was dropped behind the ones kept.
   bool dropped_non_zero{false};
@@ -89,7 +93,8 @@ void TakeDigit(Decimal& decimal, char c, bool behind_point) {
   bool const kept{!leading_zero && (decimal.count < kSignificantDigits)};
   bool const dropped{!kept && !leading_zero};
   if (kept) {
-    decimal.digits[decimal.count] = c;
+    decimal.text[decimal.length] = c;
+    ++decimal.length;
     ++decimal.count;
   }
   decimal.dropped_non_zero =
@@ -152,31 +157,24 @@ char const* ReadExponent(char const* first, char const* last,
   return in;
 }
 
-// Writes `decimal` into `text`, all '\0' before, as a text strtof() reads.
-void WriteText(Decimal const& decimal, array<char, kTextSize>& text) {
-  size_t length{0u};
-  if (decimal.negative) {
-    text[length] = '-';
-    ++length;
-  }
-  for (uint_fast8_t i{0u}; i < decimal.count; ++i) {
-    text[length] = decimal.digits[i];
-    ++length;
-  }
+// Ends the text of `decimal` with the 1 for the digits dropped and the
+// exponent, as strtof() reads it.
+void EndText(Decimal& decimal) {
   int_fast16_t exponent{decimal.exponent};
   if (decimal.dropped_non_zero) {
-    text[length] = '1';
-    ++length;
+    decimal.text[decimal.length] = '1';
+    ++decimal.length;
     --exponent;
   }
-  text[length] = 'e';
-  ++length;
+  decimal.text[decimal.length] = 'e';
+  ++decimal.length;
+  char* const first{decimal.text.data() + decimal.length};
+  char const* const last{decimal.text.data() + decimal.text.size() - 1u};
   /*
    * The text keeps a '\0' behind the exponent, for which kTextSize leaves room
    * whatever its value: so to_chars() cannot fail, and its end is not needed.
    */
-  static_cast<void>(
-      to_chars(text.data() + length, text.data() + text.size() - 1u, exponent));
+  static_cast<void>(to_chars(first, last, exponent));
 }
 
 float RoundByTheCLibrary(char const* text) {
@@ -210,22 +208,25 @@ Result<char const*> from_chars(char const* first, char const* last,
                                float& value) {
   Decimal decimal{};
   char const* digits{first};
-  decimal.negative = internal::Sign<true>::ReadMinus(digits, last);
+  bool const negative{internal::Sign<true>::ReadMinus(digits, last)};
+  if (negative) {
+    decimal.text[0] = '-';
+    decimal.length = 1u;
+  }
   char const* const mantissa_end{ReadMantissa(digits, last, decimal)};
   if (mantissa_end == digits) {
     return CharconvError::kInvalidArgument;
   }
   char const* const end{ReadExponent(mantissa_end, last, decimal)};
   if (decimal.count == 0u) {
-    value = decimal.negative ? -0.0F : 0.0F;
+    value = negative ? -0.0F : 0.0F;
     return end;
   }
   if (decimal.beyond) {
     return CharconvError::kOutOfRange;
   }
-  array<char, kTextSize> text{};
-  WriteText(decimal, text);
-  float const rounded{RoundByTheCLibrary(text.data())};
+  EndText(decimal);
+  float const rounded{RoundByTheCLibrary(decimal.text.data())};
   if (IsOutOfRange(rounded)) {
     return CharconvError::kOutOfRange;
   }

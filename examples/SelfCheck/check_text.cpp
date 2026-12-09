@@ -101,7 +101,7 @@ void CheckFromCharsFloat() {
   char const text[] = "2.5e-1,7";
   float value{0.0F};
   Result<char const*> const end{utl::from_chars(text, text + 8, value)};
-  Check(end.IsOk() && (end.value() == text + 6) && !(value < 0.25F) &&
+  Check(end.IsOk() && (end.value() == (text + 6)) && !(value < 0.25F) &&
             !(value > 0.25F),
         F("from_chars of a float"));
   char const subnormal[] = "1e-40";
