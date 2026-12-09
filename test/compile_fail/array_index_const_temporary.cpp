@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // An element of a const temporary array, which no copy can be moved out of:
-// the reference would dangle at the end of the statement (CodingStyle C-16).
+// the reference would dangle at the statement's end (coding-style.md C-16).
 //
 // Expected: deleted (member function|function|operator) [^(]*\[\]
 

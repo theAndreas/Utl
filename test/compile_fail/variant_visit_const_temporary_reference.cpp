@@ -3,7 +3,7 @@
 //
 // visit() of a const temporary variant with a visitor that returns a
 // reference into the alternative: it would dangle at the end of the statement
-// (CodingStyle C-16), as of one that is not const.
+// (coding-style.md C-16), as of one that is not const.
 //
 // Expected: variant: visit of a temporary returns no reference
 

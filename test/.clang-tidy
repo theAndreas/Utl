@@ -7,7 +7,7 @@
 # cppcoreguidelines-avoid-non-const-global-variables: a free function that a
 #   test binds reaches what it counts or changes only through a global.
 # clang-analyzer-optin.core.EnumCastOutOfRange: a test of a switch over an enum
-#   class casts a value no enumerator names, as CodingStyle T-15 asks; the
+#   class casts a value no enumerator names, as coding-style.md T-15 asks; the
 #   cast is valid, as the enum has its underlying type (T-7).
 # readability-function-size.LineThreshold: a test of many cases is long but
 #   flat; its parameters, nesting and complexity keep the library's limits.

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // An assignment to a temporary inplace_function, which would change nothing
-// (CodingStyle C-17).
+// (coding-style.md C-17).
 //
 // Expected: (no match for [^ ]*operator=|no viable overloaded '=')
 

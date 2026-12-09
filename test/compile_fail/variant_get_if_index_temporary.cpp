@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The address of the alternative of a temporary variant, by its index: it
-// would dangle at the end of the statement (CodingStyle C-16).
+// would dangle at the end of the statement (coding-style.md C-16).
 //
 // Expected: deleted (member )?function [^(]*get_if
 

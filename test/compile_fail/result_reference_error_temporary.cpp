@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The Error of a temporary Result of a reference: the pointer to it would
-// dangle at the end of the statement (CodingStyle C-16).
+// dangle at the end of the statement (coding-style.md C-16).
 //
 // Expected: deleted (member )?function [^(]*error
 

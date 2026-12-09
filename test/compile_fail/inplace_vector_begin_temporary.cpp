@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // An iterator into a temporary inplace_vector: it would dangle at the end of
-// the statement (CodingStyle C-16).
+// the statement (coding-style.md C-16).
 //
 // Expected: deleted (member )?function [^(]*begin
 

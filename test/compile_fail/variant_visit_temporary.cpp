@@ -3,7 +3,7 @@
 //
 // A visitor that takes the alternative of a temporary variant by a reference
 // it may return: the reference would dangle at the end of the statement
-// (CodingStyle C-16). Of a temporary, visit() passes an rvalue, which an
+// (coding-style.md C-16). Of a temporary, visit() passes an rvalue, which an
 // Alternative& does not take.
 //
 // Expected: variant: visit's visitor takes each alternative

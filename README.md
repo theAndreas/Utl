@@ -886,7 +886,7 @@ it uses, and by hand ("Run workflow"), as simavr takes about 40 s a variant for 
 
 The reference, built from the Doxygen blocks of `src/`, is published at
 <https://theandreas.github.io/Utl/>; how a block is written, and how it is checked, is in
-[docs/Documentation.md](docs/Documentation.md). `tools/docs.sh` builds it and fails on a block
+[docs/documentation.md](docs/documentation.md). `tools/docs.sh` builds it and fails on a block
 Doxygen cannot read or an entity of the API without one; CI runs it on every pull request
 (`.github/workflows/docs.yml`) and publishes it from `main`.
 

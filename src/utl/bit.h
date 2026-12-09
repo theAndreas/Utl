@@ -193,7 +193,7 @@ class Bit {
    *        the masks of its parts.
    *
    * What a `|` of named masks does in a `constexpr`, the one place it may
-   * stand outside this class (docs/CodingStyle.md H-9); this anywhere.
+   * stand outside this class (docs/coding-style.md H-9); this anywhere.
    *
    * \code{.cpp}
    * uint8_t const fault{Bit<uint8_t>::Combine(kOverheat, kUndervoltage)};
