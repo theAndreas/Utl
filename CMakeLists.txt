@@ -140,6 +140,7 @@ set(test_sources
     test/index_sequence_test.cpp
     test/inplace_function_test.cpp
     test/inplace_vector_test.cpp
+    test/min_max_test.cpp
     test/misuse_test.cpp
     test/null_character_test.cpp
     test/optional_reference_test.cpp
