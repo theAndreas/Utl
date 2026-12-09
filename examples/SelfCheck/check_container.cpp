@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // array, span and inplace_vector: a braced list of an inplace_vector is
-// made with Utl's own std::initializer_list, which avr-gcc lacks.
+// made with Utl's own std::initializer_list, which avr-gcc lacks. And all_of
+// and any_of over an array, which only a build of gnu++11 makes plain
+// functions.
 
 #include <Utl.h>
 #include <stddef.h>
@@ -40,6 +42,11 @@ void CheckArray() {
   Check(copy == rows, F("array copies and compares"));
   copy.fill(5);
   Check((copy != rows) && (copy[0] == 5) && (copy[2] == 5), F("array::fill"));
+
+  auto const is_seven{[](uint8_t row) { return row == 7u; }};
+  Check(utl::any_of(rows.begin(), rows.end(), is_seven) &&
+            !utl::all_of(rows.begin(), rows.end(), is_seven),
+        F("any_of and all_of over an array"));
 }
 
 // Takes a C array, a utl::array and a span alike, through a span of const.
