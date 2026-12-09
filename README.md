@@ -30,6 +30,8 @@ standard where it has an answer, and checked where the standard leaves a call un
   `Result` in place of `std::errc`, and each in the width of its type.
 - **`Min` and `Max`**, the lesser and the greater of two values, as `std::min()` and `std::max()`,
   in place of the AVR core's macros `min()` and `max()`, which evaluate an argument twice.
+- **`all_of` and `any_of`**, whether every element of a range, or one of them, has a property, as
+  in the standard, for the loop that returns at the first element it finds.
 - **`to_underlying`**, the value of an enum as the type that holds it, as in C++23, for the number
   of an `enum class` without a cast that names the type.
 - **`byte`**, a byte of raw data, as `std::byte` of C++17: the bitwise operators and no
@@ -690,6 +692,21 @@ standard's return a reference to an argument, which dangles once a temporary pas
 gone. Both arguments are of one type, as in the standard: two of different types are converted
 by the caller, `utl::Min<uint16_t>(count, 300)`.
 
+## all_of and any_of
+
+```cpp
+bool const any_pressed{utl::any_of(keys.begin(), keys.end(), IsPressed)};
+bool const all_off{utl::all_of(levels.begin(), levels.end(),
+                               [](uint8_t level) { return level == 0u; })};
+```
+
+`all_of()` and `any_of()` (`all_any_of.h`) are the standard's: whether a property, a function, a
+lambda or an object to call, holds for every element of a range given by two iterators, or for
+one of them. Each stops at the first element that decides it. One difference: they are
+`constexpr` where the build is C++14 or later, which allows a `constexpr` loop, where the
+standard's are so from C++20; in a sketch of gnu++11, as the Arduino IDE builds it, they are
+plain functions, as Utl writes no recursion.
+
 ## to_underlying
 
 ```cpp
@@ -808,7 +825,7 @@ examples are built with it to show that utl does not depend on it.
 |---|---|---|---|---|---|---|
 | Basics | 2474 | 2474 | 2474 | 196 | 178 | 196 |
 | Keypad | 2452 | 2452 | 2764 | 212 | 194 | 212 |
-| SelfCheck | 20308 | 20308 | 23160 | 360 | 342 | 370 |
+| SelfCheck | 20384 | 20384 | 23240 | 360 | 342 | 370 |
 <!-- /sizes -->
 
 `ram` keeps the vtables in RAM, the default of avr-gcc; `flash` puts them into flash with the

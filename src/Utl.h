@@ -42,6 +42,7 @@
 #ifndef UTL_SRC_UTL_H_
 #define UTL_SRC_UTL_H_
 
+#include "utl/all_any_of.h"         // IWYU pragma: export
 #include "utl/array.h"              // IWYU pragma: export
 #include "utl/bit.h"                // IWYU pragma: export
 #include "utl/byte.h"               // IWYU pragma: export

@@ -127,6 +127,7 @@ if(UTL_SANITIZE)
 endif()
 
 set(test_sources
+    test/all_any_of_test.cpp
     test/array_test.cpp
     test/bit_test.cpp
     test/byte_alias_test.cpp

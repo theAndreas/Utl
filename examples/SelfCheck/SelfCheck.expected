@@ -59,6 +59,7 @@ pass array::at beyond the end
 pass array::data
 pass array copies and compares
 pass array::fill
+pass any_of and all_of over an array
 pass span() is empty
 pass span of an array
 pass span of const from array, const array, C array, span
