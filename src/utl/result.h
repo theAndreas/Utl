@@ -153,7 +153,7 @@ class [[nodiscard]] Result : public internal::ValueFluent<Result<T>, T const&> {
   T const& UncheckedValue(internal::UncheckedKey /*key*/) const& {
     return value_;
   }
-  // Deleted: of a temporary, it would dangle (CodingStyle C-16).
+  // Deleted: of a temporary, it would dangle (coding-style.md C-16).
   T const& UncheckedValue(internal::UncheckedKey key) const&& = delete;
   /*! \endcond */
 

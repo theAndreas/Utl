@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The address of the elements of a temporary array: the pointer would dangle
-// at the end of the statement (CodingStyle C-16).
+// at the end of the statement (coding-style.md C-16).
 //
 // Expected: deleted (member )?function [^(]*data
 

@@ -6,11 +6,11 @@ the host by GCC and clang, and for each target of `tools/project.sh` through ard
 
 ## Before writing code, read
 
-- [docs/CodingStyle.md](docs/CodingStyle.md): how the code is written. Every rule has an id;
+- [docs/coding-style.md](docs/coding-style.md): how the code is written. Every rule has an id;
   name it where you deviate, in the `NOLINT` or in the comment that gives the reason.
-- [docs/Documentation.md](docs/Documentation.md): how a comment and a Doxygen block are written.
+- [docs/documentation.md](docs/documentation.md): how a comment and a Doxygen block are written.
   Everything a sketch can use is documented.
-- [docs/Testing.md](docs/Testing.md): which kind of test proves what, and how a test is named
+- [docs/testing.md](docs/testing.md): which kind of test proves what, and how a test is named
   and written.
 - [docs/targets/avr.md](docs/targets/avr.md): what holds on the AVR only, beyond the rules
   that hold for every target.
@@ -65,13 +65,13 @@ make tests     # GoogleTest on the host
   `TODO`, no commented-out code. The public API counts as used where a sketch or another library
   has a use for it, though nothing in this repository calls it: what the rule forbids is what no
   use case asks for, an option, an overload or a parameter added in case.
-- **No comment that repeats the code.** A comment says why, Documentation.md says how.
+- **No comment that repeats the code.** A comment says why, documentation.md says how.
 - **No test weakened to pass**: a failing test is fixed in the code, unless the test is wrong,
   and then you say why in your answer.
 - **No check silenced to pass**: no `NOLINT`, `#pragma` or change of `.clang-tidy`,
   `.clang-format`, `CPPLINT.cfg`, the `Makefile` or the CMake files to make a finding go away.
   Where a finding is wrong, suppress it for the one line, naming the check, the rule of
-  CodingStyle.md and the reason (S-1), and say so in your answer.
+  coding-style.md and the reason (S-1), and say so in your answer.
 - **No change to the template's files** (below) unless asked.
 
 ## Done
@@ -81,7 +81,7 @@ A change is done when all of these hold, not when it compiles:
 - `make check` passes: it is what CI runs, all of it.
 - Every line, branch and condition the change adds is reached by a test: `make coverage` fails
   otherwise and lists the lines missed per file.
-- What a sketch can use is documented (Documentation.md), and `make docs` passes.
+- What a sketch can use is documented (documentation.md), and `make docs` passes.
 - The README's table of flash and RAM, if it has one, is what the build measures: after a change
   that moves them, `make examples` and `make sizes FIX=1`.
 - Each rule of `tools/stack.toml`, if there is one, still holds: where `make stack` finds that a

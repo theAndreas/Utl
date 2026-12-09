@@ -679,8 +679,8 @@ struct monostate {
  *
  * \stddiff holds_alternative(), get_if(), get() and visit() are members, where
  *          the standard has functions beside the class, which would have to be
- *          its friends (CodingStyle C-12); visit() is a member from C++26 as
- *          well. get() returns a copy in a Result, with
+ *          its friends (coding-style.md C-12); visit() is a member from C++26
+ *          as well. get() returns a copy in a Result, with
  *          VariantError::kWrongAlternative, where `std::get` throws
  *          `bad_variant_access`, as `optional::value()` does. A `bool`
  *          alternative takes no class, where C++20 takes one that converts to a
@@ -967,7 +967,7 @@ class variant {
    *        and returns what it returns, which is no reference.
    *
    * As for one that is not const, so that a const temporary does not pass
-   * through the `const&` overload (CodingStyle C-16).
+   * through the `const&` overload (coding-style.md C-16).
    *
    * \param[in] visitor What to call, with an `Alternative const&&`; as for the
    *                    other.

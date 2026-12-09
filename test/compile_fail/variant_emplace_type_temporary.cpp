@@ -3,7 +3,7 @@
 //
 // emplace() of a type into a temporary variant, which would change nothing
 // and hand out a reference that dangles at the end of the statement
-// (CodingStyle C-16).
+// (coding-style.md C-16).
 //
 // Expected: no matching (member )?function for call to [^(]*emplace
 

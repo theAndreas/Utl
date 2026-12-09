@@ -31,7 +31,7 @@ namespace internal {
 
 /*
  * The key to the unchecked value of a Result, which ValueFluent takes: a
- * public function, as CodingStyle C-12 allows no friend, but one that only
+ * public function, as coding-style.md C-12 allows no friend, but one that only
  * code naming internal:: can call.
  */
 struct UncheckedKey {};

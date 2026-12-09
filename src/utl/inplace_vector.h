@@ -629,7 +629,7 @@ class inplace_vector : private internal::VectorBase<T, N> {
   pointer Elements() & { return this->storage.elements; }
   constexpr const_pointer Elements() const& { return this->storage.elements; }
 
-  // Deleted: of a temporary, it would dangle (CodingStyle C-16).
+  // Deleted: of a temporary, it would dangle (coding-style.md C-16).
   const_pointer Elements() const&& = delete;
 
   // Destroys the elements from `count` on, from the last.

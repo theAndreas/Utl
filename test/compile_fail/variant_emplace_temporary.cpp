@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // emplace() into a temporary variant, which would change nothing and hand out
-// a reference that dangles at the end of the statement (CodingStyle C-16).
+// a reference that dangles at the end of the statement (coding-style.md C-16).
 //
 // Expected: no matching (member )?function for call to [^(]*emplace
 
