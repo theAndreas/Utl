@@ -864,8 +864,9 @@ sketch, not the `.ino`, for which arduino-cli writes prototypes outside the name
   `tools/self_check.sh` runs it in simavr and compares with `SelfCheck.expected`. Its checks lie
   in one file per area, `check_*.cpp`; a new area is a file there and a line in `setup()`. The
   last checks the stack: `setup()` first fills the free RAM below it with a pattern, and at the
-  end the stack, interrupts included, must have written over less than 256 bytes of it. It took
-  202 in this run, which sees the paths the checks take, not every path there is.
+  end the stack, interrupts included, must have written over less than 320 bytes of it. It took
+  202 before `from_chars()` read a float, which adds some 50 through avr-libc's `strtod()`; a
+  run sees the paths the checks take, not every path there is.
 
 ## vtables in flash
 
@@ -885,7 +886,7 @@ examples are built with it to show that utl does not depend on it.
 |---|---|---|---|---|---|---|
 | Basics | 2474 | 2474 | 2474 | 196 | 178 | 196 |
 | Keypad | 2452 | 2452 | 2764 | 212 | 194 | 212 |
-| SelfCheck | 20634 | 20634 | 23514 | 370 | 352 | 380 |
+| SelfCheck | 23406 | 23406 | 26376 | 402 | 384 | 412 |
 <!-- /sizes -->
 
 `ram` keeps the vtables in RAM, the default of avr-gcc; `flash` puts them into flash with the
@@ -921,7 +922,7 @@ the program takes. Where that would be a recursion that cannot happen, a rule of
 `tools/stack.toml` says what such a call never reaches, each with its reason; they are facts of
 these examples, not of every sketch. `tools/stack_cuts.txt` lists the calls each rule cuts, and
 `make stack` fails where they change, so that a changed example has the reasons read again.
-`SelfCheck` takes 151 bytes at most in `checked`, of 1704
+`SelfCheck` takes 196 bytes at most in `checked`, of 1662
 free; what it measures at run time, the paths its checks take, stays below.
 
 ## Build and check

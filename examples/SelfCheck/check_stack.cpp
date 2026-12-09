@@ -22,8 +22,11 @@ namespace {
 // A char, as avr-libc gives the free RAM as one.
 constexpr char kPaint{static_cast<char>(0xC5)};
 
-// SelfCheck took 202 bytes when this was written; the rest is room to grow.
-constexpr uint16_t kStackBudget{256};
+// SelfCheck took 202 bytes on the board when this was written, and from_chars()
+// of a float some 50 more, through avr-libc's strtod(); an interrupt that comes
+// at the deepest call adds up to some 30 in one run and not in the next. The
+// rest is room to grow.
+constexpr uint16_t kStackBudget{320};
 
 // The byte of RAM at `address`: SP and RAMEND are numbers.
 char* InRam(uint16_t address) {
@@ -59,7 +62,7 @@ void CheckStack() {
     ++lowest;
   }
   auto const depth{static_cast<uint16_t>(InRam(RAMEND) - lowest + 1)};
-  Check(depth < kStackBudget, F("the stack under 256 bytes"));
+  Check(depth < kStackBudget, F("the stack under 320 bytes"));
 }
 
 }  // namespace self_check

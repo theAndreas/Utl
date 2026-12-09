@@ -174,5 +174,5 @@ pass numeric_limits: its members by their address
 pass byte flips, shifts and converts its eight bits
 pass byte changes in place by each assignment
 pass byte aliases the word it is written into
-pass the stack under 256 bytes
+pass the stack under 320 bytes
 failed: 0

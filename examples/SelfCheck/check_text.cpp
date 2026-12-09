@@ -98,20 +98,22 @@ void CheckTrimAndCompare() {
 // A float, read on the AVR by avr-libc's strtod() and its own range, where
 // the host reads it by strtof(): 1e-40 is subnormal, 1e-46 rounds to 0.
 void CheckFromCharsFloat() {
-  char const text[] = "2.5e-1,7";
+  // static: the texts lie in RAM as they are, where a copy on the stack would
+  // take as much again.
+  static char const kText[] = "2.5e-1,7";
   float value{0.0F};
-  Result<char const*> const end{utl::from_chars(text, text + 8, value)};
-  Check(end.IsOk() && (end.value() == (text + 6)) && !(value < 0.25F) &&
+  Result<char const*> const end{utl::from_chars(kText, kText + 8, value)};
+  Check(end.IsOk() && (end.value() == (kText + 6)) && !(value < 0.25F) &&
             !(value > 0.25F),
         F("from_chars of a float"));
-  char const subnormal[] = "1e-40";
-  char const vanished[] = "-1e-46";
-  char const large[] = "3.5e38";
-  Check(utl::from_chars(subnormal, subnormal + 5, value).IsOk() &&
+  static char const kSubnormal[] = "1e-40";
+  static char const kVanished[] = "-1e-46";
+  static char const kLarge[] = "3.5e38";
+  Check(utl::from_chars(kSubnormal, kSubnormal + 5, value).IsOk() &&
             (value > 0.0F) && (value < 1.2e-38F) &&
-            (utl::from_chars(vanished, vanished + 6, value).status() ==
+            (utl::from_chars(kVanished, kVanished + 6, value).status() ==
              utl::CharconvError::kOutOfRange) &&
-            (utl::from_chars(large, large + 6, value).status() ==
+            (utl::from_chars(kLarge, kLarge + 6, value).status() ==
              utl::CharconvError::kOutOfRange),
         F("from_chars of a float at either end"));
 }
