@@ -4,6 +4,15 @@ What changed in each version of Utl, and what a user of the library has to do to
 What the next version brings is in `changelog.d/`, an entry for each change, until its release
 gathers them here: `make changelog`, with `VERSION=` for the first one.
 
+## v0.8.0
+
+`all_of()` and `any_of()`, whether every element of a range, or one of them, has a property, as
+`std::all_of()` and `std::any_of()`, for a loop that returns at the first element it finds.
+
+- **New:** `utl::all_of()` and `utl::any_of()` in `<utl/all_any_of.h>`, over two iterators and a
+  function, lambda or object to call. `constexpr` where the build is C++14 or later; in a sketch
+  of gnu++11 a plain function, as a `constexpr` loop needs C++14.
+
 ## v0.7.0
 
 `Min()` and `Max()`, the lesser and the greater of two values, as `std::min()` and `std::max()`,
