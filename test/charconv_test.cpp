@@ -1,7 +1,7 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// charconv: integers to text and back.
+// charconv: integers to text and back, and a float from text.
 
 #include <gtest/gtest.h>
 #include <utl/array.h>
@@ -11,10 +11,13 @@
 #include <utl/status.h>
 #include <utl/string_view.h>
 
+#include <charconv>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <string>
+#include <system_error>
 
 namespace utl_test {
 namespace {
@@ -183,6 +186,199 @@ TEST(FromCharsTest, FromAStringViewTakesWhatItReads) {
   EXPECT_EQ(utl::from_chars<uint8_t>(large).status(),
             CharconvError::kOutOfRange);
   EXPECT_EQ(large, "300");
+}
+
+// What from_chars() reads into a float from [text, text + size), size the
+// whole text by default; the value is 7 where nothing was read.
+Read<float> ReadFloat(char const* text,
+                      size_t size = std::numeric_limits<size_t>::max()) {
+  if (size == std::numeric_limits<size_t>::max()) {
+    size = std::char_traits<char>::length(text);
+  }
+  float value{7.0F};
+  auto const end{utl::from_chars(text, text + size, value)};
+  size_t const taken{end.IsOk() ? static_cast<size_t>(end.value() - text)
+                                : size_t{0}};
+  return Read<float>{end.status(), value, taken};
+}
+Read<float> ReadFloat(std::string const& text) {
+  return ReadFloat(text.c_str());
+}
+
+// What the standard reads from `text`, which from_chars() promises to read
+// alike; 7 where it reads nothing.
+float Standard(std::string const& text) {
+  float value{7.0F};
+  static_cast<void>(
+      std::from_chars(text.data(), text.data() + text.size(), value));
+  return value;
+}
+
+TEST(FromCharsFloatTest, ReadsAFixedNumberAndStops) {
+  Read<float> const fraction{ReadFloat("1.5,7")};
+  EXPECT_TRUE(fraction.status.IsOk());
+  EXPECT_EQ(fraction.value, 1.5F);
+  EXPECT_EQ(fraction.taken, 3u);
+  EXPECT_EQ(ReadFloat("-0.25").value, -0.25F);
+  EXPECT_EQ(ReadFloat("42").value, 42.0F);
+  EXPECT_EQ(ReadFloat("007").value, 7.0F);
+  EXPECT_EQ(ReadFloat(".5").value, 0.5F);
+  EXPECT_EQ(ReadFloat("5.").value, 5.0F);
+  EXPECT_EQ(ReadFloat("5.").taken, 2u);
+  Read<float> const second_point{ReadFloat("1.5.3")};
+  EXPECT_EQ(second_point.value, 1.5F);
+  EXPECT_EQ(second_point.taken, 3u);
+  EXPECT_EQ(ReadFloat("3.14159").value, Standard("3.14159"));
+  EXPECT_EQ(ReadFloat("0.1").value, 0.1F);
+}
+
+TEST(FromCharsFloatTest, ReadsAnExponent) {
+  EXPECT_EQ(ReadFloat("1e3").value, 1000.0F);
+  EXPECT_EQ(ReadFloat("2.5E-2").value, 0.025F);
+  EXPECT_EQ(ReadFloat("1e+2").value, 100.0F);
+  EXPECT_EQ(ReadFloat("-.5e1").value, -5.0F);
+  EXPECT_EQ(ReadFloat("1e3").taken, 3u);
+  Read<float> const followed{ReadFloat("1e3,7")};
+  EXPECT_EQ(followed.value, 1000.0F);
+  EXPECT_EQ(followed.taken, 3u);
+}
+
+TEST(FromCharsFloatTest, AnExponentWithoutDigitsIsNotRead) {
+  EXPECT_EQ(ReadFloat("1e").taken, 1u);
+  EXPECT_EQ(ReadFloat("1e+").taken, 1u);
+  EXPECT_EQ(ReadFloat("1E-").taken, 1u);
+  EXPECT_EQ(ReadFloat("1ex").taken, 1u);
+  Read<float> const sign_only{ReadFloat("1e+x")};
+  EXPECT_EQ(sign_only.value, 1.0F);
+  EXPECT_EQ(sign_only.taken, 1u);
+}
+
+TEST(FromCharsFloatTest, NothingButADecimalNumber) {
+  EXPECT_EQ(ReadFloat("").status, CharconvError::kInvalidArgument);
+  EXPECT_EQ(ReadFloat("-").status, CharconvError::kInvalidArgument);
+  EXPECT_EQ(ReadFloat(".").status, CharconvError::kInvalidArgument);
+  EXPECT_EQ(ReadFloat("-.").status, CharconvError::kInvalidArgument);
+  EXPECT_EQ(ReadFloat("+1").status, CharconvError::kInvalidArgument);
+  EXPECT_EQ(ReadFloat(" 1").status, CharconvError::kInvalidArgument);
+  EXPECT_EQ(ReadFloat("e5").status, CharconvError::kInvalidArgument);
+  EXPECT_EQ(ReadFloat(".e5").status, CharconvError::kInvalidArgument);
+  // The standard reads these two, which no sketch reads off a line.
+  EXPECT_EQ(ReadFloat("inf").status, CharconvError::kInvalidArgument);
+  Read<float> const nan{ReadFloat("nan")};
+  EXPECT_EQ(nan.status, CharconvError::kInvalidArgument);
+  EXPECT_EQ(nan.value, 7.0F);
+  // As std::from_chars(): the 0 is a number, and the x ends it.
+  EXPECT_EQ(ReadFloat("0x1p3").taken, 1u);
+}
+
+TEST(FromCharsFloatTest, ReadsNoFurtherThanLast) {
+  EXPECT_EQ(ReadFloat("123", 2).value, 12.0F);
+  Read<float> const before_exponent{ReadFloat("1.5e3", 4)};
+  EXPECT_EQ(before_exponent.value, 1.5F);
+  EXPECT_EQ(before_exponent.taken, 3u);
+  EXPECT_EQ(ReadFloat("1.5e3", 0).status, CharconvError::kInvalidArgument);
+}
+
+TEST(FromCharsFloatTest, OutOfRangeLeavesTheValue) {
+  Read<float> const large{ReadFloat("1e39")};
+  EXPECT_EQ(large.status, CharconvError::kOutOfRange);
+  EXPECT_EQ(large.value, 7.0F);
+  EXPECT_EQ(ReadFloat("-1e39").status, CharconvError::kOutOfRange);
+  EXPECT_EQ(ReadFloat("3.5e38").status, CharconvError::kOutOfRange);
+  EXPECT_EQ(ReadFloat("1e99999999999").status, CharconvError::kOutOfRange);
+  EXPECT_EQ(ReadFloat("3.4e38").value, Standard("3.4e38"));
+}
+
+// At the small end: the least normal float, a subnormal one, the least of
+// those, and what rounds to 0, as the standard reads them.
+TEST(FromCharsFloatTest, TheSmallEnd) {
+  EXPECT_EQ(ReadFloat("1.17549435e-38").value, Standard("1.17549435e-38"));
+  EXPECT_EQ(ReadFloat("1.1754942e-38").value, Standard("1.1754942e-38"));
+  EXPECT_EQ(ReadFloat("1e-40").value, Standard("1e-40"));
+  EXPECT_EQ(ReadFloat("-1.4e-45").value, Standard("-1.4e-45"));
+  Read<float> const vanished{ReadFloat("1e-46")};
+  EXPECT_EQ(vanished.status, CharconvError::kOutOfRange);
+  EXPECT_EQ(vanished.value, 7.0F);
+  EXPECT_EQ(ReadFloat("-1e-50").status, CharconvError::kOutOfRange);
+  EXPECT_EQ(ReadFloat("1e-99999999999").status, CharconvError::kOutOfRange);
+}
+
+TEST(FromCharsFloatTest, ZeroWhateverItsExponent) {
+  Read<float> const zero{ReadFloat("0e999999999")};
+  EXPECT_TRUE(zero.status.IsOk());
+  EXPECT_EQ(zero.value, 0.0F);
+  Read<float> const negative{ReadFloat("-0.000")};
+  EXPECT_EQ(negative.value, 0.0F);
+  EXPECT_TRUE(std::signbit(negative.value));
+  EXPECT_EQ(ReadFloat("0." + std::string(10000, '0')).value, 0.0F);
+}
+
+TEST(FromCharsFloatTest, ReadsAnyNumberOfDigits) {
+  std::string const zeros(4990, '0');
+  std::string const small{"0." + zeros + "1e4991"};
+  EXPECT_EQ(ReadFloat(small).value, 1.0F);
+  EXPECT_EQ(ReadFloat(small).taken, small.size());
+  EXPECT_EQ(ReadFloat("1" + zeros + "e-4990").value, 1.0F);
+  std::string const pi{"3.14159265358979323846264338327950288419716939937510"};
+  EXPECT_EQ(ReadFloat(pi).value, Standard(pi));
+  EXPECT_EQ(ReadFloat(pi).taken, pi.size());
+}
+
+// A dropped digit that is not 0 still rounds: 16777217 lies halfway between
+// two floats, and what follows it decides.
+TEST(FromCharsFloatTest, DigitsBehindTheTwentiethRound) {
+  std::string const above{"16777217.0000000000000000001"};
+  EXPECT_EQ(ReadFloat(above).value, Standard(above));
+  EXPECT_EQ(ReadFloat(above).value, 16777218.0F);
+  EXPECT_EQ(ReadFloat("16777217.0000000000000000000").value, 16777216.0F);
+}
+
+// 4999 digits between the point and the first significant one are read, on
+// either side of it, and one more is out of range, whatever the exponent.
+TEST(FromCharsFloatTest, TheDigitsBetweenThePointAndTheFirstOne) {
+  std::string const zeros(4999, '0');
+  EXPECT_EQ(ReadFloat("0." + zeros + "1e5000").value, 1.0F);
+  EXPECT_EQ(ReadFloat("0." + zeros + "01e5001").status,
+            CharconvError::kOutOfRange);
+  EXPECT_EQ(ReadFloat("1" + zeros + "e-4999").value, 1.0F);
+  EXPECT_EQ(ReadFloat("1" + zeros + "0e-5000").status,
+            CharconvError::kOutOfRange);
+  // Counted from the first digit, not from the twentieth, where it has more.
+  std::string const twenty{"0." + std::string(4985, '0') +
+                           "12345678901234567890e4990"};
+  EXPECT_EQ(ReadFloat(twenty).value, Standard(twenty));
+}
+
+// Floats of every exponent, normal and subnormal, printed with the nine digits
+// that tell any two apart and read back, and the same text read as the
+// standard reads it, at fewer digits and at more too.
+void ReadsAsTheStandard(int exponent) {
+  for (uint32_t step{0}; step < 64u; ++step) {
+    float const mantissa{
+        1.0F + (static_cast<float>(step * 104729u % 8388608u) / 8388608.0F)};
+    float const value{std::ldexp(mantissa, exponent)};
+    for (int const digits : {9, 6, 12}) {
+      utl::array<char, 40> text{};
+      std::to_chars_result const written{
+          std::to_chars(text.data(), text.data() + text.size() - 1, value,
+                        std::chars_format::scientific, digits - 1)};
+      ASSERT_EQ(written.ec, std::errc{});
+      std::string const number{text.data()};
+      float standard{0.0F};
+      std::from_chars_result const read_by_standard{std::from_chars(
+          number.data(), number.data() + number.size(), standard)};
+      Read<float> const read{ReadFloat(number)};
+      ASSERT_EQ(read.status.IsOk(), read_by_standard.ec == std::errc{})
+          << number;
+      ASSERT_EQ(read.value, read.status.IsOk() ? standard : 7.0F) << number;
+    }
+  }
+}
+
+TEST(FromCharsFloatTest, ReadsEveryExponentAsTheStandard) {
+  for (int exponent{-150}; exponent <= 127; ++exponent) {
+    ReadsAsTheStandard(exponent);
+  }
 }
 
 // Every value of a type of up to 16 bits, in each base that matters on a

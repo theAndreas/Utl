@@ -277,7 +277,7 @@ PVS-Studio or Cppcheck Premium, fills the rows marked *Review* (template roadmap
 | Id | Category | Topic | Covered by | Deviation |
 |---|---|---|---|---|
 | Rule 21.2.1 | Required | No `atof`, `atoi`, `atol`, `atoll` | `cert-err34-c` |  |
-| Rule 21.2.2 | Required | No C string functions | `bugprone-unsafe-functions`, by the list of `.clang-tidy` | The mock of `avr/pgmspace.h` counts a text in flash by `strlen()`, which avr-libc's `strlen_P()` is where flash is RAM, on the host, with a `NOLINT` |
+| Rule 21.2.2 | Required | No C string functions | `bugprone-unsafe-functions`, by the list of `.clang-tidy` | The mock of `avr/pgmspace.h` counts a text in flash by `strlen()`, which avr-libc's `strlen_P()` is where flash is RAM, on the host, with a `NOLINT`. `from_chars()` of a float rounds by `strtof()`, `strtod()` on the AVR, with a `NOLINT`: on a text it wrote and terminated itself, so the rule's reason, a terminator that may be missing, does not hold |
 | Rule 21.2.3 | Required | No `system()` | `cert-env33-c` |  |
 | Rule 21.2.4 | Required | No `offsetof` | Review |  |
 | Rule 21.6.1 | Advisory | No dynamic memory | `cppcoreguidelines-no-malloc`, `cppcoreguidelines-owning-memory`, coding-style.md M-1 |  |
