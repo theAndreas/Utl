@@ -28,6 +28,8 @@ standard where it has an answer, and checked where the standard leaves a call un
   other. `kNullCharacter` names the char that ends a string, which `'0'` does not.
 - **Numbers**: `to_chars` and `from_chars`, integers to text and back, as in the standard, with a
   `Result` in place of `std::errc`, and each in the width of its type.
+- **`Min` and `Max`**, the lesser and the greater of two values, as `std::min()` and `std::max()`,
+  in place of the AVR core's macros `min()` and `max()`, which evaluate an argument twice.
 - **`to_underlying`**, the value of an enum as the type that holds it, as in C++23, for the number
   of an `enum class` without a cast that names the type.
 - **`byte`**, a byte of raw data, as `std::byte` of C++17: the bitwise operators and no
@@ -672,6 +674,21 @@ sketch that prints a `uint8_t` with it takes 1574 bytes of flash, against 1616 w
 error gives no pointer, as a `Result` holds a value or an error, where the standard gives one past
 the digits of a number out of range; and there is no floating point, as a correct `to_chars()` of
 a `double` would not fit on an Uno, and avr-libc has `dtostrf()`.
+
+## Min and Max
+
+```cpp
+uint8_t const level{utl::Min(reading, kLevelMax)};
+longest = utl::Max(longest, length);
+```
+
+`Min()` and `Max()` (`min_max.h`) are `std::min()` and `std::max()` of two values: the lesser and
+the greater, the first where the two are equal, compared by `<` alone. Two differences. The
+names: the Arduino core of the AVR defines `min()` and `max()` as macros, which would expand a
+call of `utl::min()` as well, and evaluate an argument twice. And they return a copy, where the
+standard's return a reference to an argument, which dangles once a temporary passed for it is
+gone. Both arguments are of one type, as in the standard: two of different types are converted
+by the caller, `utl::Min<uint16_t>(count, 300)`.
 
 ## to_underlying
 
