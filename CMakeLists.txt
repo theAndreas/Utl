@@ -210,3 +210,6 @@ target_compile_options(utl_esp32 PRIVATE -std=${library_standard} ${CHECK_WARNIN
 # tests are; or in C++20 alone.
 add_compile_fail_tests(DIRECTORY ${CMAKE_SOURCE_DIR}/test/compile_fail STANDARDS ${check_standards}
                        INCLUDES ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/test/mock)
+
+# The fuzzers of test/fuzz/, against the library as the tests take it, with the preset fuzz.
+add_fuzzers(DIRECTORY ${CMAKE_SOURCE_DIR}/test/fuzz LIBRARY utl_default)

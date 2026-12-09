@@ -26,8 +26,8 @@ standard where it has an answer, and checked where the standard leaves a call un
 - **Text**: `string_view` for text in RAM, as in the standard, and `flash_string_view` for text in
   flash, `PROGMEM` or `F("...")`, which the standard does not know; the two compare with each
   other. `kNullCharacter` names the char that ends a string, which `'0'` does not.
-- **Numbers**: `to_chars` and `from_chars`, integers to text and back, as in the standard, with a
-  `Result` in place of `std::errc`, and each in the width of its type.
+- **Numbers**: `to_chars` and `from_chars`, integers to text and back and a `float` from text, as
+  in the standard, with a `Result` in place of `std::errc`, and each in the width of its type.
 - **`numeric_limits`**, the least and the greatest value of an arithmetic type and its digits, as
   in the standard, for a bound that each target works out for its own widths.
 - **`Min` and `Max`**, the lesser and the greater of two values, as `std::min()` and `std::max()`,
@@ -678,13 +678,23 @@ buffer. `utl::UseCharconvMessages()` turns their texts on. Beside the standard's
 `to_chars()` writes into a `span<char>` and gives the text as a `string_view`, and
 `from_chars<T>()` reads from the front of a `string_view` and leaves it behind the number.
 
+`from_chars()` reads a `float` as well, from a pointer pair, as the standard's general format: a
+minus, digits with a point, and an exponent, `e` with a sign and digits. Again strictly: no plus,
+no space, no `inf`, `nan` or hexadecimal. It checks the text itself and leaves the rounding to the
+C library's `strtof()`, on a copy of the digits it has terminated, so a value is rounded as that
+library rounds it: correctly by glibc, and by avr-libc's `strtod()` at times one off in the last
+bit. Digits behind the twentieth significant one count only as whether they are all 0, and more
+than 4999 digits between the point and the first significant one are out of range. A `double` it
+does not read, as coding-style.md H-7 has none. On the AVR the first call links avr-libc's
+soft-float routines, some 2 KiB of flash, which a sketch that reads no float does not link.
+
 A number is converted in the width of its type: `to_chars()` of a `uint8_t` links an 8-bit
 division only, where `Serial.print()` of one links the 32-bit division of an `unsigned long`. A
 sketch that prints a `uint8_t` with it takes 1574 bytes of flash, against 1616 with
 `Serial.print()`, and the same RAM. Three changes: the base is a `uint8_t`, not an `int`; an
 error gives no pointer, as a `Result` holds a value or an error, where the standard gives one past
-the digits of a number out of range; and there is no floating point, as a correct `to_chars()` of
-a `double` would not fit on an Uno, and avr-libc has `dtostrf()`.
+the digits of a number out of range; and no floating point is written, as a correct `to_chars()`
+of a `double` would not fit on an Uno, and avr-libc has `dtostrf()`.
 
 ## numeric_limits
 

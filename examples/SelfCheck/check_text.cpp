@@ -95,6 +95,27 @@ void CheckTrimAndCompare() {
         F("flash_string_view::find of a text"));
 }
 
+// A float, read on the AVR by avr-libc's strtod() and its own range, where
+// the host reads it by strtof(): 1e-40 is subnormal, 1e-46 rounds to 0.
+void CheckFromCharsFloat() {
+  char const text[] = "2.5e-1,7";
+  float value{0.0F};
+  Result<char const*> const end{utl::from_chars(text, text + 8, value)};
+  Check(end.IsOk() && (end.value() == text + 6) && !(value < 0.25F) &&
+            !(value > 0.25F),
+        F("from_chars of a float"));
+  char const subnormal[] = "1e-40";
+  char const vanished[] = "-1e-46";
+  char const large[] = "3.5e38";
+  Check(utl::from_chars(subnormal, subnormal + 5, value).IsOk() &&
+            (value > 0.0F) && (value < 1.2e-38F) &&
+            (utl::from_chars(vanished, vanished + 6, value).status() ==
+             utl::CharconvError::kOutOfRange) &&
+            (utl::from_chars(large, large + 6, value).status() ==
+             utl::CharconvError::kOutOfRange),
+        F("from_chars of a float at either end"));
+}
+
 void CheckCharconv() {
   utl::array<char, 8> buffer{};
   Check((utl::to_chars(buffer, uint8_t{codes[2]}).ValueOr("") == "7") &&
@@ -117,6 +138,7 @@ void CheckCharconv() {
   Check((out_of_range.status() == utl::CharconvError::kOutOfRange) &&
             (large == "256"),
         F("from_chars out of range"));
+  CheckFromCharsFloat();
 }
 
 }  // namespace

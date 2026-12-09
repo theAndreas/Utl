@@ -155,6 +155,8 @@ pass from_chars takes what it reads
 pass from_chars of a negative
 charconv: out of range
 pass from_chars out of range
+pass from_chars of a float
+pass from_chars of a float at either end
 pass flash_span reads bytes from flash
 pass flash_span reads words and double words
 pass flash_span reads a struct

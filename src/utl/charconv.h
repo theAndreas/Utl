@@ -3,8 +3,9 @@
 
 /*!
  * \file
- * \brief Integers to text and back: std::to_chars() and std::from_chars(), from
- *        C++17, for gnu++11, with a Result in place of `std::errc`.
+ * \brief Integers to text and back, and a float from text: std::to_chars() and
+ *        std::from_chars(), from C++17, for gnu++11, with a Result in place of
+ *        `std::errc`.
  *
  * A number is converted in the width of its type: to_chars() of a `uint8_t`
  * links an 8-bit division only, where `Serial.print()` of one links the 32-bit
@@ -132,8 +133,8 @@ template <typename T>
 Result<char const*> from_chars(char const* first, char const* last, T& value,
                                uint8_t base = internal::kDecimal) {
   static_assert(internal::IsCharconvInteger<T>::kValue,
-                "from_chars: T is an integer other than bool; floating point "
-                "is left out");
+                "from_chars: T is an integer other than bool; a float is read "
+                "from a pointer pair without a base, a double not at all");
   if (!internal::IsBase(base)) {
     return CharconvError::kInvalidArgument;
   }
@@ -147,6 +148,46 @@ Result<char const*> from_chars(char const* first, char const* last, T& value,
   }
   return end;
 }
+
+/*!
+ * \brief Reads a decimal number from the front of [`first`, `last`) into the
+ *        float `value`, as std::from_chars() in its general format.
+ *
+ * It reads only what the standard reads: a minus, digits with a point among or
+ * behind them, at least one digit, and an exponent, `e` or `E` with a sign and
+ * digits, which is read only where it has a digit. No plus in front, no space,
+ * no `0x`. Rounded as the C library rounds it, by strtof(); on the AVR, where
+ * a float is computed in software, the first call links that library's
+ * soft-float routines, some 2 KiB of flash.
+ *
+ * \code{.cpp}
+ * char const text[] = "2.5e-1,7";
+ * float value{};
+ * utl::from_chars(text, text + 8, value);  // text + 6, 0.25F
+ * \endcode
+ *
+ * \param[in] first Where the text begins.
+ * \param[in] last Where it ends.
+ * \param[out] value The number read; left as it is on an error.
+ * \return Where the number ends, which may be `last`.
+ *         CharconvError::kInvalidArgument if no number begins at `first`;
+ *         CharconvError::kOutOfRange if the number lies beyond the largest
+ *         float, rounds to 0 though its digits are not all 0, or has more than
+ *         4999 digits between its point and its first significant digit.
+ *
+ * \stddiff No `inf`, no `nan`, no `chars_format`, and no overload for a
+ *          `string_view`: a sketch reads a measured or a set value, which is
+ *          finite and decimal. No `double` (coding-style.md H-7). More than
+ *          4999 digits between the point and the first significant digit are
+ *          out of range whatever the exponent, so that the exponents add up in
+ *          16 bits. Digits behind the twentieth significant one count only as
+ *          whether they are all 0, which can round otherwise than the standard
+ *          where a halfway point between two floats needs more digits than
+ *          that. The C library may set `errno`, as strtof() does for a value it
+ *          rounds to a subnormal one.
+ */
+Result<char const*> from_chars(char const* first, char const* last,
+                               float& value);
 
 /*!
  * \brief Reads an integer from the front of `text`, as above, and returns it.
