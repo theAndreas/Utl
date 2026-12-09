@@ -62,6 +62,12 @@ void CheckFlashSpan() {
   Check((rows.at(3).ValueOr(0) == 0x81) &&
             (rows.at(4).status() == utl::IndexError::kOutOfRange),
         F("flash_span::at"));
+  Color color{0, 0, 0};
+  colors.Read(1, color);
+  uint16_t step{0};
+  Check((color.blue == 255) && steps.at(2, step).IsOk() && (step == 40000) &&
+            (steps.at(3, step) == utl::IndexError::kOutOfRange),
+        F("flash_span::Read, at into an object"));
   Check((rows.subspan(1, 2).Map(Sum).ValueOr(0) == (0x42u + 0xa5u)) &&
             (rows.first(5).status() == utl::IndexError::kOutOfRange),
         F("flash_span::subspan, first"));

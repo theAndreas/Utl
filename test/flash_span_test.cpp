@@ -9,6 +9,7 @@
 #include <utl/array.h>
 #include <utl/flash_span.h>
 #include <utl/index_error.h>
+#include <utl/status.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -139,6 +140,46 @@ TEST(FlashSpanTest, GivesItsElements) {
   EXPECT_EQ(steps.back(), 400);
   EXPECT_EQ(steps.at(2).value(), 400);
   EXPECT_EQ(steps.at(3).status(), IndexError::kOutOfRange);
+}
+
+// Read() and the checked at() copy an element into an object the caller has,
+// rather than return it.
+TEST(FlashSpanTest, ReadsAnElementIntoAnObject) {
+  flash_span<Color> const colors{kColors};
+  Color color{1, 2, 3};
+
+  colors.Read(1, color);
+
+  EXPECT_TRUE((color.red == 0) && (color.green == 128) && (color.blue == 255))
+      << "Read() copies the element into the object";
+}
+
+TEST(FlashSpanTest, ReadsIntoAnObjectWithoutADefaultConstructor) {
+  Pin pin{0};
+
+  flash_span<Pin>{kPins}.Read(1, pin);
+
+  EXPECT_EQ(pin.number, 13) << "Read() needs no default constructor";
+}
+
+TEST(FlashSpanTest, ReadsAnElementIntoAnObjectChecked) {
+  flash_span<uint16_t> const steps{kSteps};
+  uint16_t step{0};
+
+  utl::Status const status{steps.at(2, step)};
+
+  EXPECT_TRUE(status.IsOk() && (step == 400))
+      << "at() copies the element at an index within the view";
+}
+
+TEST(FlashSpanTest, LeavesTheObjectBeyondTheEnd) {
+  flash_span<uint16_t> const steps{kSteps};
+  uint16_t step{7};
+
+  utl::Status const status{steps.at(3, step)};
+
+  EXPECT_TRUE((status == IndexError::kOutOfRange) && (step == 7))
+      << "at() leaves the object as it was beyond the end";
 }
 
 TEST(FlashSpanTest, TakesAPart) {

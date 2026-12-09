@@ -34,8 +34,8 @@ enum class Misuse : uint8_t {
   kResultValue,   /*!< `value()` of a Result with an error. */
   kOptionalValue, /*!< `*` or `->` of an empty optional. */
   /*!
-   * \brief `[]` or `erase()` beyond the end, or an inplace_vector made of more
-   *        elements than it holds.
+   * \brief `[]`, `erase()` or flash_span's `Read()` beyond the end, or an
+   *        inplace_vector made of more elements than it holds.
    */
   kIndex,
   /*!

@@ -19,6 +19,7 @@
 #include "utl/internal/type_traits.h"
 #include "utl/misuse.h"
 #include "utl/result.h"
+#include "utl/status.h"
 
 namespace utl {
 
@@ -100,7 +101,9 @@ T ReadFlash(T const* from) {
  * \endcode
  *
  * Its names follow span, as far as they go: at(), first(), last() and
- * subspan() return a Result as there.
+ * subspan() return a Result as there. Read() and a second at() copy an element
+ * into an object the caller has, which span, of elements in RAM, has no need
+ * of; Read() takes a name of Utl's, as span has none for it.
  *
  * \tparam T The type of the elements, trivially copyable, as an element is read
  *           as its bytes; not `const`, as a view of flash cannot write anyway.
@@ -246,6 +249,40 @@ class flash_span {
       return IndexError::kOutOfRange;
     }
     return internal::ReadFlash(data_ + index);
+  }
+
+  /*!
+   * \brief Copies the element at `index` into `value`, unchecked.
+   *
+   * The element is read straight into `value`, where operator[]() returns it
+   * and the caller copies it once more. For an element larger than a few
+   * bytes, a glyph of a font, that copy costs flash: some hundreds of bytes on
+   * the AVR for the glyphs of a few fonts.
+   *
+   * \param[in] index The position, from 0.
+   * \param[out] value The object the element is copied into.
+   * \pre `index` < size(), as for operator[]().
+   */
+  void Read(size_type index, T& value) const {
+    static_cast<void>(internal::Check(index < size_, Misuse::kIndex));
+    internal::FlashRead<T>::Into(value, data_ + index);
+  }
+
+  /*!
+   * \brief Copies the element at `index` into `value`, or returns
+   *        IndexError::kOutOfRange.
+   *
+   * \param[in] index The position, from 0.
+   * \param[out] value The object the element is copied into, as by Read(); left
+   *                   as it was if `index` >= size().
+   * \return Ok, or IndexError::kOutOfRange if `index` >= size().
+   */
+  [[nodiscard]] Status at(size_type index, T& value) const {
+    if (index >= size_) {
+      return IndexError::kOutOfRange;
+    }
+    internal::FlashRead<T>::Into(value, data_ + index);
+    return Status::Ok();
   }
 
   /*!
