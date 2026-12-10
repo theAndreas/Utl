@@ -4,6 +4,19 @@ What changed in each version of Utl, and what a user of the library has to do to
 What the next version brings is in `changelog.d/`, an entry for each change, until its release
 gathers them here: `make changelog`, with `VERSION=` for the first one.
 
+## v0.11.0
+
+`from_chars()` of a pointer pair returns where it stopped with its error, as the standard does.
+
+- **Changed:** `from_chars()` of a pointer pair, for an integer and for a `float`, returns a
+  `from_chars_result`, as `std::from_chars()` returns one: `ptr`, where it stopped, and `ec`, a
+  `Status` in place of `std::errc`. On `CharconvError::kOutOfRange`, `ptr` lies behind the whole
+  number, its exponent included, so that a parser goes on behind it without skipping the digits
+  itself; on `kInvalidArgument` it is the first char. A caller that read `IsOk()`, `value()` or
+  `status()` of the `Result` reads `ec.IsOk()`, `ptr` and `ec` now, and one that chained `Map()`,
+  `AndThen()` or `ValueOr()` on it tests `ec` itself. `from_chars<T>()` of a
+  `string_view` still returns a `Result` and leaves the view as it was on an error.
+
 ## v0.10.0
 
 `from_chars()` reads a `float`, as `std::from_chars()` does in its general format.
