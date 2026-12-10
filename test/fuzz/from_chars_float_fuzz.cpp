@@ -8,10 +8,12 @@
  * standard reads `inf` or `nan`, which from_chars() leaves out; and one it
  * refuses as out of range, the standard does too, but where the text is long
  * enough for more than 4999 digits between its point and its first significant
- * one; both leave the value as it was. It stops at the first difference, which
- * libFuzzer then reports with its input. One difference is documented and not
- * excepted, as no fuzzer is likely to find it: a halfway point between two
- * floats that only a digit behind the twentieth significant one decides.
+ * one; both leave the value as it was, and both end where the standard does:
+ * behind the number out of range, at the first char where none begins. It stops
+ * at the first difference, which libFuzzer then reports with its input. One
+ * difference is documented and not excepted, as no fuzzer is likely to find it:
+ * a halfway point between two floats that only a digit behind the twentieth
+ * significant one decides.
  */
 
 #include <utl/charconv.h>

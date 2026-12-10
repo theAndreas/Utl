@@ -671,8 +671,8 @@ utl::to_chars(buffer, int16_t{-273}).Map(Show);  // "-273"
 `to_chars()` and `from_chars()` (`charconv.h`) are `std::to_chars` and `std::from_chars` for
 integers: a minus for a signed type, digits beyond 9 in either case when read and lower case when
 written, bases 2 to 36. They read strictly, as the standard does: no plus, no space, no `0x`.
-`to_chars()` returns a `Result`, the end of what it wrote or an error; `from_chars()` a
-`from_chars_result`, as the standard's, where it stopped and a `Status` in place of `std::errc`:
+`to_chars()` returns a `Result`, the end of what it wrote or an error; `from_chars()` of a pointer
+pair a `from_chars_result`, as the standard's, where it stopped and a `Status` in place of `std::errc`:
 behind a number out of range as well, so that a parser goes on behind it, and at the first char
 where no number begins. The errors are `CharconvError`s of the group `charconv`:
 `kInvalidArgument`, no number where one should begin or a base not 2..36; `kOutOfRange`, a number

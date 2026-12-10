@@ -119,6 +119,8 @@ struct [[nodiscard]] from_chars_result {
    *        parser needs to go on behind it; the first char where no number
    *        begins.
    */
+  // T-13: no initializer, which in gnu++11 would make it no aggregate and
+  // from_chars_result{first, error} not compile; the standard's has none.
   char const* ptr;
   /*! \brief Ok, or the CharconvError the read gave. */
   Status ec;

@@ -142,8 +142,16 @@ TEST(FromCharsTest, InvalidArgumentLeavesTheValue) {
     Read<int> const read{ReadFrom<int>(text)};
     EXPECT_EQ(read.status, CharconvError::kInvalidArgument) << text;
     EXPECT_EQ(read.value, 7) << text;
-    EXPECT_EQ(read.taken, 0u) << text;  // as the standard: at the first char
   }
+}
+
+// As the standard: at the first char, where no number begins.
+TEST(FromCharsTest, InvalidArgumentEndsAtTheFirstChar) {
+  for (char const* text : {"", "-", "+1", " 1", "x", "-x", "[", "~"}) {
+    EXPECT_EQ(ReadFrom<int>(text).taken, 0u) << text;
+  }
+  EXPECT_EQ(ReadFrom<uint8_t>("-1").taken, 0u);
+  EXPECT_EQ(ReadFrom<uint8_t>("1", 37).taken, 0u);
 }
 
 TEST(FromCharsTest, NoMinusForAnUnsignedAndNoBadBase) {
@@ -151,8 +159,6 @@ TEST(FromCharsTest, NoMinusForAnUnsignedAndNoBadBase) {
   EXPECT_EQ(ReadFrom<uint8_t>("-1").status, CharconvError::kInvalidArgument);
   EXPECT_EQ(ReadFrom<uint8_t>("1", 1).status, CharconvError::kInvalidArgument);
   EXPECT_EQ(ReadFrom<uint8_t>("1", 37).status, CharconvError::kInvalidArgument);
-  EXPECT_EQ(ReadFrom<uint8_t>("-1").taken, 0u);
-  EXPECT_EQ(ReadFrom<uint8_t>("1", 37).taken, 0u);
 }
 
 TEST(FromCharsTest, OutOfRangeLeavesTheValue) {
@@ -166,12 +172,29 @@ TEST(FromCharsTest, OutOfRangeLeavesTheValue) {
 // As the standard: behind every digit of the number, which a parser needs to
 // go on behind it.
 TEST(FromCharsTest, OutOfRangeEndsBehindTheDigits) {
-  Read<uint8_t> const large{ReadFrom<uint8_t>("1000,7")};
-  EXPECT_EQ(large.status, CharconvError::kOutOfRange);
-  EXPECT_EQ(large.taken, 4u);
-  EXPECT_EQ(ReadFrom<int8_t>("-129x").taken, 4u);
-  EXPECT_EQ(ReadFrom<uint8_t>("99999999999999999999").taken, 20u);
-  EXPECT_EQ(ReadFrom<uint8_t>("1ff0g", 16).taken, 4u);
+  struct Case {
+    char const* text;
+    uint8_t base;
+    size_t taken;
+  };
+  for (Case const& unsigned_case :
+       {Case{"1000,7", 10, 4u}, Case{"99999999999999999999", 10, 20u},
+        Case{"1ff0g", 16, 4u}, Case{"1000000002", 2, 9u},
+        Case{"zzz", 36, 3u}}) {
+    Read<uint8_t> const read{
+        ReadFrom<uint8_t>(unsigned_case.text, unsigned_case.base)};
+    EXPECT_EQ(read.status, CharconvError::kOutOfRange) << unsigned_case.text;
+    EXPECT_EQ(read.taken, unsigned_case.taken) << unsigned_case.text;
+  }
+  Read<int8_t> const below{ReadFrom<int8_t>("-129x")};
+  EXPECT_EQ(below.status, CharconvError::kOutOfRange);
+  EXPECT_EQ(below.taken, 4u);
+  Read<int8_t> const above{ReadFrom<int8_t>("128x")};
+  EXPECT_EQ(above.status, CharconvError::kOutOfRange);
+  EXPECT_EQ(above.taken, 3u);
+  Read<int32_t> const wide{ReadFrom<int32_t>("2147483648,")};
+  EXPECT_EQ(wide.status, CharconvError::kOutOfRange);
+  EXPECT_EQ(wide.taken, 10u);
 }
 
 TEST(FromCharsTest, OutOfRangeAtEachEnd) {
@@ -304,11 +327,25 @@ TEST(FromCharsFloatTest, OutOfRangeLeavesTheValue) {
 
 // As the standard: behind the whole number, its exponent included.
 TEST(FromCharsFloatTest, OutOfRangeEndsBehindTheNumber) {
-  EXPECT_EQ(ReadFloat("1e39,7").taken, 4u);
-  EXPECT_EQ(ReadFloat("-1.5e-46x").taken, 8u);
-  EXPECT_EQ(ReadFloat("1e99999999999").taken, 13u);
-  EXPECT_EQ(ReadFloat("x").taken, 0u);
-  EXPECT_EQ(ReadFloat("-.e1").taken, 0u);
+  struct Case {
+    char const* text;
+    size_t taken;
+  };
+  for (Case const& out_of_range : {Case{"1e39,7", 4u}, Case{"-1.5e-46x", 8u},
+                                   Case{"1e99999999999", 13u}}) {
+    Read<float> const read{ReadFloat(out_of_range.text)};
+    EXPECT_EQ(read.status, CharconvError::kOutOfRange) << out_of_range.text;
+    EXPECT_EQ(read.taken, out_of_range.taken) << out_of_range.text;
+  }
+}
+
+// As the standard: at the first char, where no number begins.
+TEST(FromCharsFloatTest, InvalidArgumentEndsAtTheFirstChar) {
+  for (char const* text : {"x", "-", ".", "-.e1"}) {
+    Read<float> const read{ReadFloat(text)};
+    EXPECT_EQ(read.status, CharconvError::kInvalidArgument) << text;
+    EXPECT_EQ(read.taken, 0u) << text;
+  }
 }
 
 // At the small end: the least normal float, a subnormal one, the least of
