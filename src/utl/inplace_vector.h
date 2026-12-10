@@ -58,6 +58,7 @@ union VectorStorage {
   constexpr VectorStorage() : none{} {}
 
   uint8_t none;
+  // A C array, as in the union below: the same code reads both.
   T elements[N];  // NOLINT(modernize-avoid-c-arrays)
 };
 template <typename T, size_t N>
@@ -71,6 +72,8 @@ union VectorStorage<T, N, false> {
   VectorStorage& operator=(VectorStorage const&) = delete;
 
   uint8_t none;
+  // A C array: through utl::array's operator[], GCC cannot tell that writing an
+  // element leaves length alone, and keeps the loops of VectorBase.
   T elements[N];  // NOLINT(modernize-avoid-c-arrays)
 };
 
