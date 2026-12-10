@@ -4,8 +4,8 @@
 /*!
  * \file
  * \brief Integers to text and back, and a float from text: std::to_chars() and
- *        std::from_chars(), from C++17, for gnu++11, with a Result in place of
- *        `std::errc`.
+ *        std::from_chars(), from C++17, for gnu++11, with a Result or a Status
+ *        in place of `std::errc`.
  *
  * A number is converted in the width of its type: to_chars() of a `uint8_t`
  * links an 8-bit division only, where `Serial.print()` of one links the 32-bit
@@ -23,6 +23,7 @@
 #include "utl/internal/type_traits.h"
 #include "utl/result.h"
 #include "utl/span.h"
+#include "utl/status.h"
 #include "utl/string_view.h"
 
 namespace utl {
@@ -107,6 +108,23 @@ Result<string_view> to_chars(span<char> buffer, T value,
 }
 
 /*!
+ * \brief Where from_chars() stopped, and whether it read a number, as
+ *        std::from_chars_result.
+ *
+ * \stddiff A Status in place of `std::errc`, ok or a CharconvError.
+ */
+struct [[nodiscard]] from_chars_result {
+  /*!
+   * \brief Behind the number, on CharconvError::kOutOfRange as well, as a
+   *        parser needs to go on behind it; the first char where no number
+   *        begins.
+   */
+  char const* ptr;
+  /*! \brief Ok, or the CharconvError the read gave. */
+  Status ec;
+};
+
+/*!
  * \brief Reads an integer in `base` from the front of [`first`, `last`) into
  *        `value`, as std::from_chars().
  *
@@ -119,34 +137,36 @@ Result<string_view> to_chars(span<char> buffer, T value,
  * \param[in] last Where it ends.
  * \param[out] value The number read; left as it is on an error.
  * \param[in] base The base, 2 to 36.
- * \return Where the number ends, which may be `last`.
- *         CharconvError::kInvalidArgument if no number begins at `first` or for
- *         a base not 2 to 36; CharconvError::kOutOfRange if the number does not
- *         fit into T.
+ * \return Where the number ends, which may be `last`, and ok;
+ *         CharconvError::kInvalidArgument at `first` if no number begins there
+ *         or for a base not 2 to 36; CharconvError::kOutOfRange behind the
+ *         digits if the number does not fit into T.
  *
- * \stddiff On an error there is no pointer, where the standard gives one past
- *          the digits of a number out of range: a Result holds a value or an
- *          error, not both. To go on behind such a number, skip its digits. The
- *          base is a `uint8_t`, as for to_chars().
+ * \stddiff The base is a `uint8_t`, as for to_chars().
  */
 template <typename T>
-Result<char const*> from_chars(char const* first, char const* last, T& value,
-                               uint8_t base = internal::kDecimal) {
+from_chars_result from_chars(char const* first, char const* last, T& value,
+                             uint8_t base = internal::kDecimal) {
   static_assert(internal::IsCharconvInteger<T>::kValue,
                 "from_chars: T is an integer other than bool; a float is read "
                 "from a pointer pair without a base, a double not at all");
   if (!internal::IsBase(base)) {
-    return CharconvError::kInvalidArgument;
+    return from_chars_result{first, CharconvError::kInvalidArgument};
   }
-  char const* digits{first};
-  bool const negative{internal::SignOf<T>::ReadMinus(digits, last)};
+  char const* in{first};
+  bool const negative{internal::SignOf<T>::ReadMinus(in, last)};
+  char const* const digits{in};
   internal::UnsignedOf<T> magnitude{0};
-  Result<char const*> const end{internal::ReadDigits(
-      digits, last, base, internal::MagnitudeLimit<T>(negative), magnitude)};
-  if (end.IsOk()) {
-    value = internal::FromMagnitude<T>(magnitude, negative);
+  bool const fits{internal::ReadDigits(
+      in, last, base, internal::MagnitudeLimit<T>(negative), magnitude)};
+  if (in == digits) {
+    return from_chars_result{first, CharconvError::kInvalidArgument};
   }
-  return end;
+  if (!fits) {
+    return from_chars_result{in, CharconvError::kOutOfRange};
+  }
+  value = internal::FromMagnitude<T>(magnitude, negative);
+  return from_chars_result{in, Status::Ok()};
 }
 
 /*!
@@ -169,11 +189,12 @@ Result<char const*> from_chars(char const* first, char const* last, T& value,
  * \param[in] first Where the text begins.
  * \param[in] last Where it ends.
  * \param[out] value The number read; left as it is on an error.
- * \return Where the number ends, which may be `last`.
- *         CharconvError::kInvalidArgument if no number begins at `first`;
- *         CharconvError::kOutOfRange if the number lies beyond the largest
- *         float, rounds to 0 though its digits are not all 0, or has more than
- *         4999 digits between its point and its first significant digit.
+ * \return Where the number ends, which may be `last`, and ok;
+ *         CharconvError::kInvalidArgument at `first` if no number begins there;
+ *         CharconvError::kOutOfRange behind the number, its exponent included,
+ *         if it lies beyond the largest float, rounds to 0 though its digits
+ *         are not all 0, or has more than 4999 digits between its point and its
+ *         first significant digit.
  *
  * \stddiff No `inf`, no `nan`, no `chars_format`, and no overload for a
  *          `string_view`: a sketch reads a measured or a set value, which is
@@ -186,8 +207,7 @@ Result<char const*> from_chars(char const* first, char const* last, T& value,
  *          that. The C library may set `errno`, as strtof() does for a value it
  *          rounds to a subnormal one.
  */
-Result<char const*> from_chars(char const* first, char const* last,
-                               float& value);
+from_chars_result from_chars(char const* first, char const* last, float& value);
 
 /*!
  * \brief Reads an integer from the front of `text`, as above, and returns it.
@@ -208,12 +228,12 @@ template <typename T>
 Result<T> from_chars(string_view& text, uint8_t base = internal::kDecimal) {
   T value{};
   char const* const first{text.data()};
-  Result<char const*> const end{
+  from_chars_result const read{
       from_chars(first, first + text.size(), value, base)};
-  if (!end.IsOk()) {
-    return *end.error();
+  if (!read.ec.IsOk()) {
+    return *read.ec.error();
   }
-  text.remove_prefix(static_cast<size_t>(end.value() - first));
+  text.remove_prefix(static_cast<size_t>(read.ptr - first));
   return value;
 }
 

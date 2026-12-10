@@ -36,7 +36,8 @@ std::string Written(T value, uint8_t base = 10, size_t size = 24) {
   return std::string(buffer.data(), end.value());
 }
 
-// What from_chars() reads from `text`, and how many chars it took.
+// What from_chars() reads from `text`, and how many chars it took, on an
+// error as well.
 template <typename T>
 struct Read {
   utl::Status status;
@@ -47,10 +48,9 @@ template <typename T>
 Read<T> ReadFrom(char const* text, uint8_t base = 10, T initial = T{7}) {
   T value{initial};
   size_t const size{std::char_traits<char>::length(text)};
-  auto const end{utl::from_chars(text, text + size, value, base)};
-  size_t const taken{end.IsOk() ? static_cast<size_t>(end.value() - text)
-                                : size_t{0}};
-  return Read<T>{end.status(), value, taken};
+  utl::from_chars_result const result{
+      utl::from_chars(text, text + size, value, base)};
+  return Read<T>{result.ec, value, static_cast<size_t>(result.ptr - text)};
 }
 
 TEST(ToCharsTest, WritesInDecimal) {
@@ -142,6 +142,7 @@ TEST(FromCharsTest, InvalidArgumentLeavesTheValue) {
     Read<int> const read{ReadFrom<int>(text)};
     EXPECT_EQ(read.status, CharconvError::kInvalidArgument) << text;
     EXPECT_EQ(read.value, 7) << text;
+    EXPECT_EQ(read.taken, 0u) << text;  // as the standard: at the first char
   }
 }
 
@@ -150,6 +151,8 @@ TEST(FromCharsTest, NoMinusForAnUnsignedAndNoBadBase) {
   EXPECT_EQ(ReadFrom<uint8_t>("-1").status, CharconvError::kInvalidArgument);
   EXPECT_EQ(ReadFrom<uint8_t>("1", 1).status, CharconvError::kInvalidArgument);
   EXPECT_EQ(ReadFrom<uint8_t>("1", 37).status, CharconvError::kInvalidArgument);
+  EXPECT_EQ(ReadFrom<uint8_t>("-1").taken, 0u);
+  EXPECT_EQ(ReadFrom<uint8_t>("1", 37).taken, 0u);
 }
 
 TEST(FromCharsTest, OutOfRangeLeavesTheValue) {
@@ -158,6 +161,17 @@ TEST(FromCharsTest, OutOfRangeLeavesTheValue) {
     EXPECT_EQ(read.status, CharconvError::kOutOfRange) << text;
     EXPECT_EQ(read.value, 7) << text;
   }
+}
+
+// As the standard: behind every digit of the number, which a parser needs to
+// go on behind it.
+TEST(FromCharsTest, OutOfRangeEndsBehindTheDigits) {
+  Read<uint8_t> const large{ReadFrom<uint8_t>("1000,7")};
+  EXPECT_EQ(large.status, CharconvError::kOutOfRange);
+  EXPECT_EQ(large.taken, 4u);
+  EXPECT_EQ(ReadFrom<int8_t>("-129x").taken, 4u);
+  EXPECT_EQ(ReadFrom<uint8_t>("99999999999999999999").taken, 20u);
+  EXPECT_EQ(ReadFrom<uint8_t>("1ff0g", 16).taken, 4u);
 }
 
 TEST(FromCharsTest, OutOfRangeAtEachEnd) {
@@ -196,10 +210,9 @@ Read<float> ReadFloat(char const* text,
     size = std::char_traits<char>::length(text);
   }
   float value{7.0F};
-  auto const end{utl::from_chars(text, text + size, value)};
-  size_t const taken{end.IsOk() ? static_cast<size_t>(end.value() - text)
-                                : size_t{0}};
-  return Read<float>{end.status(), value, taken};
+  utl::from_chars_result const result{
+      utl::from_chars(text, text + size, value)};
+  return Read<float>{result.ec, value, static_cast<size_t>(result.ptr - text)};
 }
 Read<float> ReadFloat(std::string const& text) {
   return ReadFloat(text.c_str());
@@ -289,6 +302,15 @@ TEST(FromCharsFloatTest, OutOfRangeLeavesTheValue) {
   EXPECT_EQ(ReadFloat("3.4e38").value, Standard("3.4e38"));
 }
 
+// As the standard: behind the whole number, its exponent included.
+TEST(FromCharsFloatTest, OutOfRangeEndsBehindTheNumber) {
+  EXPECT_EQ(ReadFloat("1e39,7").taken, 4u);
+  EXPECT_EQ(ReadFloat("-1.5e-46x").taken, 8u);
+  EXPECT_EQ(ReadFloat("1e99999999999").taken, 13u);
+  EXPECT_EQ(ReadFloat("x").taken, 0u);
+  EXPECT_EQ(ReadFloat("-.e1").taken, 0u);
+}
+
 // At the small end: the least normal float, a subnormal one, the least of
 // those, and what rounds to 0, as the standard reads them.
 TEST(FromCharsFloatTest, TheSmallEnd) {
@@ -338,8 +360,10 @@ TEST(FromCharsFloatTest, DigitsBehindTheTwentiethRound) {
 TEST(FromCharsFloatTest, TheDigitsBetweenThePointAndTheFirstOne) {
   std::string const zeros(4999, '0');
   EXPECT_EQ(ReadFloat("0." + zeros + "1e5000").value, 1.0F);
-  EXPECT_EQ(ReadFloat("0." + zeros + "01e5001").status,
-            CharconvError::kOutOfRange);
+  std::string const beyond{"0." + zeros + "01e5001,7"};
+  Read<float> const read_beyond{ReadFloat(beyond)};
+  EXPECT_EQ(read_beyond.status, CharconvError::kOutOfRange);
+  EXPECT_EQ(read_beyond.taken, beyond.size() - 2u);  // behind its exponent
   EXPECT_EQ(ReadFloat("1" + zeros + "e-4999").value, 1.0F);
   EXPECT_EQ(ReadFloat("1" + zeros + "0e-5000").status,
             CharconvError::kOutOfRange);
@@ -395,7 +419,7 @@ void RoundTrip(uint8_t base) {
         utl::to_chars(buffer.data(), buffer.data() + buffer.size(), value, base)
             .value()};
     T back{};
-    ASSERT_EQ(utl::from_chars(buffer.data(), end, back, base).value(), end);
+    ASSERT_EQ(utl::from_chars(buffer.data(), end, back, base).ptr, end);
     ASSERT_EQ(back, value) << i << " base " << base;
   }
 }

@@ -670,11 +670,14 @@ utl::to_chars(buffer, int16_t{-273}).Map(Show);  // "-273"
 
 `to_chars()` and `from_chars()` (`charconv.h`) are `std::to_chars` and `std::from_chars` for
 integers: a minus for a signed type, digits beyond 9 in either case when read and lower case when
-written, bases 2 to 36. They read strictly, as the standard does: no plus, no space, no `0x`. Each
-returns a `Result`, the end of what it wrote or read, or a `CharconvError` of the group
-`charconv`: `kInvalidArgument`, no number where one should begin or a base not 2..36;
-`kOutOfRange`, a number too large for its type; `kValueTooLarge`, a text that does not fit the
-buffer. `utl::UseCharconvMessages()` turns their texts on. Beside the standard's pointer pairs,
+written, bases 2 to 36. They read strictly, as the standard does: no plus, no space, no `0x`.
+`to_chars()` returns a `Result`, the end of what it wrote or an error; `from_chars()` a
+`from_chars_result`, as the standard's, where it stopped and a `Status` in place of `std::errc`:
+behind a number out of range as well, so that a parser goes on behind it, and at the first char
+where no number begins. The errors are `CharconvError`s of the group `charconv`:
+`kInvalidArgument`, no number where one should begin or a base not 2..36; `kOutOfRange`, a number
+too large for its type; `kValueTooLarge`, a text that does not fit the buffer.
+`utl::UseCharconvMessages()` turns their texts on. Beside the standard's pointer pairs,
 `to_chars()` writes into a `span<char>` and gives the text as a `string_view`, and
 `from_chars<T>()` reads from the front of a `string_view` and leaves it behind the number.
 
@@ -692,9 +695,8 @@ A number is converted in the width of its type: `to_chars()` of a `uint8_t` link
 division only, where `Serial.print()` of one links the 32-bit division of an `unsigned long`. A
 sketch that prints a `uint8_t` with it takes 1574 bytes of flash, against 1616 with
 `Serial.print()`, and the same RAM. Three changes: the base is a `uint8_t`, not an `int`; an
-error gives no pointer, as a `Result` holds a value or an error, where the standard gives one past
-the digits of a number out of range; and no floating point is written, as a correct `to_chars()`
-of a `double` would not fit on an Uno, and avr-libc has `dtostrf()`.
+error is a `Status` or a `Result` rather than a `std::errc`; and no floating point is written, as
+a correct `to_chars()` of a `double` would not fit on an Uno, and avr-libc has `dtostrf()`.
 
 ## numeric_limits
 
@@ -886,7 +888,7 @@ examples are built with it to show that utl does not depend on it.
 |---|---|---|---|---|---|---|
 | Basics | 2474 | 2474 | 2474 | 196 | 178 | 196 |
 | Keypad | 2452 | 2452 | 2764 | 212 | 194 | 212 |
-| SelfCheck | 23406 | 23406 | 26376 | 402 | 384 | 412 |
+| SelfCheck | 23436 | 23436 | 26188 | 402 | 384 | 412 |
 <!-- /sizes -->
 
 `ram` keeps the vtables in RAM, the default of avr-gcc; `flash` puts them into flash with the

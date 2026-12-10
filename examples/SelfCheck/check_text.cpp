@@ -102,18 +102,18 @@ void CheckFromCharsFloat() {
   // take as much again.
   static char const kText[] = "2.5e-1,7";
   float value{0.0F};
-  Result<char const*> const end{utl::from_chars(kText, kText + 8, value)};
-  Check(end.IsOk() && (end.value() == (kText + 6)) && !(value < 0.25F) &&
+  utl::from_chars_result const read{utl::from_chars(kText, kText + 8, value)};
+  Check(read.ec.IsOk() && (read.ptr == (kText + 6)) && !(value < 0.25F) &&
             !(value > 0.25F),
         F("from_chars of a float"));
   static char const kSubnormal[] = "1e-40";
   static char const kVanished[] = "-1e-46";
   static char const kLarge[] = "3.5e38";
-  Check(utl::from_chars(kSubnormal, kSubnormal + 5, value).IsOk() &&
+  Check(utl::from_chars(kSubnormal, kSubnormal + 5, value).ec.IsOk() &&
             (value > 0.0F) && (value < 1.2e-38F) &&
-            (utl::from_chars(kVanished, kVanished + 6, value).status() ==
+            (utl::from_chars(kVanished, kVanished + 6, value).ec ==
              utl::CharconvError::kOutOfRange) &&
-            (utl::from_chars(kLarge, kLarge + 6, value).status() ==
+            (utl::from_chars(kLarge, kLarge + 6, value).ec ==
              utl::CharconvError::kOutOfRange),
         F("from_chars of a float at either end"));
 }

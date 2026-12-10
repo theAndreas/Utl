@@ -11,7 +11,7 @@
 #include "utl/charconv_error.h"
 #include "utl/internal/charconv.h"
 #include "utl/limits.h"
-#include "utl/result.h"
+#include "utl/status.h"
 
 namespace utl {
 
@@ -204,8 +204,8 @@ bool IsOutOfRange(float rounded) {
 
 }  // namespace
 
-Result<char const*> from_chars(char const* first, char const* last,
-                               float& value) {
+from_chars_result from_chars(char const* first, char const* last,
+                             float& value) {
   Decimal decimal{};
   char const* digits{first};
   bool const negative{internal::Sign<true>::ReadMinus(digits, last)};
@@ -215,23 +215,23 @@ Result<char const*> from_chars(char const* first, char const* last,
   }
   char const* const mantissa_end{ReadMantissa(digits, last, decimal)};
   if (mantissa_end == digits) {
-    return CharconvError::kInvalidArgument;
+    return from_chars_result{first, CharconvError::kInvalidArgument};
   }
   char const* const end{ReadExponent(mantissa_end, last, decimal)};
   if (decimal.count == 0u) {
     value = negative ? -0.0F : 0.0F;
-    return end;
+    return from_chars_result{end, Status::Ok()};
   }
   if (decimal.beyond) {
-    return CharconvError::kOutOfRange;
+    return from_chars_result{end, CharconvError::kOutOfRange};
   }
   EndText(decimal);
   float const rounded{RoundByTheCLibrary(decimal.text.data())};
   if (IsOutOfRange(rounded)) {
-    return CharconvError::kOutOfRange;
+    return from_chars_result{end, CharconvError::kOutOfRange};
   }
   value = rounded;
-  return end;
+  return from_chars_result{end, Status::Ok()};
 }
 
 }  // namespace utl
