@@ -13,6 +13,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "utl/array.h"
 #include "utl/bit.h"
 #include "utl/index_error.h"
 #include "utl/internal/in_place.h"
@@ -189,7 +190,7 @@ class spsc_queue {
     constexpr Storage() : none{} {}
 
     uint8_t none;
-    T elements[N];  // NOLINT(modernize-avoid-c-arrays)
+    array<T, N> elements;
   };
 
   Storage storage_{};
