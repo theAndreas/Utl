@@ -219,9 +219,9 @@ class DigitAppender {
 };
 
 /*
- * Reads the digits in `base` from `first` on into `magnitude`, up to `limit`,
- * and returns where they end: CharconvError::kInvalidArgument if there is
- * none, kOutOfRange if they pass the limit.
+ * Reads the digits in `base` at `in` into `magnitude`, up to `limit`, and
+ * moves `in` behind them, behind every one of them where they pass the limit,
+ * as the standard ends a number out of range: returns whether they fit.
  */
 template <typename U>
 // Five parameters, one over FN-3. Base and limit handed in as the
@@ -230,24 +230,20 @@ template <typename U>
 // Internal, with one caller, from_chars(), whose tests read every value of
 // the 8- and 16-bit types in the bases 2, 10, 16 and 36.
 // NOLINTNEXTLINE(readability-function-size)
-Result<char const*> ReadDigits(char const* first, char const* last,
-                               uint8_t base, U limit, U& magnitude) {
+bool ReadDigits(char const*& in, char const* last, uint8_t base, U limit,
+                U& magnitude) {
   DigitAppender<U> const appender{base, limit};
-  char const* in{first};
+  bool fits{true};
   while (in != last) {
     uint_fast8_t const digit{DigitValue(*in)};
     if (digit >= base) {
       break;
     }
-    if (!appender.Append(magnitude, static_cast<uint8_t>(digit))) {
-      return CharconvError::kOutOfRange;
-    }
+    // Once past the limit, the digits are only skipped.
+    fits = fits && appender.Append(magnitude, static_cast<uint8_t>(digit));
     ++in;
   }
-  if (in == first) {
-    return CharconvError::kInvalidArgument;
-  }
-  return in;
+  return fits;
 }
 
 }  // namespace internal

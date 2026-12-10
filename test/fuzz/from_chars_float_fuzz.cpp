@@ -8,15 +8,17 @@
  * standard reads `inf` or `nan`, which from_chars() leaves out; and one it
  * refuses as out of range, the standard does too, but where the text is long
  * enough for more than 4999 digits between its point and its first significant
- * one; both leave the value as it was. It stops at the first difference, which
- * libFuzzer then reports with its input. One difference is documented and not
- * excepted, as no fuzzer is likely to find it: a halfway point between two
- * floats that only a digit behind the twentieth significant one decides.
+ * one; both leave the value as it was, and both end where the standard does:
+ * behind the number out of range, at the first char where none begins. It stops
+ * at the first difference, which libFuzzer then reports with its input. One
+ * difference is documented and not excepted, as no fuzzer is likely to find it:
+ * a halfway point between two floats that only a digit behind the twentieth
+ * significant one decides.
  */
 
 #include <utl/charconv.h>
 #include <utl/charconv_error.h>
-#include <utl/result.h>
+#include <utl/status.h>
 
 #include <charconv>
 #include <cmath>
@@ -53,20 +55,25 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t const* data, size_t size) {
   char const* const last{first + size};
   float value{7.0F};
   float standard{7.0F};
-  utl::Result<char const*> const end{utl::from_chars(first, last, value)};
+  utl::from_chars_result const end{utl::from_chars(first, last, value)};
   std::from_chars_result const standard_end{
       std::from_chars(first, last, standard)};
-  bool const read_otherwise{end.IsOk() && ((standard_end.ec != std::errc{}) ||
-                                           (standard_end.ptr != end.value()) ||
-                                           !SameFloat(value, standard))};
+  bool const read_otherwise{end.ec.IsOk() &&
+                            ((standard_end.ec != std::errc{}) ||
+                             (standard_end.ptr != end.ptr) ||
+                             !SameFloat(value, standard))};
   bool const refused_otherwise{
-      (end.status() == utl::CharconvError::kInvalidArgument) &&
-      (standard_end.ec != std::errc::invalid_argument) &&
-      !IsInfinityOrNan(first, last)};
+      (end.ec == utl::CharconvError::kInvalidArgument) &&
+      (((standard_end.ec != std::errc::invalid_argument) &&
+        !IsInfinityOrNan(first, last)) ||
+       (end.ptr != first))};
   constexpr size_t kShortestBeyond{5001};
+  // Behind the number, as the standard ends one it reads or one out of range.
+  bool const ended_otherwise{(standard_end.ec != std::errc::invalid_argument) &&
+                             (standard_end.ptr != end.ptr)};
   bool const out_of_range_otherwise{
-      (end.status() == utl::CharconvError::kOutOfRange) &&
-      (!SameFloat(value, 7.0F) ||
+      (end.ec == utl::CharconvError::kOutOfRange) &&
+      (!SameFloat(value, 7.0F) || ended_otherwise ||
        ((standard_end.ec != std::errc::result_out_of_range) &&
         (size < kShortestBeyond)))};
   if (read_otherwise || refused_otherwise || out_of_range_otherwise) {
