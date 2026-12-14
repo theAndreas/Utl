@@ -36,14 +36,16 @@ inplace_function of a function_ref."""
 [[never]]
 caller = "Print::*"
 callee = "* utl::function_ref<*>::Call*"
-reason = """Print calls through a pointer only its own virtual functions, which no class of \
-utl or of the examples overrides: the core's HardwareSerial is the only Print here."""
+reason = """Print calls through a pointer only its own virtual functions: those of the core's \
+HardwareSerial, and in SelfCheck of the Recorder of check_command.cpp, which keeps a char and \
+calls nothing through a pointer."""
 
 [[never]]
 caller = "Print::*"
 callee = "* utl::inplace_function<*>::Call*"
-reason = """Print calls through a pointer only its own virtual functions, which no class of \
-utl or of the examples overrides: the core's HardwareSerial is the only Print here."""
+reason = """Print calls through a pointer only its own virtual functions: those of the core's \
+HardwareSerial, and in SelfCheck of the Recorder of check_command.cpp, which keeps a char and \
+calls nothing through a pointer."""
 
 [[never]]
 caller = "* utl::function_ref<*>::Call*"
@@ -62,3 +64,10 @@ caller = "Print::write(unsigned char const*, unsigned int)"
 callee = "Print::write(unsigned char const*, unsigned int)"
 reason = """Print::write() of a buffer calls the virtual write() of one byte for each, never \
 itself, as Print.cpp of arduino:avr 1.8.8 has it."""
+
+[[never]]
+caller = "utl::CommandAnswer::*"
+callee = "* utl::function_ref<*>::Call*"
+reason = """CommandAnswer calls through a pointer only the virtual functions of the Print it \
+prints to: the core's HardwareSerial in Commands, the Recorder of check_command.cpp in \
+SelfCheck. No example hands it a Print of its own that calls a function_ref."""

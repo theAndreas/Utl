@@ -43,6 +43,9 @@ standard where it has an answer, and checked where the standard leaves a call un
   and not a count.
 - **`Bit`**, single bits and groups of bits of an unsigned integer: a value kept and indexed as
   `bits[3] = true`, or a register or a byte read off a bus changed through static functions.
+- **Commands** over `Serial`, which the standard does not know: a line of a number and options,
+  `9 -A3 -THello`, read as it comes without waiting, its options by a table in flash, and
+  answered in one line, `9 A=3 T=Hello`, for a sketch that a PC or a person sets up at run time.
 
 ## Installing
 
@@ -823,6 +826,54 @@ of flags that a 1 written clears, as `TIFR1`, nor for `PINB` and its like, where
 toggles the pin; nor atomic. A mask is as wide as the integer, or an `unsigned int` where that is
 narrower, never 64 bits. A signed integer or `bool` does not compile.
 
+## Commands
+
+```cpp
+constexpr utl::array<utl::Option, 1> kBrightnessOptions PROGMEM{
+    {{'B', utl::OptionType::kUint8}}};
+utl::CommandReader<40> reader;
+
+void loop() {
+  if (reader.Read(Serial)) {  // "9 -B200" has come
+    utl::CommandAnswer answer{Serial};
+    utl::Command const command{utl::ReadCommand(reader.line(), 9)};
+    if (command.number == 9) {
+      answer.PrintCommand(9);
+      utl::ReadOptions(command.options, utl::flash_span<utl::Option>{kBrightnessOptions},
+                       [](utl::OptionArgument const& option) {
+                         brightness = *option.value.get_if<uint8_t>();
+                       },
+                       answer);
+      answer.PrintField('B', brightness);
+    } else {
+      answer.PrintError(utl::CommandError::kUnknownCommand);
+    }
+    answer.End();  // "9 B=200"
+  }
+}
+```
+
+A line protocol for a sketch that is set up over `Serial` while it runs (`command/`): a line is
+the number of a command, 1 to the last a sketch has, and its options, each a `-`, its name, a printed char as a
+letter, and its argument right behind it, `-B200`; it ends with LF or CR LF, as the Serial Monitor
+sends either. `CommandReader` reads a line from a `Stream` as its bytes come, without waiting,
+into a buffer of the size it is given; a longer one is cut, and says so.
+`ReadCommand()` finds the number and the options in it, and `ReadOptions()` reads the options by a
+table of the command's, in flash: a `uint8_t`, a `uint16_t`, as `from_chars()` reads them, or a
+text up to the next `-`, a `string_view` into the line. It hands each option to a `function_ref`
+and answers each it cannot read itself, and the reading goes on behind it.
+
+`CommandAnswer` prints the answer, one line of parts apart by a space: the command's number, the
+errors of its options as they come, then a field for each value, `B=200`. An error is
+`Error=<code>`, with `:<name>` of the option it is of: `CommandError` names the protocol's, 1
+a line too long, 2 no such command, 3 no such option, 4 a number out of range and 5 an option
+without its number; a sketch's own start at `kFirstOwnCommandError`, 6. A program on the PC reads
+a field by its name and an error by its code, and so needs no text from the board.
+
+The protocol is that of the [Wordclock](https://github.com/theAndreas/Wordclock) firmware, made
+reusable. On the Uno, `examples/Commands` with two commands takes 4424 bytes of flash and 253 of
+RAM, `Serial` included.
+
 ## Checked access
 
 What the standard leaves undefined, or what gives a placeholder here, can be reported before it
@@ -862,6 +913,8 @@ sketch, not the `.ino`, for which arduino-cli writes prototypes outside the name
   flash, a `flash_span`, keeps the last four in an `inplace_vector`, and when they match the code,
   also in flash, opens the lock through a `function_ref` bound to it with `UTL_CW()`. 2452 bytes of
   flash and 212 of RAM, little more than `Basics`.
+- `Commands`: two commands over `Serial`, one that blinks the LED at a period it is given and one
+  that names the board, each answering what it holds; a name too long is the sketch's own error.
 - `SelfCheck`: checks the library and prints a line per check, then the number that failed.
   `tools/self_check.sh` runs it in simavr and compares with `SelfCheck.expected`. Its checks lie
   in one file per area, `check_*.cpp`; a new area is a file there and a line in `setup()`. The
@@ -887,8 +940,9 @@ examples are built with it to show that utl does not depend on it.
 | Example | Flash, ram | Flash, flash | Flash, checked | RAM, ram | RAM, flash | RAM, checked |
 |---|---|---|---|---|---|---|
 | Basics | 2474 | 2474 | 2474 | 196 | 178 | 196 |
+| Commands | 4424 | 4426 | 4804 | 253 | 235 | 253 |
 | Keypad | 2452 | 2452 | 2764 | 212 | 194 | 212 |
-| SelfCheck | 23436 | 23436 | 26188 | 402 | 384 | 412 |
+| SelfCheck | 25186 | 25188 | 28038 | 442 | 412 | 452 |
 <!-- /sizes -->
 
 `ram` keeps the vtables in RAM, the default of avr-gcc; `flash` puts them into flash with the
@@ -924,7 +978,7 @@ the program takes. Where that would be a recursion that cannot happen, a rule of
 `tools/stack.toml` says what such a call never reaches, each with its reason; they are facts of
 these examples, not of every sketch. `tools/stack_cuts.txt` lists the calls each rule cuts, and
 `make stack` fails where they change, so that a changed example has the reasons read again.
-`SelfCheck` takes 196 bytes at most in `checked`, of 1662
+`SelfCheck` takes 215 bytes at most in `checked`, of 1622
 free; what it measures at run time, the paths its checks take, stays below.
 
 ## Build and check
