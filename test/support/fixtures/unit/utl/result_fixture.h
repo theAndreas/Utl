@@ -12,7 +12,7 @@
 
 namespace utl_test {
 
-// Returns `code` for an index below 3, or BetaError::kFirst.
+// Returns ten times an index below 3, or BetaError::kFirst.
 inline utl::Result<int> Get(int index) {
   if (index >= 3) {
     return BetaError::kFirst;
