@@ -11,11 +11,10 @@
 #include <cstdint>
 #include <limits>
 
+#include "test/support/fixtures/unit/utl/limits_fixture.h"
+
 namespace utl_test {
 namespace {
-
-template <typename T>
-class LimitsTest : public ::testing::Test {};
 
 // The named integer types, tested beside the fixed-width ones, which are
 // aliases of some of them, of others on each target. Named once here, as
@@ -37,6 +36,8 @@ using Types =
                      float, double>;
 TYPED_TEST_SUITE(LimitsTest, Types);
 
+// Tests every arithmetic type, the named ones beside the fixed-width ones, as
+// which of them is an alias of which differs on each target.
 TYPED_TEST(LimitsTest, AreTheStandardsNumbers) {
   using Ours = utl::numeric_limits<TypeParam>;
   using Theirs = std::numeric_limits<TypeParam>;
@@ -47,6 +48,8 @@ TYPED_TEST(LimitsTest, AreTheStandardsNumbers) {
   EXPECT_EQ(Ours::digits10, Theirs::digits10);
 }
 
+// Tests the least, the greatest and the lowest value of every arithmetic
+// type, where the least of a floating-point type is the smallest above 0.
 TYPED_TEST(LimitsTest, AreTheStandardsValues) {
   using Ours = utl::numeric_limits<TypeParam>;
   using Theirs = std::numeric_limits<TypeParam>;
@@ -56,6 +59,8 @@ TYPED_TEST(LimitsTest, AreTheStandardsValues) {
   EXPECT_EQ(Ours::Lowest(), Theirs::lowest());
 }
 
+// Tests a const, a volatile and a const volatile type, whose limits the
+// standard gives as those of the type without them.
 TEST(LimitsTest, OfAConstOrVolatileTypeAreThoseOfTheType) {
   EXPECT_EQ(utl::numeric_limits<uint8_t const>::Max(), 255);
   EXPECT_EQ(utl::numeric_limits<int8_t volatile>::Min(), -128);
@@ -63,6 +68,8 @@ TEST(LimitsTest, OfAConstOrVolatileTypeAreThoseOfTheType) {
             std::numeric_limits<float>::max());
 }
 
+// Tests the values and properties of an integer where the compiler computes
+// them, as a sketch needs them for the size of an array.
 TEST(LimitsTest, OfAnIntegerAreConstantExpressions) {
   static_assert(utl::numeric_limits<uint16_t>::Max() == 65535, "a constant");
   static_assert(utl::numeric_limits<int16_t>::Min() == -32768, "a constant");
@@ -73,6 +80,8 @@ TEST(LimitsTest, OfAnIntegerAreConstantExpressions) {
   static_assert(utl::numeric_limits<int8_t>::is_integer, "a constant");
 }
 
+// Tests float and double where the compiler computes them, whose least value
+// lies above 0 and whose lowest is the greatest negated.
 TEST(LimitsTest, OfAFloatAreConstantExpressions) {
   static_assert(utl::numeric_limits<float>::Min() > 0.0F, "a constant");
   static_assert(utl::numeric_limits<float>::Lowest() ==
