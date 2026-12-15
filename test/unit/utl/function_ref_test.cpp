@@ -364,6 +364,9 @@ TEST(FunctionRefTest, IsAConstantOfAMemberFunctionAndAnObject) {
   static Led led;
   static constexpr function_ref<void()> kToggle{UTL_CW(&Led::Toggle), led};
   static constexpr function_ref<int(int)> kTwice{UTL_CW(Twice)};
+  // Off again, as the LED outlives the test and a second run finds it on
+  // (TS-17).
+  led = Led{};
   kToggle();
   EXPECT_TRUE(led.IsOn());
   EXPECT_EQ(kTwice(2), 4);
