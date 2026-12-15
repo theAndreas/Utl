@@ -48,6 +48,19 @@ class Lamp {
 
 class DimmedLamp : public Lamp {};
 
+// A class outside an unnamed namespace, as a sketch declares one: the address
+// of its member function has external linkage, which a compiler that takes
+// address 0 as valid, as avr-gcc, or GCC under -fsanitize=null, does not know
+// to be other than null when it compiles.
+class Relay {
+ public:
+  void Close() { closed_ = true; }
+  [[nodiscard]] bool IsClosed() const { return closed_; }
+
+ private:
+  bool closed_{false};
+};
+
 }  // namespace utl_test
 
 #endif  // UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_FUNCTION_REF_FIXTURE_H_

@@ -407,6 +407,30 @@ TEST(FunctionRefTest, CallsAFunctionGivenAsAConstant) {
   EXPECT_EQ(in_parentheses(1), 2);
 }
 
+// Tests a constant that is no pointer, a reference to a function: it is never
+// null, and there is no null of its type to compare it with.
+TEST(FunctionRefTest, CallsAFunctionGivenAsAConstantReference) {
+  using Function = int(int);
+  static constexpr Function& kTwice{Twice};
+  function_ref<int(int)> const twice{UTL_CW(kTwice)};
+
+  EXPECT_EQ(twice(4), 8);
+}
+
+// Tests a member function of a class with external linkage, through each way
+// of binding one, which the compiler must not take for null.
+TEST(FunctionRefTest, BindsAMemberFunctionOfAClassOutsideAnUnnamedNamespace) {
+  Relay relay;
+  function_ref<void()> const close{UTL_CW(&Relay::Close), relay};
+  function_ref<bool()> const is_closed{UTL_CW(&Relay::IsClosed), &relay};
+  function_ref<bool(Relay const&)> const is_closed_of{UTL_CW(&Relay::IsClosed)};
+
+  close();
+
+  EXPECT_TRUE(is_closed());
+  EXPECT_TRUE(is_closed_of(relay));
+}
+
 // Tests a constexpr one of a member function bound to an object of static
 // storage, whose address is a constant, and one of a function alone.
 TEST(FunctionRefTest, IsAConstantOfAMemberFunctionAndAnObject) {
