@@ -1,7 +1,7 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "test/alpha_error.h"
+#include "test/support/alpha_error.h"
 
 #include <avr/pgmspace.h>
 #include <utl/array.h>

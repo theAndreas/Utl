@@ -4,8 +4,8 @@
 // A group of errors for the tests, whose codes overlap with the other's. It
 // has no texts, so its errors print their codes.
 
-#ifndef UTL_TEST_BETA_ERROR_H_
-#define UTL_TEST_BETA_ERROR_H_
+#ifndef UTL_TEST_SUPPORT_BETA_ERROR_H_
+#define UTL_TEST_SUPPORT_BETA_ERROR_H_
 
 #include <avr/pgmspace.h>
 #include <stdint.h>
@@ -37,4 +37,4 @@ extern utl::array<utl::ErrorEntry, 3> const kBetaUnknownEntries PROGMEM;
 
 }  // namespace utl_test
 
-#endif  // UTL_TEST_BETA_ERROR_H_
+#endif  // UTL_TEST_SUPPORT_BETA_ERROR_H_

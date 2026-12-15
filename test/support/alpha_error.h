@@ -4,8 +4,8 @@
 // A group of errors for the tests, whose codes overlap with the other's. Its
 // texts are turned on by the tests that print it.
 
-#ifndef UTL_TEST_ALPHA_ERROR_H_
-#define UTL_TEST_ALPHA_ERROR_H_
+#ifndef UTL_TEST_SUPPORT_ALPHA_ERROR_H_
+#define UTL_TEST_SUPPORT_ALPHA_ERROR_H_
 
 #include <avr/pgmspace.h>
 #include <stdint.h>
@@ -45,4 +45,4 @@ utl::Error MakeAlphaSecondElsewhere();
 
 }  // namespace utl_test
 
-#endif  // UTL_TEST_ALPHA_ERROR_H_
+#endif  // UTL_TEST_SUPPORT_ALPHA_ERROR_H_

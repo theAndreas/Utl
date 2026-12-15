@@ -3,8 +3,8 @@
 //
 // A Print that keeps what is printed, for the tests of PrintTo().
 
-#ifndef UTL_TEST_STRING_PRINT_H_
-#define UTL_TEST_STRING_PRINT_H_
+#ifndef UTL_TEST_SUPPORT_STRING_PRINT_H_
+#define UTL_TEST_SUPPORT_STRING_PRINT_H_
 
 #include <Arduino.h>
 #include <stddef.h>
@@ -26,4 +26,4 @@ class StringPrint : public Print {
 
 }  // namespace utl_test
 
-#endif  // UTL_TEST_STRING_PRINT_H_
+#endif  // UTL_TEST_SUPPORT_STRING_PRINT_H_

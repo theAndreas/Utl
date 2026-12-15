@@ -11,7 +11,7 @@
 #include <cstddef>
 #include <type_traits>
 
-#include "test/alpha_error.h"
+#include "test/support/alpha_error.h"
 
 namespace utl_test {
 namespace {

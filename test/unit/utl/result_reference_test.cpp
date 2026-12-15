@@ -13,8 +13,8 @@
 #include <type_traits>
 #include <utility>
 
-#include "test/alpha_error.h"
-#include "test/beta_error.h"
+#include "test/support/alpha_error.h"
+#include "test/support/beta_error.h"
 
 namespace utl_test {
 namespace {

@@ -12,9 +12,9 @@
 #include <string>
 #include <type_traits>
 
-#include "test/alpha_error.h"
-#include "test/beta_error.h"
-#include "test/string_print.h"
+#include "test/support/alpha_error.h"
+#include "test/support/beta_error.h"
+#include "test/support/string_print.h"
 
 namespace utl_test {
 namespace {

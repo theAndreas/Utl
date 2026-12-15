@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <string>
 
-#include "test/string_print.h"
+#include "test/support/string_print.h"
 
 // What only the checks with the switch on use.
 #if UTL_CHECK_ACCESS
@@ -32,7 +32,7 @@
 
 #include <cstdint>
 
-#include "test/beta_error.h"
+#include "test/support/beta_error.h"
 #endif
 
 namespace utl_test {
