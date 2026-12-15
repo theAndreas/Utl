@@ -51,6 +51,7 @@ utl::optional<uint8_t> FindCode(uint8_t wanted);
 [[gnu::noinline]] void CheckTypeTraits();        // check_type_traits.cpp
 [[gnu::noinline]] void CheckText();              // check_text.cpp
 [[gnu::noinline]] void CheckFlashSpan();         // check_flash_span.cpp
+[[gnu::noinline]] void CheckCommand();           // check_command.cpp
 [[gnu::noinline]] void CheckSpscQueue();         // check_spsc_queue.cpp
 [[gnu::noinline]] void CheckBit();               // check_bit.cpp
 [[gnu::noinline]] void CheckNumericLimits();     // check_limits.cpp

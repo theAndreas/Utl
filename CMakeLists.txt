@@ -25,7 +25,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # what must not compile come from the template.
 include(cmake/checks.cmake)
 
-file(GLOB library_sources CONFIGURE_DEPENDS src/utl/*.cpp)
+file(GLOB library_sources CONFIGURE_DEPENDS src/utl/*.cpp src/utl/command/*.cpp)
 
 # The target cmake of tools/project.sh: the examples for the AVR, by avr-gcc from apt, and the
 # Arduino core with them, compiled here as arduino:avr's platform.txt compiles it, so that
@@ -133,6 +133,11 @@ set(test_sources
     test/byte_alias_test.cpp
     test/byte_test.cpp
     test/charconv_test.cpp
+    test/command/command_answer_test.cpp
+    test/command/command_error_test.cpp
+    test/command/command_reader_test.cpp
+    test/command/read_command_test.cpp
+    test/command/read_options_test.cpp
     test/constant_wrapper_test.cpp
     test/error_test.cpp
     test/flash_span_test.cpp
