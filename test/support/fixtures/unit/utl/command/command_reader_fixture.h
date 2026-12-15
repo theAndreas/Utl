@@ -1,0 +1,21 @@
+// Copyright 2026 Andreas Burnickl
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// What the tests of test/unit/utl/command/command_reader_test.cpp share.
+
+#ifndef UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_COMMAND_COMMAND_READER_FIXTURE_H_
+#define UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_COMMAND_COMMAND_READER_FIXTURE_H_
+
+#include <utl/string_view.h>
+
+#include <string>
+
+namespace utl_test {
+
+inline std::string Text(utl::string_view view) {
+  return std::string(view.data(), view.size());
+}
+
+}  // namespace utl_test
+
+#endif  // UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_COMMAND_COMMAND_READER_FIXTURE_H_

@@ -126,54 +126,13 @@ if(UTL_SANITIZE)
        -fno-sanitize-recover=all -fno-omit-frame-pointer)
 endif()
 
-set(test_sources
-    test/all_any_of_test.cpp
-    test/array_test.cpp
-    test/bit_test.cpp
-    test/byte_alias_test.cpp
-    test/byte_test.cpp
-    test/charconv_test.cpp
-    test/command/command_answer_test.cpp
-    test/command/command_error_test.cpp
-    test/command/command_reader_test.cpp
-    test/command/read_command_test.cpp
-    test/command/read_options_test.cpp
-    test/constant_wrapper_test.cpp
-    test/error_test.cpp
-    test/flash_span_test.cpp
-    test/flash_string_view_test.cpp
-    test/function_ref_test.cpp
-    test/index_sequence_test.cpp
-    test/inplace_function_test.cpp
-    test/inplace_vector_test.cpp
-    test/limits_test.cpp
-    test/min_max_test.cpp
-    test/misuse_test.cpp
-    test/null_character_test.cpp
-    test/optional_reference_test.cpp
-    test/optional_test.cpp
-    test/overload_test.cpp
-    test/reference_wrapper_test.cpp
-    test/result_reference_test.cpp
-    test/result_test.cpp
-    test/span_test.cpp
-    test/spsc_queue_test.cpp
-    test/status_test.cpp
-    test/string_view_test.cpp
-    test/type_traits_test.cpp
-    test/utility_test.cpp
-    test/variant_test.cpp
-    test/alpha_error.cpp
-    test/beta_error.cpp)
-
 # The case of a byte that aliases another object passes in a build without
 # optimization for any type, as only an optimizer that tells objects apart by
 # their types reads a stale value. It holds nothing else, so that what the
 # coverage counts is built as the rest.
-set_source_files_properties(test/byte_alias_test.cpp PROPERTIES COMPILE_OPTIONS
-                                                                -O2)
+set_source_files_properties(test/unit/utl/byte_alias_test.cpp PROPERTIES COMPILE_OPTIONS -O2)
 
-# One library and one test program per variant: the switches change what is
+# One library and the test programs of each level per variant: the switches change what is
 # compiled, so each variant is a build of its own.
 function(add_variant name)
   set(defines ${ARGN})
@@ -185,15 +144,7 @@ function(add_variant name)
                                               ${CHECK_INSTRUMENT})
   target_link_options(utl_${name} PUBLIC ${CHECK_INSTRUMENT})
 
-  add_executable(utl_test_${name} ${test_sources})
-  target_compile_features(utl_test_${name} PRIVATE ${test_standard})
-  # The root, so that a test includes its helpers as "test/...", as Google
-  # wants an include to name the directory.
-  target_include_directories(utl_test_${name} PRIVATE ${CMAKE_SOURCE_DIR})
-  target_compile_options(utl_test_${name} PRIVATE ${CHECK_WARNINGS}
-                                                   ${CHECK_INSTRUMENT})
-  target_link_libraries(utl_test_${name} PRIVATE utl_${name} GTest::gtest_main)
-  gtest_discover_tests(utl_test_${name} TEST_PREFIX ${name}/)
+  add_host_tests(VARIANT ${name} LIBRARY utl_${name} FEATURE ${test_standard})
 endfunction()
 
 add_variant(default)
