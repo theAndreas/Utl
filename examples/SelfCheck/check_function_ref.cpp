@@ -12,6 +12,21 @@
 #include "self_check.h"
 
 namespace self_check {
+
+// A member function to bind, and one of const. Outside the unnamed namespace,
+// as a sketch declares a class: avr-gcc takes address 0 as valid, and so does
+// not know when it compiles that the address of such a member function, of
+// external linkage, is not null.
+// NOLINTNEXTLINE(misc-use-internal-linkage): the case it shows, see above
+class Tally {
+ public:
+  void Add(uint8_t code) { sum_ = static_cast<uint8_t>(sum_ + code); }
+  uint8_t Sum() const { return sum_; }
+
+ private:
+  uint8_t sum_{0};
+};
+
 namespace {
 
 uint8_t Doubled(uint8_t value) { return static_cast<uint8_t>(2 * value); }
@@ -26,16 +41,6 @@ uint8_t SumOfCodes(utl::function_ref<uint8_t(uint8_t)> f) {
   }
   return sum;
 }
-
-// A member function to bind, and one of const.
-class Tally {
- public:
-  void Add(uint8_t code) { sum_ = static_cast<uint8_t>(sum_ + code); }
-  uint8_t Sum() const { return sum_; }
-
- private:
-  uint8_t sum_{0};
-};
 
 // Calls f once per code: a member function bound to its object.
 void ForEachCode(utl::function_ref<void(uint8_t)> f) {
