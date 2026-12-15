@@ -13,6 +13,8 @@ namespace {
 using utl::CommandError;
 using utl::to_underlying;
 
+// Tests the codes as the compiler sees them, which the other end of the line
+// knows by number, so that none may move.
 TEST(CommandErrorTest, HasTheCodesOfTheProtocol) {
   static_assert(to_underlying(CommandError::kLineTooLong) == 1,
                 "a code of the protocol");
@@ -26,6 +28,8 @@ TEST(CommandErrorTest, HasTheCodesOfTheProtocol) {
                 "a code of the protocol");
 }
 
+// Tests the first code of an application's own, right behind the last of the
+// protocol.
 TEST(CommandErrorTest, LeavesTheCodesFromSixToAnApplication) {
   static_assert(utl::kFirstOwnCommandError == 6, "the first code of its own");
 }
