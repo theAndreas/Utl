@@ -32,6 +32,7 @@ void setup() {
   self_check::CheckTypeTraits();
   self_check::CheckText();
   self_check::CheckFlashSpan();
+  self_check::CheckCommand();
   self_check::CheckSpscQueue();
   self_check::CheckBit();
   self_check::CheckNumericLimits();
