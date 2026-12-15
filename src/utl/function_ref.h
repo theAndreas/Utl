@@ -250,8 +250,8 @@ class function_ref<R(Args...)> {
   // argument rather than by comparing it with nullptr: where address 0 is
   // valid, as with avr-gcc or GCC under -fsanitize=null, the compiler cannot
   // tell that the address of a member function of external linkage is not
-  // null, and the comparison is no constant. A constant that is no pointer, an
-  // object as C++20 allows, is never null.
+  // null, and the comparison is no constant. A constant that is no pointer, a
+  // reference to a function or an object as C++20 allows, is never null.
   template <typename F, F Function,
             bool = internal::IsPointer<F>::kValue ||
                    internal::IsMemberPointer<F>::kValue>
