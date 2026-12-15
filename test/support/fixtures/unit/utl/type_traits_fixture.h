@@ -13,8 +13,8 @@
 
 namespace utl_test {
 
-struct Base {};
-struct Derived : Base {};
+struct Parent {};
+struct Child : Parent {};
 
 // Ours, and that the standard's says the same.
 template <typename BaseType, typename DerivedType>
