@@ -15,28 +15,33 @@
 #include <cstdint>
 #include <type_traits>
 
+#include "test/support/fixtures/unit/utl/spsc_queue_fixture.h"
+
 namespace utl_test {
 namespace {
 
 using utl::IndexError;
 using utl::spsc_queue;
 
-struct Event {
-  uint8_t kind;
-  uint16_t value;
-};
-
 using Keys = spsc_queue<uint8_t, 4>;
 
-// The elements and two counts of a byte.
-static_assert(sizeof(spsc_queue<uint8_t, 16>) == 18);
-static_assert(Keys::capacity() == 4);
-static_assert(spsc_queue<uint8_t, 1>::capacity() == 1);
-static_assert(spsc_queue<uint8_t, 128>::capacity() == 128);
-// The two sides refer to one queue, never to copies.
-static_assert(!std::is_copy_constructible_v<Keys>);
-static_assert(!std::is_copy_assignable_v<Keys>);
+// Tests the size and the capacity as the compiler sees them: the elements and
+// two counts of a byte, for the least capacity, 1, and the largest, 128.
+TEST(SpscQueueTest, HoldsItsElementsAndTwoCountsOfAByte) {
+  static_assert(sizeof(spsc_queue<uint8_t, 16>) == 18);
+  static_assert(Keys::capacity() == 4);
+  static_assert(spsc_queue<uint8_t, 1>::capacity() == 1);
+  static_assert(spsc_queue<uint8_t, 128>::capacity() == 128);
+}
 
+// Tests a copy and an assignment as the compiler sees them: the two sides refer
+// to one queue, never to copies.
+TEST(SpscQueueTest, IsNeitherCopiedNorAssigned) {
+  static_assert(!std::is_copy_constructible_v<Keys>);
+  static_assert(!std::is_copy_assignable_v<Keys>);
+}
+
+// Tests a queue just made, from which nothing can be read yet.
 TEST(SpscQueueTest, IsEmptyWhenMade) {
   Keys const keys;
   EXPECT_TRUE(keys.empty());
@@ -45,6 +50,11 @@ TEST(SpscQueueTest, IsEmptyWhenMade) {
   EXPECT_FALSE(keys.front().HasValue());
 }
 
+/*
+ * Tests two keys pushed and taken out again, first in, first out:
+ * - front() gives the first, and leaves it in;
+ * - pop() gives each in turn, and nothing once both are out.
+ */
 TEST(SpscQueueTest, TakesInTheOrderAdded) {
   Keys keys;
   EXPECT_TRUE(keys.push(1).IsOk());
@@ -58,30 +68,12 @@ TEST(SpscQueueTest, TakesInTheOrderAdded) {
   EXPECT_TRUE(keys.empty());
 }
 
-// Pushes `first` on, one by one, while the queue takes them; returns the next
-// one not pushed.
-template <size_t N>
-int PushFrom(spsc_queue<uint8_t, N>& queue, int first, int last) {
-  int next{first};
-  while ((next < last) && queue.push(static_cast<uint8_t>(next)).IsOk()) {
-    ++next;
-  }
-  return next;
-}
-
-// Pops each, and returns how many came in order from `first` on.
-template <size_t N>
-int PopInOrder(spsc_queue<uint8_t, N>& queue, int first) {
-  int next{first};
-  while (utl::optional<uint8_t> const value{queue.pop()}) {
-    if (*value != static_cast<uint8_t>(next)) {
-      break;
-    }
-    ++next;
-  }
-  return next - first;
-}
-
+/*
+ * Tests nine keys pushed into a queue of four:
+ * - the first four go in, the rest are refused, and those in stay as they are;
+ * - one popped frees a place, which the next push takes;
+ * - the rest come out in order, the one pushed last after them.
+ */
 TEST(SpscQueueTest, LeavesOutWhatComesWhenFull) {
   Keys keys;
   EXPECT_EQ(PushFrom(keys, 0, 9), 4);
@@ -94,6 +86,8 @@ TEST(SpscQueueTest, LeavesOutWhatComesWhenFull) {
   EXPECT_EQ(PopInOrder(keys, 1), 4);
 }
 
+// Tests more keys than a byte counts, through a queue of four, where the size
+// must still be right after the counts wrap.
 TEST(SpscQueueTest, CountsOnPastTheWrapOfAByte) {
   // 300 through a queue of 4, three at a time: the counts wrap at 256, and
   // their difference still says how many it holds.
@@ -113,6 +107,8 @@ TEST(SpscQueueTest, CountsOnPastTheWrapOfAByte) {
   EXPECT_TRUE(keys.empty());
 }
 
+// Tests the largest capacity, 128, the largest power of two a count of a byte
+// holds, filled to its last place.
 TEST(SpscQueueTest, FillsAQueueOf128) {
   spsc_queue<uint8_t, 128> bytes;
   EXPECT_EQ(PushFrom(bytes, 0, 200), 128);
@@ -122,6 +118,8 @@ TEST(SpscQueueTest, FillsAQueueOf128) {
   EXPECT_EQ(*bytes.pop(), 0);
 }
 
+// Tests a queue cleared with two keys in it, which then takes a third as if
+// new.
 TEST(SpscQueueTest, ClearsWhatItHolds) {
   Keys keys;
   EXPECT_TRUE(keys.push(1).IsOk());
@@ -132,7 +130,14 @@ TEST(SpscQueueTest, ClearsWhatItHolds) {
   EXPECT_EQ(*keys.pop(), 3);
 }
 
+// Tests an element of two members of different widths, as an event a sketch
+// passes from an interrupt, which must come out whole.
 TEST(SpscQueueTest, CarriesAStruct) {
+  struct Event {
+    uint8_t kind;
+    uint16_t value;
+  };
+
   spsc_queue<Event, 2> events;
   EXPECT_TRUE(events.push(Event{1, 1000}).IsOk());
   utl::optional<Event> const event{events.pop()};
