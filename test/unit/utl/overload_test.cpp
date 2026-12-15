@@ -13,7 +13,8 @@ namespace {
 
 using utl::Overload;
 
-// Tests three lambdas of unrelated parameter types, each picked by its argument.
+// Tests three lambdas of unrelated parameter types, each picked by its
+// argument.
 TEST(OverloadTest, CallsTheLambdaThatTakesTheArgument) {
   auto const describe{Overload([](int32_t) { return 'i'; },
                                [](char const*) { return 's'; },
