@@ -150,7 +150,8 @@ class function_ref<R(Args...)> {
   constexpr function_ref(
       constant_wrapper<F, Function> /*f*/)  // NOLINT(runtime/explicit)
       : bound_{static_cast<void*>(nullptr)}, call_{&CallConstant<F, Function>} {
-    static_assert(Function != nullptr, "function_ref: the function is null");
+    static_assert(!IsNull<F, Function>::kValue,
+                  "function_ref: the function is null");
   }
 
   /*!
@@ -172,7 +173,8 @@ class function_ref<R(Args...)> {
   constexpr function_ref(constant_wrapper<F, Function> /*f*/, T& object)
       : bound_{Unconst(__builtin_addressof(object))},
         call_{&CallConstantOn<F, Function, T>} {
-    static_assert(Function != nullptr, "function_ref: the function is null");
+    static_assert(!IsNull<F, Function>::kValue,
+                  "function_ref: the function is null");
   }
 
   /*!
@@ -196,7 +198,8 @@ class function_ref<R(Args...)> {
             typename = internal::InvocableAs<R, F, T*, Args...>>
   function_ref(constant_wrapper<F, Function> /*f*/, T* object)
       : bound_{Unconst(object)}, call_{&CallConstantWith<F, Function, T>} {
-    static_assert(Function != nullptr, "function_ref: the function is null");
+    static_assert(!IsNull<F, Function>::kValue,
+                  "function_ref: the function is null");
     static_cast<void>(internal::Check(
         !internal::IsMemberPointer<F>::kValue || (object != nullptr),
         Misuse::kNullFunction));
@@ -242,6 +245,25 @@ class function_ref<R(Args...)> {
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
     return const_cast<void*>(object);
   }
+
+  // Whether the constant Function is null, by the identity of the template
+  // argument rather than by comparing it with nullptr: where address 0 is
+  // valid, as with avr-gcc or GCC under -fsanitize=null, the compiler cannot
+  // tell that the address of a member function of external linkage is not
+  // null, and the comparison is no constant. A constant that is no pointer, a
+  // reference to a function or an object as C++20 allows, is never null.
+  template <typename F, F Function,
+            bool = internal::IsPointer<F>::kValue ||
+                   internal::IsMemberPointer<F>::kValue>
+  struct IsNull {
+    static constexpr bool kValue{
+        internal::IsSame<constant_wrapper<F, Function>,
+                         constant_wrapper<F, nullptr>>::kValue};
+  };
+  template <typename F, F Function>
+  struct IsNull<F, Function, false> {
+    static constexpr bool kValue{false};
+  };
 
   // A pointer to a function of any type, as one type: the one way to keep it,
   // and so not constexpr. CallFunction<F> casts it back to an F*.

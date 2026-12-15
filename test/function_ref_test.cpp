@@ -13,6 +13,21 @@
 #include <type_traits>
 
 namespace utl_test {
+
+// A class outside an unnamed namespace, as a sketch declares one: the address
+// of its member function has external linkage, which a compiler that takes
+// address 0 as valid, as avr-gcc, or GCC under -fsanitize=null, does not know
+// to be other than null when it compiles.
+// NOLINTNEXTLINE(misc-use-internal-linkage): the case under test, TS-6
+class Relay {
+ public:
+  void Close() { closed_ = true; }
+  [[nodiscard]] bool IsClosed() const { return closed_; }
+
+ private:
+  bool closed_{false};
+};
+
 namespace {
 
 using utl::function_ref;
@@ -358,6 +373,30 @@ TEST(FunctionRefTest, CallsAFunctionGivenAsAConstant) {
   // An object, not the declaration of a function, as UTL_CW() gives braces.
   function_ref<int(int)> const in_parentheses{UTL_CW(Twice)};
   EXPECT_EQ(in_parentheses(1), 2);
+}
+
+// Tests a constant that is no pointer, a reference to a function: it is never
+// null, and there is no null of its type to compare it with.
+TEST(FunctionRefTest, CallsAFunctionGivenAsAConstantReference) {
+  using Function = int(int);
+  static constexpr Function& kTwice{Twice};
+  function_ref<int(int)> const twice{UTL_CW(kTwice)};
+
+  EXPECT_EQ(twice(4), 8);
+}
+
+// Tests a member function of a class with external linkage, through each way
+// of binding one, which the compiler must not take for null.
+TEST(FunctionRefTest, BindsAMemberFunctionOfAClassOutsideAnUnnamedNamespace) {
+  Relay relay;
+  function_ref<void()> const close{UTL_CW(&Relay::Close), relay};
+  function_ref<bool()> const is_closed{UTL_CW(&Relay::IsClosed), &relay};
+  function_ref<bool(Relay const&)> const is_closed_of{UTL_CW(&Relay::IsClosed)};
+
+  close();
+
+  EXPECT_TRUE(is_closed());
+  EXPECT_TRUE(is_closed_of(relay));
 }
 
 TEST(FunctionRefTest, IsAConstantOfAMemberFunctionAndAnObject) {
