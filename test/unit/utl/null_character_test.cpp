@@ -13,11 +13,15 @@
 namespace utl_test {
 namespace {
 
-// A char, and the one whose value is 0, which no digit '0' is.
-static_assert(std::is_same_v<decltype(utl::kNullCharacter), char const>);
-static_assert(utl::kNullCharacter == 0);
-static_assert(utl::kNullCharacter != '0');
+// Tests the type and value as the compiler sees them: a char whose value is 0,
+// which the digit '0' is not.
+TEST(NullCharacterTest, IsTheCharOfValueZero) {
+  static_assert(std::is_same_v<decltype(utl::kNullCharacter), char const>);
+  static_assert(utl::kNullCharacter == 0);
+  static_assert(utl::kNullCharacter != '0');
+}
 
+// Tests a char written into the middle of a text, where a string then ends.
 TEST(NullCharacterTest, EndsAString) {
   std::array<char, 5> text{{'c', 'l', 'o', 'c', 'k'}};
 
