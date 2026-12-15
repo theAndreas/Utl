@@ -116,16 +116,6 @@ else()
   set(check_standards gnu++11 c++17)
 endif()
 
-set(warnings -Wall -Wextra -Werror)
-set(instrument)
-if(UTL_COVERAGE)
-  list(APPEND instrument --coverage)
-endif()
-if(UTL_SANITIZE)
-  list(APPEND instrument -fsanitize=address,undefined
-       -fno-sanitize-recover=all -fno-omit-frame-pointer)
-endif()
-
 # The case of a byte that aliases another object passes in a build without
 # optimization for any type, as only an optimizer that tells objects apart by
 # their types reads a stale value. It holds nothing else, so that what the
