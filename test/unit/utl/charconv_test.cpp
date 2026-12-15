@@ -19,40 +19,15 @@
 #include <string>
 #include <system_error>
 
+#include "test/support/fixtures/unit/utl/charconv_fixture.h"
+
 namespace utl_test {
 namespace {
 
 using utl::CharconvError;
 
-// What to_chars() writes for `value`, or the error as "error".
-template <typename T>
-std::string Written(T value, uint8_t base = 10, size_t size = 24) {
-  utl::array<char, 24> buffer{};
-  auto const end{
-      utl::to_chars(buffer.data(), buffer.data() + size, value, base)};
-  if (!end.IsOk()) {
-    return "error";
-  }
-  return std::string(buffer.data(), end.value());
-}
-
-// What from_chars() reads from `text`, and how many chars it took, on an
-// error as well.
-template <typename T>
-struct Read {
-  utl::Status status;
-  T value{};
-  size_t taken{0};
-};
-template <typename T>
-Read<T> ReadFrom(char const* text, uint8_t base = 10, T initial = T{7}) {
-  T value{initial};
-  size_t const size{std::char_traits<char>::length(text)};
-  utl::from_chars_result const result{
-      utl::from_chars(text, text + size, value, base)};
-  return Read<T>{result.ec, value, static_cast<size_t>(result.ptr - text)};
-}
-
+// Tests 0 and each end of each width; the least of a signed type is the one
+// whose value without its minus does not fit the type.
 TEST(ToCharsTest, WritesInDecimal) {
   EXPECT_EQ(Written(uint8_t{0}), "0");
   EXPECT_EQ(Written(uint8_t{42}), "42");
@@ -67,6 +42,8 @@ TEST(ToCharsTest, WritesInDecimal) {
             "18446744073709551615");
 }
 
+// Tests the least base and the greatest, 2 and 36, and 16 with a minus; and a
+// char, which is written as the integer it is.
 TEST(ToCharsTest, WritesInAnyBase) {
   EXPECT_EQ(Written(uint8_t{255}, 2), "11111111");
   EXPECT_EQ(Written(uint8_t{255}, 16), "ff");
@@ -76,6 +53,8 @@ TEST(ToCharsTest, WritesInAnyBase) {
             "65");  // a char is an integer, as in the standard
 }
 
+// Tests a buffer that just fits and one a char too short, for the digits and
+// for the minus.
 TEST(ToCharsTest, ValueTooLarge) {
   EXPECT_EQ(Written(uint8_t{255}, 10, 3), "255");  // just fits
   EXPECT_EQ(Written(uint8_t{255}, 10, 2), "error");
@@ -86,6 +65,7 @@ TEST(ToCharsTest, ValueTooLarge) {
             CharconvError::kValueTooLarge);
 }
 
+// Tests a base one below the least, 2, and one above the greatest, 36.
 TEST(ToCharsTest, InvalidBase) {
   utl::array<char, 4> buffer{};
   EXPECT_EQ(utl::to_chars(buffer.data(), buffer.data() + 4, 1, 1).status(),
@@ -103,6 +83,8 @@ TEST(ToCharsTest, IntoACharArrayTakesTheFirstOverload) {
   EXPECT_EQ(std::string(buffer, end.value()), "42");
 }
 
+// Tests the overload of a span, which gives the text it wrote rather than its
+// end, in two bases, and an error where the text does not fit.
 TEST(ToCharsTest, IntoASpanGivesTheText) {
   utl::array<char, 6> buffer{};
   EXPECT_EQ(utl::to_chars(buffer, -273).ValueOr("x"), "-273");
@@ -111,6 +93,8 @@ TEST(ToCharsTest, IntoASpanGivesTheText) {
             CharconvError::kValueTooLarge);
 }
 
+// Tests each end of each width, leading zeros and minus zero, and a number
+// that more text follows, of which the comma is not taken.
 TEST(FromCharsTest, ReadsAndStopsAfterTheDigits) {
   Read<uint8_t> const read{ReadFrom<uint8_t>("42,7")};
   EXPECT_TRUE(read.status.IsOk());
@@ -127,6 +111,8 @@ TEST(FromCharsTest, ReadsAndStopsAfterTheDigits) {
   EXPECT_EQ(ReadFrom<int>("-0").value, 0);
 }
 
+// Tests base 16 in either case, base 2, where a digit beyond the base ends the
+// number, and base 36; and "0x", which is no prefix.
 TEST(FromCharsTest, ReadsInAnyBase) {
   EXPECT_EQ(ReadFrom<uint8_t>("ff", 16).value, 255);
   EXPECT_EQ(ReadFrom<uint8_t>("FF", 16).value, 255);  // either case
@@ -137,6 +123,8 @@ TEST(FromCharsTest, ReadsInAnyBase) {
   EXPECT_EQ(ReadFrom<uint8_t>("0x1f", 16).taken, 1u);
 }
 
+// Tests texts where no number begins: empty, a sign alone, a plus, a space,
+// a letter, and chars beyond 'Z' and 'z'.
 TEST(FromCharsTest, InvalidArgumentLeavesTheValue) {
   for (char const* text : {"", "-", "+1", " 1", "x", "-x", "[", "~"}) {
     Read<int> const read{ReadFrom<int>(text)};
@@ -154,6 +142,8 @@ TEST(FromCharsTest, InvalidArgumentEndsAtTheFirstChar) {
   EXPECT_EQ(ReadFrom<uint8_t>("1", 37).taken, 0u);
 }
 
+// Tests a minus before a number of an unsigned type, and a base one below the
+// least and one above the greatest.
 TEST(FromCharsTest, NoMinusForAnUnsignedAndNoBadBase) {
   // As in the standard.
   EXPECT_EQ(ReadFrom<uint8_t>("-1").status, CharconvError::kInvalidArgument);
@@ -161,6 +151,8 @@ TEST(FromCharsTest, NoMinusForAnUnsignedAndNoBadBase) {
   EXPECT_EQ(ReadFrom<uint8_t>("1", 37).status, CharconvError::kInvalidArgument);
 }
 
+// Tests numbers just beyond what a uint8_t holds, and far beyond, past what
+// even a uint64_t holds.
 TEST(FromCharsTest, OutOfRangeLeavesTheValue) {
   for (char const* text : {"256", "1000", "99999999999999999999"}) {
     Read<uint8_t> const read{ReadFrom<uint8_t>(text)};
@@ -197,6 +189,8 @@ TEST(FromCharsTest, OutOfRangeEndsBehindTheDigits) {
   EXPECT_EQ(wide.taken, 10u);
 }
 
+// Tests the first value beyond either end of a signed type, and beyond the
+// greatest of an unsigned one, in base 2 and of the widest type.
 TEST(FromCharsTest, OutOfRangeAtEachEnd) {
   EXPECT_EQ(ReadFrom<int8_t>("128").status, CharconvError::kOutOfRange);
   EXPECT_EQ(ReadFrom<int8_t>("-129").status, CharconvError::kOutOfRange);
@@ -206,6 +200,8 @@ TEST(FromCharsTest, OutOfRangeAtEachEnd) {
             CharconvError::kOutOfRange);
 }
 
+// Tests two numbers read off one line in turn, as a parser reads them, and a
+// text that is no number and one out of range, which leave the view.
 TEST(FromCharsTest, FromAStringViewTakesWhatItReads) {
   utl::string_view line{"42,-7"};
   EXPECT_EQ(utl::from_chars<uint8_t>(line).ValueOr(0), 42);
@@ -225,31 +221,8 @@ TEST(FromCharsTest, FromAStringViewTakesWhatItReads) {
   EXPECT_EQ(large, "300");
 }
 
-// What from_chars() reads into a float from [text, text + size), size the
-// whole text by default; the value is 7 where nothing was read.
-Read<float> ReadFloat(char const* text,
-                      size_t size = std::numeric_limits<size_t>::max()) {
-  if (size == std::numeric_limits<size_t>::max()) {
-    size = std::char_traits<char>::length(text);
-  }
-  float value{7.0F};
-  utl::from_chars_result const result{
-      utl::from_chars(text, text + size, value)};
-  return Read<float>{result.ec, value, static_cast<size_t>(result.ptr - text)};
-}
-Read<float> ReadFloat(std::string const& text) {
-  return ReadFloat(text.c_str());
-}
-
-// What the standard reads from `text`, which from_chars() promises to read
-// alike; 7 where it reads nothing.
-float Standard(std::string const& text) {
-  float value{7.0F};
-  static_cast<void>(
-      std::from_chars(text.data(), text.data() + text.size(), value));
-  return value;
-}
-
+// Tests a number with and without a fraction or an integer part, and where a
+// comma or a second point follows it, which is not taken.
 TEST(FromCharsFloatTest, ReadsAFixedNumberAndStops) {
   Read<float> const fraction{ReadFloat("1.5,7")};
   EXPECT_TRUE(fraction.status.IsOk());
@@ -268,6 +241,8 @@ TEST(FromCharsFloatTest, ReadsAFixedNumberAndStops) {
   EXPECT_EQ(ReadFloat("0.1").value, 0.1F);
 }
 
+// Tests an exponent with an e in either case, with a sign and without, and
+// one that more text follows.
 TEST(FromCharsFloatTest, ReadsAnExponent) {
   EXPECT_EQ(ReadFloat("1e3").value, 1000.0F);
   EXPECT_EQ(ReadFloat("2.5E-2").value, 0.025F);
@@ -279,6 +254,8 @@ TEST(FromCharsFloatTest, ReadsAnExponent) {
   EXPECT_EQ(followed.taken, 3u);
 }
 
+// Tests an e with no digit behind it, or a sign alone, where the number ends
+// before the e, as in the standard.
 TEST(FromCharsFloatTest, AnExponentWithoutDigitsIsNotRead) {
   EXPECT_EQ(ReadFloat("1e").taken, 1u);
   EXPECT_EQ(ReadFloat("1e+").taken, 1u);
@@ -289,6 +266,8 @@ TEST(FromCharsFloatTest, AnExponentWithoutDigitsIsNotRead) {
   EXPECT_EQ(sign_only.taken, 1u);
 }
 
+// Tests texts that are no decimal number: empty, a sign or a point alone, a
+// plus, a space, an exponent alone, inf, nan, and hex.
 TEST(FromCharsFloatTest, NothingButADecimalNumber) {
   EXPECT_EQ(ReadFloat("").status, CharconvError::kInvalidArgument);
   EXPECT_EQ(ReadFloat("-").status, CharconvError::kInvalidArgument);
@@ -307,6 +286,8 @@ TEST(FromCharsFloatTest, NothingButADecimalNumber) {
   EXPECT_EQ(ReadFloat("0x1p3").taken, 1u);
 }
 
+// Tests an end of the text that lies within the number, before its exponent,
+// and at its start.
 TEST(FromCharsFloatTest, ReadsNoFurtherThanLast) {
   EXPECT_EQ(ReadFloat("123", 2).value, 12.0F);
   Read<float> const before_exponent{ReadFloat("1.5e3", 4)};
@@ -315,6 +296,8 @@ TEST(FromCharsFloatTest, ReadsNoFurtherThanLast) {
   EXPECT_EQ(ReadFloat("1.5e3", 0).status, CharconvError::kInvalidArgument);
 }
 
+// Tests numbers beyond the greatest float on either side, just and far, and
+// one below it, which the standard reads.
 TEST(FromCharsFloatTest, OutOfRangeLeavesTheValue) {
   Read<float> const large{ReadFloat("1e39")};
   EXPECT_EQ(large.status, CharconvError::kOutOfRange);
@@ -362,6 +345,8 @@ TEST(FromCharsFloatTest, TheSmallEnd) {
   EXPECT_EQ(ReadFloat("1e-99999999999").status, CharconvError::kOutOfRange);
 }
 
+// Tests a 0 with an exponent that would take any other number out of range,
+// minus zero, which keeps its sign, and a 0 of 10000 digits.
 TEST(FromCharsFloatTest, ZeroWhateverItsExponent) {
   Read<float> const zero{ReadFloat("0e999999999")};
   EXPECT_TRUE(zero.status.IsOk());
@@ -372,6 +357,8 @@ TEST(FromCharsFloatTest, ZeroWhateverItsExponent) {
   EXPECT_EQ(ReadFloat("0." + std::string(10000, '0')).value, 0.0F);
 }
 
+// Tests thousands of zeros before or behind a 1, which its exponent cancels,
+// and pi to 50 digits, far more than a float holds.
 TEST(FromCharsFloatTest, ReadsAnyNumberOfDigits) {
   std::string const zeros(4990, '0');
   std::string const small{"0." + zeros + "1e4991"};
@@ -410,35 +397,37 @@ TEST(FromCharsFloatTest, TheDigitsBetweenThePointAndTheFirstOne) {
   EXPECT_EQ(ReadFloat(twenty).value, Standard(twenty));
 }
 
-// Floats of every exponent, normal and subnormal, printed with the nine digits
-// that tell any two apart and read back, and the same text read as the
-// standard reads it, at fewer digits and at more too.
-void ReadsAsTheStandard(int exponent) {
-  for (uint32_t step{0}; step < 64u; ++step) {
-    float const mantissa{
-        1.0F + (static_cast<float>(step * 104729u % 8388608u) / 8388608.0F)};
-    float const value{std::ldexp(mantissa, exponent)};
-    for (int const digits : {9, 6, 12}) {
-      utl::array<char, 40> text{};
-      std::to_chars_result const written{
-          std::to_chars(text.data(), text.data() + text.size() - 1, value,
-                        std::chars_format::scientific, digits - 1)};
-      ASSERT_EQ(written.ec, std::errc{});
-      std::string const number{text.data()};
-      float standard{0.0F};
-      std::from_chars_result const read_by_standard{std::from_chars(
-          number.data(), number.data() + number.size(), standard)};
-      Read<float> const read{ReadFloat(number)};
-      ASSERT_EQ(read.status.IsOk(), read_by_standard.ec == std::errc{})
-          << number;
-      ASSERT_EQ(read.value, read.status.IsOk() ? standard : 7.0F) << number;
-    }
-  }
-}
-
+/*
+ * Tests 64 floats of every exponent, normal and subnormal, printed and read
+ * back as the standard reads them:
+ * - with the nine digits that tell any two floats apart;
+ * - with fewer digits, and with more, where the text lies between floats.
+ */
 TEST(FromCharsFloatTest, ReadsEveryExponentAsTheStandard) {
+  auto const reads_as_the_standard{[](int exponent) {
+    for (uint32_t step{0}; step < 64u; ++step) {
+      float const mantissa{
+          1.0F + (static_cast<float>(step * 104729u % 8388608u) / 8388608.0F)};
+      float const value{std::ldexp(mantissa, exponent)};
+      for (int const digits : {9, 6, 12}) {
+        utl::array<char, 40> text{};
+        std::to_chars_result const written{
+            std::to_chars(text.data(), text.data() + text.size() - 1, value,
+                          std::chars_format::scientific, digits - 1)};
+        ASSERT_EQ(written.ec, std::errc{});
+        std::string const number{text.data()};
+        float standard{0.0F};
+        std::from_chars_result const read_by_standard{std::from_chars(
+            number.data(), number.data() + number.size(), standard)};
+        Read<float> const read{ReadFloat(number)};
+        ASSERT_EQ(read.status.IsOk(), read_by_standard.ec == std::errc{})
+            << number;
+        ASSERT_EQ(read.value, read.status.IsOk() ? standard : 7.0F) << number;
+      }
+    }
+  }};
   for (int exponent{-150}; exponent <= 127; ++exponent) {
-    ReadsAsTheStandard(exponent);
+    reads_as_the_standard(exponent);
   }
 }
 
@@ -461,6 +450,8 @@ void RoundTrip(uint8_t base) {
   }
 }
 
+// Tests each integer type of 8 and 16 bits, signed and unsigned, in the least
+// base, the greatest, and the two a sketch shows.
 TEST(CharconvTest, RoundTripsEveryValue) {
   for (uint8_t const base :
        {uint8_t{2}, uint8_t{10}, uint8_t{16}, uint8_t{36}}) {

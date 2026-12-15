@@ -18,6 +18,8 @@ using utl::flash_string_view;
 using utl::IndexError;
 using utl::string_view;
 
+// Tests a view of a text of F(), its size and its chars, and one of a pointer
+// and a size that ends before the text does.
 TEST(FlashStringViewTest, ReadsFlash) {
   flash_string_view const keyword{F("text=")};
   EXPECT_EQ(keyword.size(), 5u);
@@ -31,6 +33,8 @@ TEST(FlashStringViewTest, ReadsFlash) {
   EXPECT_EQ((flash_string_view{F("text="), 4}), F("text"));
 }
 
+// Tests a range-based for over the view, which reads each char of the text
+// once: both t of "text=" are counted.
 TEST(FlashStringViewTest, Iterates) {
   int ts{0};
   for (char const c : flash_string_view{F("text=")}) {
@@ -41,6 +45,13 @@ TEST(FlashStringViewTest, Iterates) {
   EXPECT_EQ(ts, 2);
 }
 
+/*
+ * Tests what a view in flash finds and takes, as a string_view does:
+ * - a part, and one that starts beyond the end, an error;
+ * - a char and a text of RAM, from the start and from a position;
+ * - npos for one not there, and for a text longer than the view;
+ * - the char at an index, and an error at the end.
+ */
 TEST(FlashStringViewTest, SubstrFindAndAt) {
   flash_string_view const keyword{F("text=")};
   EXPECT_EQ(keyword.substr(0, 4).value(), F("text"));
@@ -57,6 +68,8 @@ TEST(FlashStringViewTest, SubstrFindAndAt) {
   EXPECT_EQ(keyword.at(5).status(), IndexError::kOutOfRange);
 }
 
+// Tests two texts that both lie in flash: the same, one that differs in a
+// char, and a prefix.
 TEST(FlashStringViewTest, ComparesWithFlash) {
   flash_string_view const keyword{F("text=")};
   EXPECT_EQ(keyword, F("text="));
@@ -64,6 +77,13 @@ TEST(FlashStringViewTest, ComparesWithFlash) {
   EXPECT_NE(keyword, F("text"));
 }
 
+/*
+ * Tests a text in flash against one in RAM, as a sketch matches a line it
+ * read against its keywords:
+ * - a string_view starts or ends with a text of flash, or not, as if shorter;
+ * - a view in flash starts or ends with a text of RAM, or not;
+ * - == and != take a string_view and a text of flash on either side.
+ */
 TEST(FlashStringViewTest, MeetsRam) {
   string_view const line{"text=Hi"};
   flash_string_view const keyword{F("text=")};

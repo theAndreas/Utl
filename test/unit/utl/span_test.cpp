@@ -10,20 +10,16 @@
 
 #include <cstddef>
 
+#include "test/support/fixtures/unit/utl/span_fixture.h"
+
 namespace utl_test {
 namespace {
 
 using utl::IndexError;
 using utl::span;
 
-int Sum(span<int const> values) {
-  int sum{0};
-  for (int const value : values) {
-    sum += value;
-  }
-  return sum;
-}
-
+// Tests each thing a function that takes a span is handed: an array, a const
+// one, a C array, a span, a pointer and a size, and nothing at all.
 TEST(SpanTest, MadeFromAnything) {
   utl::array<int, 4> rows{{0, 1, 7, 3}};
   utl::array<int, 4> const& const_rows{rows};
@@ -41,6 +37,8 @@ TEST(SpanTest, MadeFromAnything) {
   EXPECT_EQ(Sum(span<int const>{rows.data(), 2}), 1);
 }
 
+// Tests an array of size 0, which has no element to point at, at run time and
+// where the compiler computes it.
 TEST(SpanTest, ViewsAnArrayOfNoElements) {
   utl::array<int, 0> none{};
   constexpr utl::array<int, 0> kNone{};
@@ -52,6 +50,8 @@ TEST(SpanTest, ViewsAnArrayOfNoElements) {
   static_assert(kView.empty(), "a view of none is empty");
 }
 
+// Tests a span of elements that are not const, through which the array it
+// views changes.
 TEST(SpanTest, WritesThrough) {
   utl::array<int, 4> rows{{0, 1, 7, 3}};
   span<int> const all{rows};
@@ -62,6 +62,8 @@ TEST(SpanTest, WritesThrough) {
   EXPECT_EQ(all.end() - all.begin(), 4);
 }
 
+// Tests the element and the parts within the view, up to an offset at its end,
+// which gives a part of no elements rather than an error.
 TEST(SpanTest, CheckedAccess) {
   utl::array<int, 4> rows{{0, 1, 7, 3}};
   span<int> const all{rows};
@@ -74,6 +76,8 @@ TEST(SpanTest, CheckedAccess) {
   EXPECT_TRUE(all.subspan(4).value().empty());
 }
 
+// Tests each part that reaches past the end, by its offset, its count or both,
+// and a count so large that offset + count overflows.
 TEST(SpanTest, BeyondTheEnd) {
   utl::array<int, 4> rows{{0, 1, 7, 3}};
   span<int> const all{rows};

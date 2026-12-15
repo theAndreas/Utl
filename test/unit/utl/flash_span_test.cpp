@@ -16,24 +16,58 @@
 #include <type_traits>
 #include <vector>
 
+#include "test/support/fixtures/unit/utl/flash_span_fixture.h"
+
 namespace utl_test {
 namespace {
 
 using utl::flash_span;
 using utl::IndexError;
 
-// Elements of each width that is read apart: 1, 2 and 4 bytes, and 3, which
-// memcpy_P() reads; one without a default constructor.
-struct Color {
-  uint8_t red;
-  uint8_t green;
-  uint8_t blue;
-};
+// Tests where the compiler sees it that a view is a pointer and a size, and
+// copied as they are.
+TEST(FlashSpanTest, IsAPointerAndASize) {
+  static_assert(sizeof(flash_span<uint8_t>) ==
+                (sizeof(void*) + sizeof(size_t)));
+  static_assert(std::is_trivially_copyable_v<flash_span<Color>>);
+}
 
-struct Pin {
-  explicit constexpr Pin(uint8_t number_in) : number{number_in} {}
-  uint8_t number;
-};
+// Tests where the compiler sees it that a view is made of an array only
+// explicitly, as its type does not tell where it lies.
+TEST(FlashSpanTest, IsMadeOfAnArrayOnlyExplicitly) {
+  using Rows = uint8_t const(&)[4];  // NOLINT(modernize-avoid-c-arrays)
+  static_assert(!std::is_convertible_v<Rows, flash_span<uint8_t>>);
+  static_assert(std::is_constructible_v<flash_span<uint8_t>, Rows>);
+  static_assert(!std::is_convertible_v<utl::array<uint8_t, 3> const&,
+                                       flash_span<uint8_t>>);
+  // Of the elements' own type only.
+  static_assert(!std::is_constructible_v<flash_span<uint16_t>, Rows>);
+}
+
+// Tests the size in elements and in bytes, of elements of one byte and of two,
+// where the compiler computes it.
+TEST(FlashSpanTest, GivesItsSizeAtCompileTime) {
+  constexpr flash_span<uint8_t> kRowsSpan{kRows};
+  static_assert((kRowsSpan.size() == 4) && (kRowsSpan.size_bytes() == 4));
+  static_assert(flash_span<uint16_t>{kSteps}.size_bytes() == 6);
+}
+
+// NOLINTNEXTLINE(modernize-avoid-c-arrays)
+constexpr int32_t kOffsets[] PROGMEM{-70000, 70000};
+
+// Tests an element of each width that is read apart, and one without a
+// default constructor, which reading it must not need.
+TEST(FlashSpanTest, ReadsEachWidth) {
+  flash_span<uint8_t> const rows{kRows};
+  flash_span<uint16_t> const steps{kSteps};
+  flash_span<int32_t> const offsets{kOffsets};
+  flash_span<Color> const colors{kColors};
+  EXPECT_EQ(rows[2], 0xa5);
+  EXPECT_EQ(steps[1], 200);
+  EXPECT_EQ(offsets[0], -70000);
+  EXPECT_EQ(colors[1].blue, 255);
+  EXPECT_EQ(flash_span<PinNumber>{kPins}[1].number, 13);
+}
 
 // Two bytes, trivially copyable but not trivial, with private members: GCC's
 // -Wclass-memaccess refuses either in a memcpy to its type.
@@ -50,89 +84,54 @@ class Option {
 };
 
 // NOLINTNEXTLINE(modernize-avoid-c-arrays)
-constexpr uint8_t kRows[] PROGMEM{0x3c, 0x42, 0xa5, 0x81};
-// NOLINTNEXTLINE(modernize-avoid-c-arrays)
-constexpr uint16_t kSteps[] PROGMEM{100, 200, 400};
-// NOLINTNEXTLINE(modernize-avoid-c-arrays)
-constexpr int32_t kOffsets[] PROGMEM{-70000, 70000};
-// NOLINTNEXTLINE(modernize-avoid-c-arrays)
-constexpr Color kColors[] PROGMEM{{255, 0, 0}, {0, 128, 255}};
-// NOLINTNEXTLINE(modernize-avoid-c-arrays)
-constexpr Pin kPins[] PROGMEM{Pin{2}, Pin{13}};
-// NOLINTNEXTLINE(modernize-avoid-c-arrays)
 constexpr Option kOptions[] PROGMEM{Option{'a', Option::Kind::kFlag},
                                     Option{'b', Option::Kind::kNumber}};
-constexpr utl::array<uint8_t, 3> kArray PROGMEM{{7, 8, 9}};
-constexpr utl::array<uint8_t, 0> kNoArray PROGMEM{};
 
-static_assert(sizeof(flash_span<uint8_t>) == (sizeof(void*) + sizeof(size_t)));
-static_assert(std::is_trivially_copyable_v<flash_span<Color>>);
-// Made of an array only explicitly, as its type does not tell where it lies.
-using Rows = uint8_t const (&)[4];  // NOLINT(modernize-avoid-c-arrays)
-static_assert(!std::is_convertible_v<Rows, flash_span<uint8_t>>);
-static_assert(std::is_constructible_v<flash_span<uint8_t>, Rows>);
-static_assert(
-    !std::is_convertible_v<utl::array<uint8_t, 3> const&, flash_span<uint8_t>>);
-// Of the elements' own type only.
-static_assert(!std::is_constructible_v<flash_span<uint16_t>, Rows>);
-
-constexpr flash_span<uint8_t> kRowsSpan{kRows};
-static_assert((kRowsSpan.size() == 4) && (kRowsSpan.size_bytes() == 4));
-static_assert(flash_span<uint16_t>{kSteps}.size_bytes() == 6);
-
-template <typename T>
-std::vector<T> Read(flash_span<T> elements) {
-  std::vector<T> read;
-  for (T const element : elements) {
-    read.push_back(element);
-  }
-  return read;
-}
-
-TEST(FlashSpanTest, ReadsEachWidth) {
-  flash_span<uint8_t> const rows{kRows};
-  flash_span<uint16_t> const steps{kSteps};
-  flash_span<int32_t> const offsets{kOffsets};
-  flash_span<Color> const colors{kColors};
-  EXPECT_EQ(rows[2], 0xa5);
-  EXPECT_EQ(steps[1], 200);
-  EXPECT_EQ(offsets[0], -70000);
-  EXPECT_EQ(colors[1].blue, 255);
-  EXPECT_EQ(flash_span<Pin>{kPins}[1].number, 13);
-}
-
+// Tests an element that is no aggregate, read whole and seen through its
+// getters.
 TEST(FlashSpanTest, ReadsAClassWithPrivateMembers) {
   Option const option{flash_span<Option>{kOptions}[1]};
   EXPECT_EQ(option.GetName(), 'b');
   EXPECT_EQ(option.GetKind(), Option::Kind::kNumber);
 }
 
+// Tests each element read in turn, of two widths, and a view of none, through
+// which the loop does not run.
 TEST(FlashSpanTest, GoesThroughARangeBasedFor) {
-  EXPECT_EQ(Read(flash_span<uint8_t>{kRows}),
+  EXPECT_EQ(ReadAll(flash_span<uint8_t>{kRows}),
             (std::vector<uint8_t>{0x3c, 0x42, 0xa5, 0x81}));
-  EXPECT_EQ(Read(flash_span<uint16_t>{kSteps}),
+  EXPECT_EQ(ReadAll(flash_span<uint16_t>{kSteps}),
             (std::vector<uint16_t>{100, 200, 400}));
-  EXPECT_TRUE(Read(flash_span<uint8_t>{}).empty());
+  EXPECT_TRUE(ReadAll(flash_span<uint8_t>{}).empty());
 }
 
+constexpr utl::array<uint8_t, 3> kArray PROGMEM{{7, 8, 9}};
+
+// Tests a utl::array in flash, a pointer into an array and a size, which view
+// a part of it, and the default, which views nothing.
 TEST(FlashSpanTest, IsMadeOfAnArrayOrAPointerAndASize) {
   flash_span<uint8_t> const of_array{kArray};
-  EXPECT_EQ(Read(of_array), (std::vector<uint8_t>{7, 8, 9}));
+  EXPECT_EQ(ReadAll(of_array), (std::vector<uint8_t>{7, 8, 9}));
   flash_span<uint8_t> const of_pointer{kRows + 1, 2};
-  EXPECT_EQ(Read(of_pointer), (std::vector<uint8_t>{0x42, 0xa5}));
+  EXPECT_EQ(ReadAll(of_pointer), (std::vector<uint8_t>{0x42, 0xa5}));
   EXPECT_EQ(of_pointer.data(), kRows + 1);
   flash_span<uint8_t> const none;
   EXPECT_TRUE(none.empty());
   EXPECT_EQ(none.data(), nullptr);
 }
 
+constexpr utl::array<uint8_t, 0> kNoArray PROGMEM{};
+
+// Tests a utl::array of size 0 in flash, which has no element to point at.
 TEST(FlashSpanTest, IsMadeOfAnArrayOfNoElements) {
   flash_span<uint8_t> const none{kNoArray};
 
   EXPECT_TRUE(none.empty());
-  EXPECT_TRUE(Read(none).empty());
+  EXPECT_TRUE(ReadAll(none).empty());
 }
 
+// Tests the first, the last and a checked element, and a checked one at the
+// end of the view, which is an error.
 TEST(FlashSpanTest, GivesItsElements) {
   flash_span<uint16_t> const steps{kSteps};
   EXPECT_FALSE(steps.empty());
@@ -154,14 +153,17 @@ TEST(FlashSpanTest, ReadsAnElementIntoAnObject) {
       << "Read() copies the element into the object";
 }
 
+// Tests an element without a default constructor, into an object the caller
+// made with a value of its own.
 TEST(FlashSpanTest, ReadsIntoAnObjectWithoutADefaultConstructor) {
-  Pin pin{0};
+  PinNumber pin{0};
 
-  flash_span<Pin>{kPins}.Read(1, pin);
+  flash_span<PinNumber>{kPins}.Read(1, pin);
 
   EXPECT_EQ(pin.number, 13) << "Read() needs no default constructor";
 }
 
+// Tests the checked at() into an object, at the last index within the view.
 TEST(FlashSpanTest, ReadsAnElementIntoAnObjectChecked) {
   flash_span<uint16_t> const steps{kSteps};
   uint16_t step{0};
@@ -172,6 +174,8 @@ TEST(FlashSpanTest, ReadsAnElementIntoAnObjectChecked) {
       << "at() copies the element at an index within the view";
 }
 
+// Tests the checked at() into an object at the end of the view, the first
+// index beyond it.
 TEST(FlashSpanTest, LeavesTheObjectBeyondTheEnd) {
   flash_span<uint16_t> const steps{kSteps};
   uint16_t step{7};
@@ -182,13 +186,15 @@ TEST(FlashSpanTest, LeavesTheObjectBeyondTheEnd) {
       << "at() leaves the object as it was beyond the end";
 }
 
+// Tests each part within the view, an empty one at its end, and each that
+// reaches past it, by a count so large that offset + count overflows too.
 TEST(FlashSpanTest, TakesAPart) {
   flash_span<uint8_t> const rows{kRows};
-  EXPECT_EQ(Read(rows.first(2).value()), (std::vector<uint8_t>{0x3c, 0x42}));
-  EXPECT_EQ(Read(rows.last(1).value()), (std::vector<uint8_t>{0x81}));
-  EXPECT_EQ(Read(rows.subspan(3).value()), (std::vector<uint8_t>{0x81}));
+  EXPECT_EQ(ReadAll(rows.first(2).value()), (std::vector<uint8_t>{0x3c, 0x42}));
+  EXPECT_EQ(ReadAll(rows.last(1).value()), (std::vector<uint8_t>{0x81}));
+  EXPECT_EQ(ReadAll(rows.subspan(3).value()), (std::vector<uint8_t>{0x81}));
   EXPECT_TRUE(rows.subspan(4).value().empty());
-  EXPECT_EQ(Read(rows.subspan(1, 2).value()),
+  EXPECT_EQ(ReadAll(rows.subspan(1, 2).value()),
             (std::vector<uint8_t>{0x42, 0xa5}));
   EXPECT_EQ(rows.first(5).status(), IndexError::kOutOfRange);
   EXPECT_EQ(rows.last(5).status(), IndexError::kOutOfRange);
@@ -200,6 +206,8 @@ TEST(FlashSpanTest, TakesAPart) {
             IndexError::kOutOfRange);
 }
 
+// Tests an iterator at the start, and moved on by one, against the start and
+// the end.
 TEST(FlashSpanTest, ComparesIterators) {
   flash_span<uint8_t> const rows{kRows};
   auto position{rows.begin()};
