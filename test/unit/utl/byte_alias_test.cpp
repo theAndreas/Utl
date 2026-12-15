@@ -23,6 +23,8 @@ namespace {
   return *number;
 }
 
+// Tests a byte* into the int itself, so that the read after the write through
+// it gives 0, not the 1 an optimizer would keep.
 TEST(ByteTest, AliasesAnObjectOfAnotherType) {
   int number{0};
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the case
