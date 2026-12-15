@@ -18,7 +18,6 @@
 
 // What only the checks with the switch on use.
 #if UTL_CHECK_ACCESS
-#include <Arduino.h>
 #include <utl/array.h>
 #include <utl/constant_wrapper.h>
 #include <utl/flash_span.h>
@@ -33,25 +32,13 @@
 #include <cstdint>
 
 #include "test/support/beta_error.h"
+#include "test/support/fixtures/unit/utl/misuse_fixture.h"
 #endif
 
 namespace utl_test {
 namespace {
 
 using utl::Misuse;
-
-#if UTL_CHECK_ACCESS
-// A member function to bind to a pointer, and a function that takes one.
-struct Switch {
-  void Flip() { on = !on; }
-  bool on{false};
-};
-void FlipIfAny(Switch* pointer) {
-  if (pointer != nullptr) {
-    pointer->Flip();
-  }
-}
-#endif
 
 std::string Printed(Misuse misuse) {
   StringPrint out;
@@ -60,6 +47,8 @@ std::string Printed(Misuse misuse) {
   return out.text;
 }
 
+// Tests the text of each kind, which names the call misused, so that a report
+// says where to look.
 TEST(MisuseTest, PrintsEachKind) {
   EXPECT_EQ(Printed(Misuse::kResultValue),
             "utl: value() of a Result with an error");
@@ -80,19 +69,13 @@ TEST(MisuseTest, PrintsEachKind) {
 }
 
 #if UTL_CHECK_ACCESS
-// What the default report printed for one misuse.
-template <typename F>
-std::string Reported(F misuse) {
-  Serial.output.clear();
-  misuse();
-  return Serial.output;
-}
-
+// Tests a misuse of each kind, of each type that checks it, which the default
+// report prints on Serial, a line each.
 TEST(MisuseTest, ReportsEachMisuseOnSerial) {
   // The tests form each wrong access but never read it: static_cast<void> of a
   // reference reads nothing, so the sanitizers have nothing to stop. The views
   // point at memory that is there all the same, the array of three below.
-  utl::array<int, 3> storage = {{1, 2, 3}};
+  utl::array<int, 3> storage{{1, 2, 3}};
   utl::span<int> const two{storage.data(), 2};
   utl::span<int> const none{storage.data() + 1, 0};
   char const text[] = "ab";
@@ -162,6 +145,8 @@ TEST(MisuseTest, ReportsEachMisuseOnSerial) {
             "utl: call of an empty inplace_function\r\n");
 }
 
+// Tests an index beyond a utl::array, held in a volatile, so that it is known
+// only when the test runs.
 TEST(MisuseTest, ReportsAnArrayIndexBeyondTheEnd) {
   EXPECT_EQ(Reported([] {
               size_t const volatile beyond{2};
@@ -239,6 +224,16 @@ TEST(MisuseTest, ReportsAMisusedFlashSpan) {
             "utl: front(), back() or pop_back() when empty\r\n");
 }
 
+// A function that takes a pointer to a Switch, to bind as a member function is
+// bound.
+void FlipIfAny(Switch* pointer) {
+  if (pointer != nullptr) {
+    pointer->Flip();
+  }
+}
+
+// Tests a right access of each kind checked, none of which is reported, so
+// that a report always means a misuse.
 TEST(MisuseTest, RightAccessIsNotReported) {
   EXPECT_EQ(Reported([] {
               utl::array<int, 2> pair{{1, 2}};

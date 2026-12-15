@@ -11,27 +11,15 @@
 #include <utl/optional_error.h>
 #include <utl/variant_error.h>
 
-#include <cstddef>
-#include <string>
-
 #include "test/support/alpha_error.h"
 #include "test/support/beta_error.h"
-#include "test/support/string_print.h"
+#include "test/support/fixtures/unit/utl/error_fixture.h"
 
 namespace utl_test {
 namespace {
 
 using utl::Error;
 using utl::ErrorGroup;
-
-constexpr ErrorGroup kAlpha{kAlphaErrorGroup};
-
-std::string Printed(Error const& error) {
-  StringPrint out;
-  size_t const count{error.PrintTo(out)};
-  EXPECT_EQ(count, out.text.size());
-  return out.text;
-}
 
 // An error knows its group and its code, from its entry.
 TEST(ErrorTest, HasGroupAndCode) {
@@ -52,10 +40,8 @@ TEST(ErrorTest, TableHasAnEntryPerCode) {
   EXPECT_EQ(second.code(), 1);
 }
 
-// The table is made when compiled, so that it can lie in flash.
-constexpr char kConstantName[] = "constant";
-constexpr utl::ErrorTable<AlphaError> kConstantTable{kConstantName};
-
+// Tests the table as the compiler sees it, as it is made when compiled, so that
+// it can lie in flash.
 TEST(ErrorTest, TableIsMadeWhenCompiled) {
   static_assert(kConstantTable.entry(AlphaError::kSecond)->code == 1,
                 "the entry of a code holds the code");
@@ -112,6 +98,8 @@ TEST(ErrorTest, EqualAcrossTranslationUnits) {
   EXPECT_EQ(MakeAlphaSecondElsewhere(), AlphaError::kSecond);
 }
 
+// Tests a code of another group assigned to an Error, as a code converts to an
+// Error implicitly.
 TEST(ErrorTest, IsAssignable) {
   // = rather than braces: what is checked is that a code converts implicitly.
   // NOLINTNEXTLINE(house-braced-var-init): T-3, braces take explicit too

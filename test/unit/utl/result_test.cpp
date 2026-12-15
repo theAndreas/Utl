@@ -12,6 +12,7 @@
 
 #include "test/support/alpha_error.h"
 #include "test/support/beta_error.h"
+#include "test/support/fixtures/unit/utl/result_fixture.h"
 
 namespace utl_test {
 namespace {
@@ -20,14 +21,7 @@ using utl::Error;
 using utl::Result;
 using utl::Status;
 
-// Returns `code` for an index below 3, or BetaError::kFirst.
-Result<int> Get(int index) {
-  if (index >= 3) {
-    return BetaError::kFirst;
-  }
-  return index * 10;
-}
-
+// Tests a Result that holds a value: it has no error, and its status is ok.
 TEST(ResultTest, HoldsAValue) {
   Result<int> const result{Get(2)};
   EXPECT_TRUE(result.IsOk());
@@ -36,6 +30,8 @@ TEST(ResultTest, HoldsAValue) {
   EXPECT_TRUE(result.status().IsOk());
 }
 
+// Tests a Result made of a code and one made of an Error, each of which holds
+// and reports its error.
 TEST(ResultTest, HoldsAnError) {
   Result<int> const result{Get(3)};
   EXPECT_FALSE(result.IsOk());
@@ -46,11 +42,14 @@ TEST(ResultTest, HoldsAnError) {
             AlphaError::kFirst);
 }
 
+// Tests the fallback, which is given only where the Result holds an error.
 TEST(ResultTest, ValueOr) {
   EXPECT_EQ(Get(1).ValueOr(-1), 10);
   EXPECT_EQ(Get(5).ValueOr(-1), -1);
 }
 
+// Tests a value, which goes through the function, and an error, which passes
+// on without a call.
 TEST(ResultTest, MapChangesTheValue) {
   EXPECT_EQ(Get(2).Map([](int value) { return value + 1; }).ValueOr(0), 21);
   int calls{0};
@@ -62,6 +61,12 @@ TEST(ResultTest, MapChangesTheValue) {
   EXPECT_EQ(calls, 0);
 }
 
+/*
+ * Tests a chain of functions that may fail, and one that returns a Status.
+ * - Two that succeed give the value of the last.
+ * - An error in the middle passes on, and the function after it is not called.
+ * - A function that returns a Status makes the chain a Status.
+ */
 TEST(ResultTest, AndThenChainsAndStops) {
   EXPECT_EQ(Get(0).AndThen([](int) { return Get(2); }).ValueOr(0), 20);
   int calls{0};
@@ -78,6 +83,8 @@ TEST(ResultTest, AndThenChainsAndStops) {
   EXPECT_TRUE(checked.IsOk());
 }
 
+// Tests an error that the function turns into a value, and a value it is not
+// called for.
 TEST(ResultTest, OrElseRecoversOrKeeps) {
   EXPECT_EQ(Get(9).OrElse([](Error const&) { return 7; }).ValueOr(0), 7);
   int calls{0};
@@ -89,6 +96,8 @@ TEST(ResultTest, OrElseRecoversOrKeeps) {
   EXPECT_EQ(calls, 0);
 }
 
+// Tests a Result<void> converted to a Status and back, ok and with an error,
+// as a function that returns one may hand on the other.
 TEST(ResultVoidTest, IsAStatus) {
   Result<void> const ok{Result<void>::Ok()};
   EXPECT_TRUE(ok.IsOk());
@@ -101,6 +110,8 @@ TEST(ResultVoidTest, IsAStatus) {
   EXPECT_EQ(from_status, BetaError::kFirst);
 }
 
+// Tests a function that returns nothing, which gives a Result<void> and is
+// called for a value only.
 TEST(ResultVoidTest, MapOfAFunctionThatReturnsNothing) {
   int stored{0};
   Result<void> const done{Get(2).Map([&stored](int value) { stored = value; })};
@@ -113,6 +124,12 @@ TEST(ResultVoidTest, MapOfAFunctionThatReturnsNothing) {
   EXPECT_EQ(stored, 0);
 }
 
+/*
+ * Tests Map() of a Result<void>, whose function takes no argument.
+ * - Ok, a function that returns a value gives a Result of it.
+ * - An error passes on, and the function is not called.
+ * - Ok, a function that returns nothing is called once, for a Result<void>.
+ */
 TEST(ResultVoidTest, MapMakesAValue) {
   EXPECT_EQ(Result<void>::Ok().Map([] { return 5; }).ValueOr(0), 5);
   int calls{0};
@@ -128,6 +145,8 @@ TEST(ResultVoidTest, MapMakesAValue) {
   EXPECT_EQ(printed, 1);
 }
 
+// Tests a fallback made from the error, which a value does not call, as making
+// it may cost more than a fallback given ready.
 TEST(ResultTest, ValueOrElseMakesTheFallbackFromTheError) {
   int calls{0};
   auto const fallback{[&calls](Error const& error) {
@@ -140,6 +159,8 @@ TEST(ResultTest, ValueOrElseMakesTheFallbackFromTheError) {
   EXPECT_EQ(calls, 1);
 }
 
+// Tests a function that sees the value and passes it on unchanged, and is not
+// called for an error.
 TEST(ResultTest, InspectLooksAtTheValue) {
   int seen{0};
   auto const look{[&seen](int const& value) { seen = value; }};
@@ -150,6 +171,8 @@ TEST(ResultTest, InspectLooksAtTheValue) {
   EXPECT_EQ(seen, 0);
 }
 
+// Tests a function that sees the error and passes it on unchanged, and is not
+// called for a value.
 TEST(ResultTest, InspectErrorLooksAtTheError) {
   int seen{0};
   auto const look{[&seen](Error const&) { ++seen; }};
@@ -158,18 +181,23 @@ TEST(ResultTest, InspectErrorLooksAtTheError) {
   EXPECT_EQ(seen, 1);
 }
 
+// Tests an error said in another group, while a value passes on as it is.
 TEST(ResultTest, MapErrorKeepsTheValue) {
   auto const to_alpha{[](Error const&) { return AlphaError::kSecond; }};
   EXPECT_EQ(Get(5).MapError(to_alpha).status(), AlphaError::kSecond);
   EXPECT_EQ(Get(1).MapError(to_alpha).value(), 10);
 }
 
+// Tests value() of a temporary, which gives a copy, not a reference into what
+// ends with the statement.
 TEST(ResultTest, GivesTheValueOfATemporaryAsACopy) {
   static_assert(std::is_same_v<decltype(Result<int>{4}.value()), int>);
 
   EXPECT_EQ(Result<int>{4}.value(), 4);
 }
 
+// Tests status() of a temporary, which gives a copy, not a reference into what
+// ends with the statement.
 TEST(ResultTest, GivesTheStatusOfATemporaryAsACopy) {
   static_assert(std::is_same_v<decltype(Result<int>{4}.status()), Status>);
 

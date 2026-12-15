@@ -23,6 +23,8 @@ using utl::Error;
 using utl::Result;
 using utl::Status;
 
+// Tests the status of success, made by Ok() or by default, whose text is
+// "ok".
 TEST(StatusTest, OkHasNoError) {
   Status const ok{Status::Ok()};
   EXPECT_TRUE(ok.IsOk());
@@ -31,6 +33,8 @@ TEST(StatusTest, OkHasNoError) {
   EXPECT_STREQ(reinterpret_cast<char const*>(ok.Message()), "ok");
 }
 
+// Tests a status of an error, which compares with a code and with an Error,
+// either way round, and is unequal to one of another group and to ok.
 TEST(StatusTest, HoldsItsError) {
   Status const status{AlphaError::kSecond};
   EXPECT_FALSE(status.IsOk());
@@ -64,6 +68,12 @@ TEST(StatusTest, MayBeDropped) {
   SetBeta();
 }
 
+/*
+ * Tests what a status prints, and the count of what it printed.
+ * - Ok prints "ok".
+ * - An error of a group whose texts are on prints the group and the text.
+ * - One of a group whose texts are off prints the group and the code.
+ */
 TEST(StatusTest, PrintsOkOrTheError) {
   StringPrint ok;
   EXPECT_EQ(Status::Ok().PrintTo(ok), 2u);
@@ -78,12 +88,16 @@ TEST(StatusTest, PrintsOkOrTheError) {
   EXPECT_EQ(beta.text, "beta: 0");
 }
 
+// Tests ok followed by a function that returns a Status and by one that
+// returns a Result, whose outcome the chain gives.
 TEST(StatusTest, AndThenGoesOnWhenOk) {
   EXPECT_EQ(Status::Ok().AndThen([] { return Status{AlphaError::kSecond}; }),
             AlphaError::kSecond);
   EXPECT_EQ(Status::Ok().AndThen([] { return Result<int>{5}; }).ValueOr(0), 5);
 }
 
+// Tests an error followed by a function that returns a Status and by one that
+// returns a Result: neither is called, and the error passes on.
 TEST(StatusTest, AndThenStopsAtAnError) {
   int calls{0};
   Status const stopped{Status{AlphaError::kFirst}.AndThen([&calls] {
@@ -97,6 +111,8 @@ TEST(StatusTest, AndThenStopsAtAnError) {
   EXPECT_EQ(no_value.status(), AlphaError::kFirst);
 }
 
+// Tests an error the function is handed and turns into ok, and ok, for which
+// the function is not called.
 TEST(StatusTest, OrElseGetsTheErrorAndRecovers) {
   Status const recovered{
       Status(AlphaError::kFirst).OrElse([](Error const& error) {
@@ -113,6 +129,8 @@ TEST(StatusTest, OrElseGetsTheErrorAndRecovers) {
   EXPECT_EQ(calls, 0);
 }
 
+// Tests a function that sees the error and passes it on unchanged, and is not
+// called for ok.
 TEST(StatusTest, InspectErrorLooksAndPassesOn) {
   int seen{0};
   auto const count{[&seen](Error const& error) {
@@ -126,6 +144,8 @@ TEST(StatusTest, InspectErrorLooksAndPassesOn) {
   EXPECT_EQ(seen, 0);
 }
 
+// Tests an error said in another group, by a function that returns a code,
+// and ok, which passes on as it is.
 TEST(StatusTest, MapErrorSaysItInAnotherGroup) {
   auto const to_beta{[](Error const&) { return BetaError::kFirst; }};
   Status const failed{AlphaError::kFirst};
@@ -137,6 +157,8 @@ TEST(StatusTest, MapErrorSaysItInAnotherGroup) {
       BetaError::kFirst);
 }
 
+// Tests a function called for an error and not for ok, which ends a chain, so
+// that nothing is left to drop.
 TEST(StatusTest, ConsumeErrorEndsAChain) {
   int seen{0};
   auto const count{[&seen](Error const&) { ++seen; }};
@@ -167,6 +189,8 @@ TEST(StatusTest, FluentFunctionsTakeWhatTheyShould) {
       2);
 }
 
+// Tests status() of a temporary Result<void>, which gives a copy, not a
+// reference into what ends with the statement.
 TEST(StatusTest, AResultOfVoidGivesItsStatusOfATemporaryAsACopy) {
   static_assert(std::is_same_v<decltype(Result<void>{}.status()), Status>);
 
