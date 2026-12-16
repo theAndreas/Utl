@@ -3,7 +3,8 @@
 //
 // Bit, where the AVR differs from the host: an int of 16 bits, which a mask of
 // a uint16_t must not be shifted in, and a register as the target of SetBits(),
-// ClearBits() and WriteBitGroup().
+// ClearBits() and WriteBitGroup(). And bitset, whose constant avr-gcc makes in
+// gnu++11, and whose integer of 64 bits the AVR shifts by its library.
 
 #include <Utl.h>
 #include <avr/io.h>
@@ -38,6 +39,14 @@ void CheckBit() {
   bool const written{GPIOR0 == 0xAC};
   Check(set && cleared && written,
         F("SetBits, ClearBits and WriteBitGroup on a register"));
+
+  constexpr utl::bitset<40> kAllButFirst{~utl::bitset<40>{1}};
+  static_assert(!kAllButFirst[0] && kAllButFirst[39],
+                "a bitset of all bits but one is a constant");
+  uint64_t const volatile top_of_64{0x8000000000000000uLL};
+  utl::bitset<72> const top{top_of_64};
+  Check(top[63] && !top[64] && (top.count() == 1u),
+        F("bitset<72> keeps bit 63 of its integer, and no bit past it"));
 }
 
 }  // namespace self_check

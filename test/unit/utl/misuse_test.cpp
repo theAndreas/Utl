@@ -15,6 +15,7 @@
 // What only the checks with the switch on use.
 #if UTL_CHECK_ACCESS
 #include <utl/array.h>
+#include <utl/bitset.h>
 #include <utl/constant_wrapper.h>
 #include <utl/flash_span.h>
 #include <utl/function_ref.h>
@@ -146,6 +147,23 @@ TEST(MisuseTest, ReportsAnArrayIndexBeyondTheEnd) {
               utl::array<int, 2> pair{{1, 2}};
               static_cast<void>(pair[beyond]);
             }),
+            "utl: [] beyond the end\r\n");
+}
+
+/*!
+ * Test that a position of a bitset beyond N is reported, read and taken for
+ * writing, though it lies in the last byte, which is there all the same: the
+ * bits beyond N are no part of it.
+ */
+TEST(MisuseTest, ReportsABitsetPositionBeyondN) {
+  EXPECT_EQ(Reported([] {
+              size_t const volatile beyond{5};
+              utl::bitset<4> bits;
+              utl::bitset<4> const& const_bits{bits};
+              static_cast<void>(const_bits[beyond]);
+              static_cast<void>(bits[beyond]);
+            }),
+            "utl: [] beyond the end\r\n"
             "utl: [] beyond the end\r\n");
 }
 

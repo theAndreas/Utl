@@ -43,6 +43,8 @@ standard where it has an answer, and checked where the standard leaves a call un
   and not a count.
 - **`Bit`**, single bits and groups of bits of an unsigned integer: a value kept and indexed as
   `bits[3] = true`, or a register or a byte read off a bus changed through static functions.
+- **`bitset`**, a row of bits that outgrows an integer, as in the standard, kept in bytes, so
+  that the AVR never shifts more than 8 bits, and stored byte by byte in a struct of settings.
 - **Commands** over `Serial`, which the standard does not know: a line of a number and options,
   `9 -A3 -THello`, read as it comes without waiting, its options by a table in flash, and
   answered in one line, `9 A=3 T=Hello`, for a sketch that a PC or a person sets up at run time.
@@ -826,6 +828,33 @@ of flags that a 1 written clears, as `TIFR1`, nor for `PINB` and its like, where
 toggles the pin; nor atomic. A mask is as wide as the integer, or an `unsigned int` where that is
 narrower, never 64 bits. A signed integer or `bool` does not compile.
 
+## bitset
+
+```cpp
+constexpr size_t kAnimations{40};
+constexpr utl::bitset<kAnimations> kAllButNone{~utl::bitset<kAnimations>{1}};
+
+utl::bitset<kAnimations> favourites{kAllButNone};
+favourites[7] = false;                         // a bit is written as Bit's is
+favourites.count();                            // 38
+favourites.test(kAnimations).ValueOr(false);   // false: test() returns a Result
+```
+
+`bitset<N>` (`bitset.h`) is `std::bitset`, which avr-gcc lacks: N bits, each read and written by
+its position. The bit at `n` lies in byte `n / 8`, at bit `n % 8`, so that it takes (N + 7) / 8
+bytes, needs no alignment and is trivially copyable: a struct of settings that holds it has no
+padding for it, and is written to the EEPROM and compared byte by byte. The AVR reads and writes
+a bit as a byte, never as an integer of 32 bits, however many there are.
+
+`[]` is unchecked, unless [checked](#checked-access), and `test()` returns a `Result` with
+`IndexError::kOutOfRange` beyond N, where the standard throws. `set()`, `reset()`, `count()`,
+`all()`, `any()`, `none()`, `==` and `!=` are the standard's. A constant is made by the compiler
+from an integer of up to 64 bits, `bitset<N>{0x05}`, or turned by `~`, as `~bitset<N>{1}` is
+every bit but bit 0: in gnu++11, `set()` and `reset()` cannot be `constexpr`. Made at run time,
+the integer of 64 bits is shifted by a call into the AVR's library. The operators of two bitsets
+but `==` and `!=`, the shifts, `flip()` and the conversions to an integer and to text are not
+there.
+
 ## Commands
 
 ```cpp
@@ -879,7 +908,7 @@ RAM, `Serial` included.
 What the standard leaves undefined, or what gives a placeholder here, can be reported before it
 happens, for finding a mistake while a sketch is written, as the DET of AUTOSAR Classic does:
 `value()` of a `Result` with an error, `*` and `->` of an empty `optional`, `[]` and
-`flash_span::Read()` beyond the end,
+`flash_span::Read()` beyond the end, `[]`, `set()` and `reset()` of a `bitset` beyond N,
 `front()` or `back()` of an empty `span`, `flash_span`, `string_view` or `inplace_vector`,
 `pop_back()` of an empty `inplace_vector`, `erase()` beyond its end and one made of more elements
 than it holds, which then each do nothing or keep what fits, and `remove_prefix()` or
@@ -942,7 +971,7 @@ examples are built with it to show that utl does not depend on it.
 | Basics | 2474 | 2474 | 2474 | 196 | 178 | 196 |
 | Commands | 4424 | 4426 | 4804 | 253 | 235 | 253 |
 | Keypad | 2452 | 2452 | 2764 | 212 | 194 | 212 |
-| SelfCheck | 25186 | 25188 | 28038 | 442 | 412 | 452 |
+| SelfCheck | 25604 | 25606 | 28462 | 442 | 412 | 452 |
 <!-- /sizes -->
 
 `ram` keeps the vtables in RAM, the default of avr-gcc; `flash` puts them into flash with the
