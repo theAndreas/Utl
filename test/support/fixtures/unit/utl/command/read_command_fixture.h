@@ -6,7 +6,6 @@
 #ifndef UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_COMMAND_READ_COMMAND_FIXTURE_H_
 #define UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_COMMAND_READ_COMMAND_FIXTURE_H_
 
-#include <stdint.h>
 #include <utl/command/read_command.h>
 #include <utl/string_view.h>
 
@@ -18,8 +17,6 @@ using utl::Command;
 using utl::kNoCommand;
 using utl::ReadCommand;
 using utl::string_view;
-
-inline constexpr uint8_t kLast{12};
 
 inline std::string Text(utl::string_view view) {
   return std::string(view.data(), view.size());

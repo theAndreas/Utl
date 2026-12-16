@@ -19,7 +19,7 @@ namespace {
  * read, the options keeping the space in front of them.
  */
 TEST(ReadCommandTest, ReadsTheNumberAndTheOptions) {
-  Command const command{ReadCommand(string_view{"9 -A3 -M1"}, kLast)};
+  Command const command{ReadCommand(string_view{"9 -A3 -M1"}, 12)};
 
   EXPECT_EQ(command.number, 9);
   EXPECT_EQ(Text(command.options), " -A3 -M1");
@@ -30,7 +30,7 @@ TEST(ReadCommandTest, ReadsTheNumberAndTheOptions) {
  * options to start at, is read as a command without options.
  */
 TEST(ReadCommandTest, ReadsACommandWithoutOptions) {
-  Command const command{ReadCommand(string_view{"12"}, kLast)};
+  Command const command{ReadCommand(string_view{"12"}, 12)};
 
   EXPECT_EQ(command.number, 12);
   EXPECT_EQ(Text(command.options), "");
@@ -40,7 +40,7 @@ TEST(ReadCommandTest, ReadsACommandWithoutOptions) {
  * Test that the number of the last command is still read as one.
  */
 TEST(ReadCommandTest, ReadsTheLastCommand) {
-  Command const command{ReadCommand(string_view{"12 -A"}, kLast)};
+  Command const command{ReadCommand(string_view{"12 -A"}, 12)};
 
   EXPECT_EQ(command.number, 12);
 }
@@ -49,7 +49,7 @@ TEST(ReadCommandTest, ReadsTheLastCommand) {
  * Test that the number one beyond the last command is read as no command.
  */
 TEST(ReadCommandTest, ReadsNoCommandBeyondTheLast) {
-  Command const command{ReadCommand(string_view{"13 -A"}, kLast)};
+  Command const command{ReadCommand(string_view{"13 -A"}, 12)};
 
   EXPECT_EQ(command.number, kNoCommand);
 }
@@ -99,7 +99,7 @@ TEST(ReadCommandTest, ReadsTheGreatestCommand) {
  * command can have it.
  */
 TEST(ReadCommandTest, ReadsZeroAsNoCommand) {
-  Command const command{ReadCommand(string_view{"0"}, kLast)};
+  Command const command{ReadCommand(string_view{"0"}, 12)};
 
   EXPECT_EQ(command.number, kNoCommand);
 }
@@ -108,7 +108,7 @@ TEST(ReadCommandTest, ReadsZeroAsNoCommand) {
  * Test that zeros in front of a number do not make it another.
  */
 TEST(ReadCommandTest, ReadsLeadingZeros) {
-  Command const command{ReadCommand(string_view{"0009"}, kLast)};
+  Command const command{ReadCommand(string_view{"0009"}, 12)};
 
   EXPECT_EQ(command.number, 9);
 }
@@ -118,7 +118,7 @@ TEST(ReadCommandTest, ReadsLeadingZeros) {
  * though a number follows.
  */
 TEST(ReadCommandTest, ReadsNoCommandFromALineWithoutDigits) {
-  Command const command{ReadCommand(string_view{"x 9"}, kLast)};
+  Command const command{ReadCommand(string_view{"x 9"}, 12)};
 
   EXPECT_EQ(command.number, kNoCommand);
 }
@@ -128,7 +128,7 @@ TEST(ReadCommandTest, ReadsNoCommandFromALineWithoutDigits) {
  * options.
  */
 TEST(ReadCommandTest, ReadsNoCommandFromAnEmptyLine) {
-  Command const command{ReadCommand(string_view{}, kLast)};
+  Command const command{ReadCommand(string_view{}, 12)};
 
   EXPECT_EQ(command.number, kNoCommand);
   EXPECT_EQ(Text(command.options), "");
@@ -139,7 +139,7 @@ TEST(ReadCommandTest, ReadsNoCommandFromAnEmptyLine) {
  * up to the first space.
  */
 TEST(ReadCommandTest, StopsTheNumberAtTheFirstCharNoDigit) {
-  Command const command{ReadCommand(string_view{"9x -A3"}, kLast)};
+  Command const command{ReadCommand(string_view{"9x -A3"}, 12)};
 
   EXPECT_EQ(command.number, 9);
   EXPECT_EQ(Text(command.options), " -A3");
@@ -150,7 +150,7 @@ TEST(ReadCommandTest, StopsTheNumberAtTheFirstCharNoDigit) {
  * option.
  */
 TEST(ReadCommandTest, TakesTheOptionsFromTheFirstSpaceOnly) {
-  Command const command{ReadCommand(string_view{"9-A3"}, kLast)};
+  Command const command{ReadCommand(string_view{"9-A3"}, 12)};
 
   EXPECT_EQ(command.number, 9);
   EXPECT_EQ(Text(command.options), "");

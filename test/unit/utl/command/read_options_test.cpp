@@ -3,7 +3,9 @@
 //
 // ReadOptions(): the options of a command, read by its table of options.
 
+#include <avr/pgmspace.h>
 #include <gtest/gtest.h>
+#include <utl/array.h>
 #include <utl/command/command_answer.h>
 #include <utl/command/read_options.h>
 #include <utl/flash_span.h>
@@ -414,6 +416,9 @@ TEST(ReadOptionsTest, HandsOnATextOfSpacesAsEmpty) {
  * name, is answered as unknown, while the option behind it is still read.
  */
 TEST(ReadOptionsTest, AnswersAnOptionOfATypeNotNamedAsUnknown) {
+  // A table in flash may hold a type OptionType does not name.
+  static constexpr utl::array<Option, 2> kUnnamedType PROGMEM{
+      {{'U', static_cast<OptionType>(7)}, {'A', OptionType::kUint8}}};
   StringPrint out;
   utl::CommandAnswer answer{out};
   std::vector<std::string> handed;
