@@ -115,8 +115,8 @@ Event MakeEvent(bool press) {
 
   Action copy{utl::inplace_function<void()>{[&calls] { ++calls; }}};
   Action assigned{uint8_t{1}};
-  assigned = copy;    // the byte for a copy of the function
-  copy = uint8_t{2};  // the function destroyed, the byte made
+  assigned = copy;    // The byte for a copy of the function
+  copy = uint8_t{2};  // The function destroyed, the byte made
   utl::inplace_function<void()> const* const action{assigned.get_if<1>()};
   if (action != nullptr) {
     (*action)();

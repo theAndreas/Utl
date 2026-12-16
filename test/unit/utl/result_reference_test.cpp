@@ -53,7 +53,7 @@ TEST(ResultReferenceTest, HoldsAReference) {
   EXPECT_EQ(found.error(), nullptr);
   EXPECT_TRUE(found.status().IsOk());
   EXPECT_EQ(&found.value(), &values[2]);
-  found.value() = 8;  // a const Result<int&> still gives an int&
+  found.value() = 8;  // A const Result<int&> still gives an int&
   EXPECT_EQ(values[2], 8);
 }
 
@@ -78,7 +78,7 @@ TEST(ResultReferenceTest, AssigningRebinds) {
   Result<int&> reference{first};
   reference = second;
   EXPECT_EQ(&reference.value(), &second);
-  EXPECT_EQ(first, 1);  // rebound, not written
+  EXPECT_EQ(first, 1);  // Rebound, not written
   reference = AlphaError::kFirst;
   EXPECT_EQ(reference.status(), AlphaError::kFirst);
 }
@@ -112,7 +112,7 @@ TEST(ResultReferenceTest, ValueOrGivesAReference) {
   utl::array<int, 3> values{{0, 1, 7}};
   int fallback{9};
   EXPECT_EQ(&Get(values, 1).ValueOr(fallback), &values[1]);
-  Get(values, 5).ValueOr(fallback) = 10;  // the fallback itself
+  Get(values, 5).ValueOr(fallback) = 10;  // The fallback itself
   EXPECT_EQ(fallback, 10);
 }
 

@@ -82,7 +82,7 @@ TEST(SpscQueueTest, LeavesOutWhatComesWhenFull) {
   EXPECT_EQ(keys.size(), 4u);
   EXPECT_EQ(*keys.pop(), 0);
   EXPECT_FALSE(keys.full());
-  EXPECT_TRUE(keys.push(4).IsOk());  // in the place freed
+  EXPECT_TRUE(keys.push(4).IsOk());  // In the place freed
   EXPECT_EQ(PopInOrder(keys, 1), 4);
 }
 

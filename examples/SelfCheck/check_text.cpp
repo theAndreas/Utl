@@ -98,7 +98,7 @@ void CheckTrimAndCompare() {
 // A float, read on the AVR by avr-libc's strtod() and its own range, where
 // the host reads it by strtof(): 1e-40 is subnormal, 1e-46 rounds to 0.
 void CheckFromCharsFloat() {
-  // static: the texts lie in RAM as they are, where a copy on the stack would
+  // `static`: the texts lie in RAM as they are, where a copy on the stack would
   // take as much again.
   static char const kText[] = "2.5e-1,7";
   float value{0.0F};

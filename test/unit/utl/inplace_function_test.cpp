@@ -79,7 +79,7 @@ TEST(InplaceFunctionTest, CallOfAnEmptyOneGivesTheDefault) {
   inplace_function<int(int)> const empty;
   EXPECT_EQ(empty(3), 0);
   inplace_function<void()> const nothing;
-  nothing();  // does nothing
+  nothing();  // Does nothing
 }
 
 // Tests a function by name and by pointer, also kept in one of other types,
@@ -109,14 +109,14 @@ TEST(InplaceFunctionTest, KeepsACopyOfTheLambda) {
     return [base, offset] { return base + offset; };
   }};
   inplace_function<int()> const adder{make_adder(5)};
-  EXPECT_EQ(adder(), 15);  // the lambda and its captures are gone, the copy not
+  EXPECT_EQ(adder(), 15);  // The lambda and its captures are gone, the copy not
 
   int count{0};
   auto counter{[count]() mutable { return ++count; }};
   inplace_function<int()> const f{counter};
   EXPECT_EQ(f(), 1);
-  EXPECT_EQ(f(), 2);        // the kept copy counts on, through a const one
-  EXPECT_EQ(counter(), 1);  // the original is apart
+  EXPECT_EQ(f(), 2);        // The kept copy counts on, through a const one
+  EXPECT_EQ(counter(), 1);  // The original is apart
 }
 
 // Tests a copy and an assignment of one that keeps a mutable lambda, each of
@@ -128,10 +128,10 @@ TEST(InplaceFunctionTest, CopiesTheCallable) {
   inplace_function<int()> const copy{original};
   inplace_function<int()> assigned;
   assigned = original;
-  original = nullptr;  // the copies keep their own
+  original = nullptr;  // The copies keep their own
   EXPECT_EQ(copy(), 2);
   EXPECT_EQ(copy(), 3);
-  EXPECT_EQ(assigned(), 2);  // each counts on its own
+  EXPECT_EQ(assigned(), 2);  // Each counts on its own
 }
 
 // Tests a move by construction and one by assignment, after each of which the
@@ -165,10 +165,10 @@ TEST(InplaceFunctionTest, AssigningReplacesTheCallable) {
   f = &Twice;
   EXPECT_EQ(f(5), 10);
   inplace_function<int(int)> const& same{f};
-  f = same;  // to itself
+  f = same;  // To itself
   EXPECT_EQ(f(5), 10);
   inplace_function<int(int)>& moved_same{f};
-  f = static_cast<inplace_function<int(int)>&&>(moved_same);  // to itself
+  f = static_cast<inplace_function<int(int)>&&>(moved_same);  // To itself
   EXPECT_EQ(f(5), 10);
 }
 
@@ -226,20 +226,20 @@ TEST(InplaceFunctionTest, ManagesACallableThatIsNotTriviallyCopyable) {
 
     inplace_function<int(), sizeof(Counted)> third{
         static_cast<inplace_function<int(), sizeof(Counted)>&&>(first)};
-    EXPECT_EQ(Counted::alive, 3);  // moved, and the moved-from one destroyed
+    EXPECT_EQ(Counted::alive, 3);  // Moved, and the moved-from one destroyed
     EXPECT_EQ(Counted::moves, 1);
     EXPECT_EQ(third(), 7);
     EXPECT_FALSE(first);  // NOLINT(bugprone-use-after-move)
 
     second = nullptr;
     EXPECT_EQ(Counted::alive, 2);
-    third = second;  // empty over full: destroys
+    third = second;  // Empty over full: destroys
     EXPECT_EQ(Counted::alive, 1);
-    second = Counted{9};  // moved in, the temporary gone
+    second = Counted{9};  // Moved in, the temporary gone
     EXPECT_EQ(second(), 9);
     EXPECT_EQ(Counted::alive, 2);
   }
-  EXPECT_EQ(Counted::alive, 0);  // each destroyed once
+  EXPECT_EQ(Counted::alive, 0);  // Each destroyed once
 }
 
 // Tests a lambda of three captures of 8 bytes, more than the capacity by

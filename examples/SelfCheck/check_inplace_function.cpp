@@ -52,7 +52,7 @@ utl::inplace_function<uint8_t()> MakeCode(uint8_t index) {
 
 void CheckInplaceFunction() {
   Button button;
-  button.Press();  // nothing kept, nothing called
+  button.Press();  // Nothing kept, nothing called
   Counter const counter{button};
   button.Press();
   button.Press();

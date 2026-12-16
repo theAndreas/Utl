@@ -113,7 +113,7 @@ TEST(FunctionRefTest, CallsAFunction) {
 TEST(FunctionRefTest, CallsAFunctionOfOtherTypes) {
   function_ref<int64_t(int16_t)> const widened{Twice};
   EXPECT_EQ(widened(int16_t{21}), int64_t{42});
-  function_ref<void(int)> const dropped{Twice};  // the result is dropped
+  function_ref<void(int)> const dropped{Twice};  // The result is dropped
   dropped(1);
 }
 
@@ -124,7 +124,7 @@ TEST(FunctionRefTest, CallsALambdaWithItsCaptures) {
   auto const add{[&offset](int value) { return value + offset; }};
   function_ref<int(int)> const f{add};
   EXPECT_EQ(f(1), 11);
-  offset = 20;  // seen, as the lambda is referred to, not copied
+  offset = 20;  // Seen, as the lambda is referred to, not copied
   EXPECT_EQ(f(1), 21);
   EXPECT_EQ(Sum([](int value) { return value * value; }), 14);
 }
@@ -137,7 +137,7 @@ TEST(FunctionRefTest, RefersToTheObjectNotACopy) {
   function_ref<int()> const f{counter};
   EXPECT_EQ(f(), 1);
   EXPECT_EQ(f(), 2);
-  EXPECT_EQ(counter(), 3);  // the same object, counting on
+  EXPECT_EQ(counter(), 3);  // The same object, counting on
 }
 
 // Tests an object whose operator() is overloaded on const, so that the one
@@ -206,9 +206,9 @@ TEST(FunctionRefTest, CopiesAndRebinds) {
   calls = 0;
   function_ref<void()> f{Nothing};
   function_ref<void()> const copy{f};
-  f = CountCall;  // a function, assigned by name
+  f = CountCall;  // A function, assigned by name
   f();
-  copy();  // still Nothing
+  copy();  // Still Nothing
   EXPECT_EQ(calls, 1);
   auto const twice{[] {
     CountCall();
@@ -282,7 +282,7 @@ TEST(FunctionRefTest, CallsAMemberFunctionOfItsObject) {
   function_ref<void()> const toggle{UTL_CW(&Lamp::Toggle), lamp};
   function_ref<bool()> const is_on{UTL_CW(&Lamp::IsOn), lamp};
   toggle();
-  EXPECT_TRUE(lamp.IsOn());  // the object itself, not a copy
+  EXPECT_TRUE(lamp.IsOn());  // The object itself, not a copy
   toggle();
   EXPECT_FALSE(is_on());
 }
@@ -294,10 +294,10 @@ TEST(FunctionRefTest, CallsAMemberFunctionThroughAPointer) {
   Lamp* pointer{&lamp};
   function_ref<void()> const toggle{UTL_CW(&Lamp::Toggle), pointer};
   Lamp other;
-  pointer = &other;  // the pointer was copied, not referred to
+  pointer = &other;  // The pointer was copied, not referred to
   toggle();
   EXPECT_TRUE(lamp.IsOn());
-  EXPECT_FALSE(pointer->IsOn());  // other
+  EXPECT_FALSE(pointer->IsOn());  // `other`
 }
 
 // Tests a member function overloaded on const, each overload bound to an

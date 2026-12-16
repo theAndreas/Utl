@@ -20,7 +20,7 @@ namespace {
 constexpr uint8_t kTicks{200};
 
 utl::spsc_queue<uint8_t, 8> ticks;
-uint8_t volatile next_tick{0};  // the interrupt's own: the one to push next
+uint8_t volatile next_tick{0};  // The interrupt's own: the one to push next
 
 }  // namespace
 
@@ -37,7 +37,7 @@ void CheckSpscQueue() {
   uint8_t const saved_compare{OCR2A};
   uint8_t const saved_mask{TIMSK2};
   TCCR2A = _BV(WGM21);  // CTC: counts to OCR2A, then from 0
-  TCCR2B = _BV(CS21);   // a tick every 8 cycles
+  TCCR2B = _BV(CS21);   // A tick every 8 cycles
   OCR2A = 49;
   TIMSK2 = _BV(OCIE2A);
 

@@ -140,7 +140,7 @@ TEST(MisuseTest, ReportsEachMisuseOnSerial) {
             "utl: function_ref of a null pointer\r\n");
   EXPECT_EQ(Reported([] {
               utl::inplace_function<int()> const empty;
-              EXPECT_EQ(empty(), 0);  // the default, after the report
+              EXPECT_EQ(empty(), 0);  // The default, after the report
             }),
             "utl: call of an empty inplace_function\r\n");
 }
@@ -182,7 +182,7 @@ TEST(MisuseTest, ReportsAMisusedInplaceVector) {
             "utl: front(), back() or pop_back() when empty\r\n");
   EXPECT_EQ(Reported([] {
               Bytes empty;
-              empty.pop_back();  // does nothing
+              empty.pop_back();  // Does nothing
               EXPECT_TRUE(empty.empty());
             }),
             "utl: front(), back() or pop_back() when empty\r\n");
@@ -197,7 +197,7 @@ TEST(MisuseTest, ReportsAMisusedInplaceVector) {
             "utl: [] beyond the end\r\n"
             "utl: [] beyond the end\r\n");
   EXPECT_EQ(Reported([] {
-              Bytes const three{1, 2, 3};  // the first two are kept
+              Bytes const three{1, 2, 3};  // The first two are kept
               EXPECT_EQ(three, (Bytes{1, 2}));
             }),
             "utl: [] beyond the end\r\n");
@@ -250,7 +250,7 @@ TEST(MisuseTest, RightAccessIsNotReported) {
               auto const nothing = [] {};
               utl::function_ref<void()> const f{nothing};
               f();
-              utl::function_ref<void()> const g{+nothing};  // a pointer
+              utl::function_ref<void()> const g{+nothing};  // A pointer
               g();
               utl::inplace_function<void()> const kept{nothing};
               kept();

@@ -321,7 +321,7 @@ class inplace_function<R(Args...), Capacity> {
     }
     call_ = other.call_;
     manage_ = other.manage_;
-    other.Reset();  // destroys what is left of the moved-from callable
+    other.Reset();  // Destroys what is left of the moved-from callable
   }
 
   void Reset() {
@@ -340,7 +340,7 @@ class inplace_function<R(Args...), Capacity> {
 
   static R CallEmpty(void* /*storage*/, Args... /*args*/) {
     static_cast<void>(internal::Check(false, Misuse::kEmptyFunction));
-    return R();  // not R{}: R may be void, and void{} is C++23
+    return R();  // Not R{}: R may be void, and void{} is C++23
   }
 
   template <typename T>

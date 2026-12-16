@@ -50,16 +50,16 @@ TEST(ToCharsTest, WritesInAnyBase) {
   EXPECT_EQ(Written(int16_t{-255}, 16), "-ff");
   EXPECT_EQ(Written(uint8_t{35}, 36), "z");
   EXPECT_EQ(Written('A', 10),
-            "65");  // a char is an integer, as in the standard
+            "65");  // A char is an integer, as in the standard
 }
 
 // Tests a buffer that just fits and one a char too short, for the digits and
 // for the minus.
 TEST(ToCharsTest, ValueTooLarge) {
-  EXPECT_EQ(Written(uint8_t{255}, 10, 3), "255");  // just fits
+  EXPECT_EQ(Written(uint8_t{255}, 10, 3), "255");  // Just fits
   EXPECT_EQ(Written(uint8_t{255}, 10, 2), "error");
-  EXPECT_EQ(Written(int8_t{-5}, 10, 1), "error");  // no room after the minus
-  EXPECT_EQ(Written(int8_t{-5}, 10, 0), "error");  // no room for the minus
+  EXPECT_EQ(Written(int8_t{-5}, 10, 1), "error");  // No room after the minus
+  EXPECT_EQ(Written(int8_t{-5}, 10, 0), "error");  // No room for the minus
   utl::array<char, 2> buffer{};
   EXPECT_EQ(utl::to_chars(buffer.data(), buffer.data() + 2, 100).status(),
             CharconvError::kValueTooLarge);
@@ -115,8 +115,8 @@ TEST(FromCharsTest, ReadsAndStopsAfterTheDigits) {
 // number, and base 36; and "0x", which is no prefix.
 TEST(FromCharsTest, ReadsInAnyBase) {
   EXPECT_EQ(ReadFrom<uint8_t>("ff", 16).value, 255);
-  EXPECT_EQ(ReadFrom<uint8_t>("FF", 16).value, 255);  // either case
-  EXPECT_EQ(ReadFrom<uint8_t>("1012", 2).value, 5);   // stops at the 2
+  EXPECT_EQ(ReadFrom<uint8_t>("FF", 16).value, 255);  // Either case
+  EXPECT_EQ(ReadFrom<uint8_t>("1012", 2).value, 5);   // Stops at the 2
   EXPECT_EQ(ReadFrom<uint8_t>("1012", 2).taken, 3u);
   EXPECT_EQ(ReadFrom<uint8_t>("z", 36).value, 35);
   // "0x" is no prefix: the 0 is read, and it stops at the x.
@@ -387,7 +387,7 @@ TEST(FromCharsFloatTest, TheDigitsBetweenThePointAndTheFirstOne) {
   std::string const beyond{"0." + zeros + "01e5001,7"};
   Read<float> const read_beyond{ReadFloat(beyond)};
   EXPECT_EQ(read_beyond.status, CharconvError::kOutOfRange);
-  EXPECT_EQ(read_beyond.taken, beyond.size() - 2u);  // behind its exponent
+  EXPECT_EQ(read_beyond.taken, beyond.size() - 2u);  // Behind its exponent
   EXPECT_EQ(ReadFloat("1" + zeros + "e-4999").value, 1.0F);
   EXPECT_EQ(ReadFloat("1" + zeros + "0e-5000").status,
             CharconvError::kOutOfRange);

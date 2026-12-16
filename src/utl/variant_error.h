@@ -37,7 +37,8 @@ extern char const kVariantErrorGroup[] PROGMEM;
 /*! \brief The entries of the codes of a VariantError. */
 extern ErrorTable<VariantError> const kVariantErrors PROGMEM;
 
-/*! \brief Returns the table of a VariantError, for argument-dependent lookup.
+/*!
+ * \brief Returns the table of a VariantError, for argument-dependent lookup.
  */
 constexpr ErrorTable<VariantError> const& GetErrorTable(VariantError) {
   return kVariantErrors;

@@ -78,7 +78,7 @@ TEST(OptionalReferenceTest, EmptyOrAReference) {
 TEST(OptionalReferenceTest, WritesThrough) {
   utl::array<int, 3> values{{0, 1, 7}};
   optional<int&> const found{Find(values, 7)};
-  *found = 8;  // a const optional<int&> still gives an int&
+  *found = 8;  // A const optional<int&> still gives an int&
   EXPECT_EQ(values[2], 8);
 
   Led led{13};
@@ -100,7 +100,7 @@ TEST(OptionalReferenceTest, AssigningRebinds) {
   optional<int&> reference{first};
   reference = second;
   EXPECT_EQ(&*reference, &second);
-  EXPECT_EQ(first, 1);  // rebound, not written
+  EXPECT_EQ(first, 1);  // Rebound, not written
 
   optional<int&> const copy{reference};
   EXPECT_EQ(&*copy, &second);
@@ -169,7 +169,7 @@ TEST(OptionalReferenceTest, ValueOrGivesAReference) {
   optional<Led&> const some{led};
   optional<Led&> const none;
   EXPECT_EQ(&some.ValueOr(spare), &led);
-  none.ValueOr(spare).On();  // the spare itself, not a copy
+  none.ValueOr(spare).On();  // The spare itself, not a copy
   EXPECT_TRUE(spare.on());
 }
 
@@ -227,7 +227,7 @@ TEST(OptionalReferenceTest, ComparesTheObjects) {
   int b{5};
   int c{6};
   optional<int&> const none;
-  EXPECT_EQ(optional<int&>{a}, optional<int&>{b});  // equal values, two objects
+  EXPECT_EQ(optional<int&>{a}, optional<int&>{b});  // Equal values, two objects
   EXPECT_NE(optional<int&>{a}, optional<int&>{c});
   EXPECT_NE(optional<int&>{a}, none);
   EXPECT_NE(none, optional<int&>{a});

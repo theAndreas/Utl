@@ -86,7 +86,7 @@ TEST(SpanTest, BeyondTheEnd) {
   EXPECT_EQ(all.subspan(5).status(), IndexError::kOutOfRange);
   EXPECT_EQ(all.subspan(5, 0).status(), IndexError::kOutOfRange);
   EXPECT_EQ(all.subspan(2, 3).status(), IndexError::kOutOfRange);
-  // offset + count would overflow; the check must not.
+  // `offset + count` would overflow; the check must not.
   EXPECT_EQ(all.subspan(1, static_cast<size_t>(-1)).status(),
             IndexError::kOutOfRange);
 }

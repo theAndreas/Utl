@@ -75,7 +75,7 @@ TEST(ReferenceWrapperTest, RefersToItsObject) {
   EXPECT_EQ(&wrapper.get(), &value);
   wrapper.get() = 4;
   EXPECT_EQ(value, 4);
-  EXPECT_EQ(address_of(wrapper), &value);  // passes as an int&
+  EXPECT_EQ(address_of(wrapper), &value);  // Passes as an int&
 }
 
 // Tests a copy, which refers to the same object, and an assignment, which
@@ -91,7 +91,7 @@ TEST(ReferenceWrapperTest, CopiesAndRebinds) {
   EXPECT_EQ(&copy.get(), &first);
   wrapper = second;
   EXPECT_EQ(&wrapper.get(), &second);
-  EXPECT_EQ(first, 1);  // assigning rebinds, it does not write
+  EXPECT_EQ(first, 1);  // Assigning rebinds, it does not write
   EXPECT_EQ(&copy.get(), &first);
 }
 
@@ -119,11 +119,11 @@ TEST(ReferenceWrapperTest, AsAMember) {
   holder.Increment();
   EXPECT_EQ(counter, 1);
 
-  Holder copy{holder};  // copyable, as a T& member would not be
+  Holder copy{holder};  // Copyable, as a T& member would not be
   copy.Increment();
   EXPECT_EQ(counter, 2);
 
-  copy = Holder{other};  // assignable, as a T& member would not be
+  copy = Holder{other};  // Assignable, as a T& member would not be
   copy.Increment();
   EXPECT_EQ(other, 11);
   EXPECT_EQ(&holder.counter(), &counter);

@@ -87,7 +87,7 @@ TEST_F(InplaceVectorTest, AddsAtTheEndUntilFull) {
   EXPECT_EQ(bytes, (Bytes{1, 2, 3, 0}));
   EXPECT_EQ(bytes.push_back(5), IndexError::kFull);
   EXPECT_EQ(bytes.emplace_back(uint8_t{5}), IndexError::kFull);
-  EXPECT_EQ(bytes.size(), 4u);  // as it was
+  EXPECT_EQ(bytes.size(), 4u);  // As it was
 }
 
 // Tests an element without a default constructor, which the room for the
@@ -116,7 +116,7 @@ TEST_F(InplaceVectorTest, GivesItsElements) {
   Bytes bytes{2, 3, 4};
   Bytes const& const_bytes{bytes};
   EXPECT_EQ(bytes.at(1).value(), 3);
-  EXPECT_EQ(bytes.at(3).status(), IndexError::kOutOfRange);  // not added
+  EXPECT_EQ(bytes.at(3).status(), IndexError::kOutOfRange);  // Not added
   EXPECT_EQ(bytes.front(), 2);
   EXPECT_EQ(const_bytes.front(), 2);
   EXPECT_EQ(bytes.back(), 4);
@@ -168,7 +168,7 @@ TEST_F(InplaceVectorTest, InsertsBeforeAPosition) {
   EXPECT_EQ(bytes, (Bytes{1, 2, 3, 4}));
   EXPECT_EQ(bytes.insert(bytes.begin(), 0), IndexError::kFull);
   bytes.pop_back();
-  EXPECT_TRUE(bytes.emplace(bytes.end(), uint8_t{5}).IsOk());  // at the end
+  EXPECT_TRUE(bytes.emplace(bytes.end(), uint8_t{5}).IsOk());  // At the end
   EXPECT_EQ(bytes, (Bytes{1, 2, 3, 5}));
 }
 
@@ -203,7 +203,7 @@ TEST_F(InplaceVectorTest, ErasesAndMovesTheRestBack) {
   EXPECT_EQ(bytes.erase(bytes.begin(), bytes.begin() + 2), bytes.begin());
   EXPECT_EQ(bytes, (Bytes{4}));
   EXPECT_EQ(bytes.erase(bytes.begin(), bytes.begin()), bytes.begin());
-  uint8_t const* const after_last{bytes.erase(bytes.begin())};  // the last
+  uint8_t const* const after_last{bytes.erase(bytes.begin())};  // The last
   EXPECT_EQ(after_last, bytes.end());
   EXPECT_TRUE(bytes.empty());
 }
@@ -233,7 +233,7 @@ TEST_F(InplaceVectorTest, Resizes) {
   EXPECT_EQ(bytes, (Bytes{1, 0, 0, 9}));
   EXPECT_EQ(bytes.resize(5), IndexError::kFull);
   EXPECT_EQ(bytes.resize(5, 1), IndexError::kFull);
-  EXPECT_EQ(bytes.size(), 4u);  // as it was
+  EXPECT_EQ(bytes.size(), 4u);  // As it was
 }
 
 // Tests vectors of the same elements, of one element that differs, and of one
@@ -292,10 +292,10 @@ TEST_F(InplaceVectorTest, CopiesAndMovesElementByElement) {
   assigned = Objects{5};
   EXPECT_EQ(Values(assigned), (std::vector<int>{5}));
   Objects const& same{assigned};
-  assigned = same;  // to itself
+  assigned = same;  // To itself
   EXPECT_EQ(Values(assigned), (std::vector<int>{5}));
   Objects& alias{assigned};
-  assigned = std::move(alias);  // to itself, which keeps it
+  assigned = std::move(alias);  // To itself, which keeps it
   EXPECT_EQ(Values(assigned), (std::vector<int>{5}));
 }
 

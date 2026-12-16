@@ -48,7 +48,7 @@ utl::Result<uint8_t> GetCode(uint8_t index) {
 utl::optional<uint8_t> FindCode(uint8_t wanted) {
   for (size_t index{0}; index < codes.size(); ++index) {
     if (codes[index] == wanted) {
-      return static_cast<uint8_t>(index);  // codes has 3 elements
+      return static_cast<uint8_t>(index);  // `codes` has 3 elements
     }
   }
   return utl::nullopt;

@@ -70,7 +70,7 @@ void HandleName(utl::string_view options, utl::CommandAnswer& answer) {
         }
         name.clear();
         for (char const letter : text) {
-          name.push_back(letter);  // there is room: the size is checked above
+          name.push_back(letter);  // There is room: the size is checked above
         }
       },
       answer);
