@@ -9,7 +9,13 @@
 #include <utl/array.h>
 #include <utl/optional.h>
 
+#include <type_traits>
+#include <utility>
+
 namespace utl_test {
+
+using utl::nullopt;
+using utl::optional;
 
 struct Base {
   int id{0};
@@ -38,6 +44,23 @@ inline utl::optional<int&> Find(utl::array<int, 3>& values, int value) {
   }
   return utl::nullopt;
 }
+
+// Whether ValueOr() takes an argument of type T, so that the deleted overload
+// for a temporary can be checked at compile time.
+template <typename T, typename = void>
+struct OptionalRefValueOrTakesImpl : std::false_type {};
+template <typename T>
+struct OptionalRefValueOrTakesImpl<
+    T, std::void_t<decltype(std::declval<optional<int&>>().ValueOr(
+           std::declval<T>()))>> : std::true_type {};
+template <typename T>
+inline constexpr bool kOptionalRefValueOrTakes{
+    OptionalRefValueOrTakesImpl<T>::value};
+
+// An object with static storage, whose address the compiler knows. Static, not
+// inline nor local to its test: under UBSan GCC does not take the address of
+// either as a constant that is not null.
+static int constant_target{0};
 
 }  // namespace utl_test
 

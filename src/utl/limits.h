@@ -218,7 +218,7 @@ constexpr bool numeric_limits<Number>::is_integer;
 template <typename Number>
 constexpr int numeric_limits<Number>::digits;
 template <typename Number>
-// cpplint reports only the last line that names numeric_limits<>.
+// `cpplint` reports only the last line that names numeric_limits<>.
 // NOLINTNEXTLINE(build/include_what_you_use): utl's own, not <limits>
 constexpr int numeric_limits<Number>::digits10;
 #endif

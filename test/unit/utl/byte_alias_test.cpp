@@ -8,23 +8,15 @@
 #include <gtest/gtest.h>
 #include <utl/byte.h>
 
+#include "test/support/fixtures/unit/utl/byte_alias_fixture.h"
+
 namespace utl_test {
 namespace {
 
-/*
- * A write through a byte* into an int has to be seen by the next read of the
- * int. The compiler takes the int not to change by a write of another type,
- * unless that type may alias; the function stays out of line, so that the
- * compiler cannot see that both pointers point to the same.
+/*!
+ * Test that a write through a byte* into the int itself is seen by the read
+ * of the int after it, which gives 0, not the 1 an optimizer would keep.
  */
-[[gnu::noinline]] int WriteThroughBoth(int* number, utl::byte* bytes) {
-  *number = 1;
-  *bytes = utl::byte{};
-  return *number;
-}
-
-// Tests a byte* into the int itself, so that the read after the write through
-// it gives 0, not the 1 an optimizer would keep.
 TEST(ByteTest, AliasesAnObjectOfAnotherType) {
   int number{0};
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the case

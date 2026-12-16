@@ -6,11 +6,14 @@
 #ifndef UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_COMMAND_COMMAND_READER_FIXTURE_H_
 #define UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_COMMAND_COMMAND_READER_FIXTURE_H_
 
+#include <utl/command/command_reader.h>
 #include <utl/string_view.h>
 
 #include <string>
 
 namespace utl_test {
+
+using utl::CommandReader;
 
 inline std::string Text(utl::string_view view) {
   return std::string(view.data(), view.size());

@@ -18,18 +18,19 @@
 namespace utl_test {
 namespace {
 
-using utl::Error;
-using utl::ErrorGroup;
-
-// An error knows its group and its code, from its entry.
+/*!
+ * Test that an error knows its group and its code, from its entry.
+ */
 TEST(ErrorTest, HasGroupAndCode) {
   Error const error{AlphaError::kSecond};
   EXPECT_EQ(error.group(), kAlpha);
   EXPECT_EQ(error.code(), 1);
 }
 
-// The table of a group holds an entry per code, from 0 up to kCount, each with
-// the name of the group.
+/*!
+ * Test that the table of a group holds an entry per code, from 0 up to
+ * kCount, each with the name of the group.
+ */
 TEST(ErrorTest, TableHasAnEntryPerCode) {
   EXPECT_EQ(utl::ErrorTable<AlphaError>::kSize, 2u);
   Error const first{kAlphaErrors.entry(AlphaError::kFirst)};
@@ -40,8 +41,10 @@ TEST(ErrorTest, TableHasAnEntryPerCode) {
   EXPECT_EQ(second.code(), 1);
 }
 
-// Tests the table as the compiler sees it, as it is made when compiled, so that
-// it can lie in flash.
+/*!
+ * Test that the table is made when compiled, as the compiler sees it, so
+ * that it can lie in flash.
+ */
 TEST(ErrorTest, TableIsMadeWhenCompiled) {
   static_assert(kConstantTable.entry(AlphaError::kSecond)->code == 1,
                 "the entry of a code holds the code");
@@ -52,8 +55,11 @@ TEST(ErrorTest, TableIsMadeWhenCompiled) {
                 "kCount has an entry of its own");
 }
 
-// A code beyond kCount, as one cast from a byte read from a device, gets the
-// entry of kCount rather than whatever lies beyond the table.
+/*!
+ * Test that a code beyond kCount, as one cast from a byte read from a
+ * device, gets the entry of kCount rather than whatever lies beyond the
+ * table.
+ */
 TEST(ErrorTest, CodeBeyondCountIsCount) {
   auto const beyond{static_cast<AlphaError>(7)};
   static_assert(kConstantTable.entry(static_cast<AlphaError>(7)) ==
@@ -64,8 +70,11 @@ TEST(ErrorTest, CodeBeyondCountIsCount) {
   EXPECT_EQ(Printed(error), "alpha: 2");
 }
 
-// kCount is no code, but an Error of it has an entry all the same: it prints
-// and compares as a code of its group, and reads nothing beyond the table.
+/*!
+ * Test that kCount, though no code, has an entry all the same: an Error of
+ * it prints and compares as a code of its group, and reads nothing beyond
+ * the table.
+ */
 TEST(ErrorTest, CountHasAnEntry) {
   Error const count{AlphaError::kCount};
   EXPECT_EQ(count.group(), kAlpha);
@@ -75,7 +84,9 @@ TEST(ErrorTest, CountHasAnEntry) {
   EXPECT_EQ(Printed(count), "alpha: 2");
 }
 
-// A code is the entry of its table.
+/*!
+ * Test that an Error of a code equals the Error of its entry in its table.
+ */
 TEST(ErrorTest, CodeIsItsEntry) {
   EXPECT_EQ(Error{AlphaError::kSecond},
             Error{kAlphaErrors.entry(AlphaError::kSecond)});
@@ -83,7 +94,10 @@ TEST(ErrorTest, CodeIsItsEntry) {
             Error{kBetaErrors.entry(BetaError::kFirst)});
 }
 
-// Equal only if group and code are; codes of two groups may overlap.
+/*!
+ * Test that two errors are equal only if group and code are, as the codes of
+ * two groups may overlap.
+ */
 TEST(ErrorTest, ComparesGroupAndCode) {
   Error const alpha_first{AlphaError::kFirst};
   EXPECT_EQ(alpha_first, AlphaError::kFirst);
@@ -93,13 +107,18 @@ TEST(ErrorTest, ComparesGroupAndCode) {
   EXPECT_EQ((Error{kBetaErrors.entry(BetaError::kFirst)}), BetaError::kFirst);
 }
 
-// The group is its address: an error made in another file is equal.
+/*!
+ * Test that an error made in another file is equal, as the group is its
+ * address.
+ */
 TEST(ErrorTest, EqualAcrossTranslationUnits) {
   EXPECT_EQ(MakeAlphaSecondElsewhere(), AlphaError::kSecond);
 }
 
-// Tests a code of another group assigned to an Error, as a code converts to an
-// Error implicitly.
+/*!
+ * Test that a code of another group can be assigned to an Error, as a code
+ * converts to an Error implicitly.
+ */
 TEST(ErrorTest, IsAssignable) {
   // = rather than braces: what is checked is that a code converts implicitly.
   // NOLINTNEXTLINE(house-braced-var-init): T-3, braces take explicit too
@@ -108,7 +127,9 @@ TEST(ErrorTest, IsAssignable) {
   EXPECT_EQ(error, BetaError::kFirst);
 }
 
-// A group whose texts are on says what went wrong.
+/*!
+ * Test that an error of a group whose texts are on says what went wrong.
+ */
 TEST(ErrorTest, SaysWhatWentWrong) {
   UseAlphaMessages();
   EXPECT_STREQ(
@@ -117,7 +138,10 @@ TEST(ErrorTest, SaysWhatWentWrong) {
   EXPECT_EQ(Printed(AlphaError::kFirst), "alpha: alpha first");
 }
 
-// A code beyond a group's table of texts prints as a code, and has no text.
+/*!
+ * Test that a code beyond a group's table of texts prints as a code, and has
+ * no text.
+ */
 TEST(ErrorTest, CodeBeyondTheTexts) {
   UseAlphaMessages();
   Error const seventh{&kAlphaUnknownEntry};
@@ -126,8 +150,10 @@ TEST(ErrorTest, CodeBeyondTheTexts) {
   EXPECT_STREQ(reinterpret_cast<char const*>(seventh.Message()), "");
 }
 
-// A group is the address of its name, not its words: another array that
-// says "alpha" is another group.
+/*!
+ * Test that another array that says "alpha" is another group, as a group is
+ * the address of its name, not its words.
+ */
 TEST(ErrorTest, SameWordsAreAnotherGroup) {
   static char const kOtherAlpha[] = "alpha";
   static utl::ErrorEntry const kOtherFirst{kOtherAlpha, 0};
@@ -135,8 +161,10 @@ TEST(ErrorTest, SameWordsAreAnotherGroup) {
   EXPECT_NE(Error{&kOtherFirst}, AlphaError::kFirst);
 }
 
-// An error is its entry: another entry of the same group and code is another
-// error, as two tables of one group would be.
+/*!
+ * Test that another entry of the same group and code is another error, as
+ * two tables of one group would be, since an error is its entry.
+ */
 TEST(ErrorTest, OtherEntryIsAnotherError) {
   static utl::ErrorEntry const kAlsoFirst{kAlphaErrorGroup, 0};
   Error const also_first{&kAlsoFirst};
@@ -145,8 +173,10 @@ TEST(ErrorTest, OtherEntryIsAnotherError) {
   EXPECT_NE(also_first, AlphaError::kFirst);
 }
 
-// A group whose texts are off prints its code, every digit of it, and has an
-// empty text.
+/*!
+ * Test that an error of a group whose texts are off prints its code, every
+ * digit of it, and has an empty text.
+ */
 TEST(ErrorTest, PrintsCodeWithoutTexts) {
   EXPECT_STREQ(
       reinterpret_cast<char const*>(Error{BetaError::kFirst}.Message()), "");
@@ -156,7 +186,10 @@ TEST(ErrorTest, PrintsCodeWithoutTexts) {
   EXPECT_EQ(Printed(Error{&kBetaUnknownEntries[2]}), "beta: 255");
 }
 
-// Turning the texts on twice keeps one entry: the list does not loop.
+/*!
+ * Test that turning the texts on twice keeps one entry, so that the list
+ * does not loop.
+ */
 TEST(ErrorTest, TextsTurnedOnTwice) {
   UseAlphaMessages();
   UseAlphaMessages();
@@ -164,7 +197,10 @@ TEST(ErrorTest, TextsTurnedOnTwice) {
   EXPECT_EQ(Printed(BetaError::kFirst), "beta: 0");
 }
 
-// The groups of the library itself, each turned on by a function of its own.
+/*!
+ * Test that the groups of the library itself say what went wrong, each
+ * turned on by a function of its own.
+ */
 TEST(ErrorTest, LibraryGroupsSayWhatWentWrong) {
   utl::UseIndexMessages();
   utl::UseOptionalMessages();

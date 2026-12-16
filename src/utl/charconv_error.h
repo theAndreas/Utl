@@ -44,7 +44,8 @@ extern char const kCharconvErrorGroup[] PROGMEM;
 /*! \brief The entries of the codes of a CharconvError. */
 extern ErrorTable<CharconvError> const kCharconvErrors PROGMEM;
 
-/*! \brief Returns the table of a CharconvError, for argument-dependent lookup.
+/*!
+ * \brief Returns the table of a CharconvError, for argument-dependent lookup.
  */
 constexpr ErrorTable<CharconvError> const& GetErrorTable(CharconvError) {
   return kCharconvErrors;

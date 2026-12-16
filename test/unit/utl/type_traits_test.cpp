@@ -12,27 +12,36 @@
 namespace utl_test {
 namespace {
 
-// Tests a class with a public base of its own, the case the trait is for.
+/*!
+ * Test that a public base of a class's own, the case the trait is for, is its
+ * base.
+ */
 TEST(IsBaseOfTest, IsTrueOfABase) { EXPECT_TRUE((IsBaseOf<Parent, Child>())); }
 
-// Tests a base two steps up, which the class's own list of bases does not
-// name.
+/*!
+ * Test that a base two steps up, which the class's own list of bases does not
+ * name, is a base.
+ */
 TEST(IsBaseOfTest, IsTrueOfABaseOfABase) {
   struct Grandchild : Child {};
 
   EXPECT_TRUE((IsBaseOf<Parent, Grandchild>()));
 }
 
-// Tests a private base, to which no pointer converts outside the class, but
-// which is a base all the same.
+/*!
+ * Test that a private base, to which no pointer converts outside the class,
+ * is a base all the same.
+ */
 TEST(IsBaseOfTest, IsTrueOfAPrivateBase) {
   class Hidden : Parent {};
 
   EXPECT_TRUE((IsBaseOf<Parent, Hidden>()));
 }
 
-// Tests a base reached along two paths, to which no pointer converts, as it is
-// ambiguous, but which is a base all the same.
+/*!
+ * Test that a base reached along two paths, to which no pointer converts, as
+ * it is ambiguous, is a base all the same.
+ */
 TEST(IsBaseOfTest, IsTrueOfAnAmbiguousBase) {
   struct Left : Parent {};
   struct Right : Parent {};
@@ -41,31 +50,43 @@ TEST(IsBaseOfTest, IsTrueOfAnAmbiguousBase) {
   EXPECT_TRUE((IsBaseOf<Parent, Diamond>()));
 }
 
-// Tests a class and itself, which the standard counts as its own base.
+/*!
+ * Test that a class is its own base, as the standard counts it.
+ */
 TEST(IsBaseOfTest, IsTrueOfTheSameClass) {
   EXPECT_TRUE((IsBaseOf<Parent, Parent>()));
 }
 
-// Tests a const base and a volatile class, whose qualifiers change nothing.
+/*!
+ * Test that the qualifiers of a const base and a volatile class change
+ * nothing.
+ */
 TEST(IsBaseOfTest, IsTrueOfAConstOrVolatileClass) {
   EXPECT_TRUE((IsBaseOf<Parent const, Child volatile>()));
 }
 
-// Tests the two classes the other way round: a base does not derive from the
-// class that derives from it.
+/*!
+ * Test that a base, the two classes taken the other way round, does not
+ * derive from the class that derives from it.
+ */
 TEST(IsBaseOfTest, IsFalseOfADerivedClass) {
   EXPECT_FALSE((IsBaseOf<Child, Parent>()));
 }
 
-// Tests a class with no base in common with the other.
+/*!
+ * Test that a class is no base of another with which it has no base in
+ * common.
+ */
 TEST(IsBaseOfTest, IsFalseOfAnUnrelatedClass) {
   struct Unrelated {};
 
   EXPECT_FALSE((IsBaseOf<Parent, Unrelated>()));
 }
 
-// Tests a union and itself, which, though a class type, is not its own base,
-// as a union has no bases.
+/*!
+ * Test that a union, though a class type, is not its own base, as a union
+ * has no bases.
+ */
 TEST(IsBaseOfTest, IsFalseOfTheSameUnion) {
   union Variant {
     int number;
@@ -75,13 +96,17 @@ TEST(IsBaseOfTest, IsFalseOfTheSameUnion) {
   EXPECT_FALSE((IsBaseOf<Variant, Variant>()));
 }
 
-// Tests a type that is no class with itself, which the rule for a class and
-// itself does not reach.
+/*!
+ * Test that a type that is no class is not its own base, as the rule for a
+ * class and itself does not reach it.
+ */
 TEST(IsBaseOfTest, IsFalseOfTheSameTypeThatIsNoClass) {
   EXPECT_FALSE((IsBaseOf<int, int>()));
 }
 
-// Tests the value where the compiler computes it, both true and false.
+/*!
+ * Test that the compiler computes the value, both true and false.
+ */
 TEST(IsBaseOfTest, IsAConstantExpression) {
   static_assert(utl::is_base_of<Parent, Child>::value, "a constant");
   static_assert(!utl::is_base_of<Child, Parent>::value, "a constant");

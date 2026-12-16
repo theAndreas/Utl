@@ -7,12 +7,17 @@
 #define UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_FLASH_SPAN_FIXTURE_H_
 
 #include <avr/pgmspace.h>
+#include <utl/array.h>
 #include <utl/flash_span.h>
+#include <utl/index_error.h>
 
 #include <cstdint>
 #include <vector>
 
 namespace utl_test {
+
+using utl::flash_span;
+using utl::IndexError;
 
 // Elements of each width that is read apart: 1, 2 and 4 bytes, and 3, which
 // memcpy_P() reads; one without a default constructor.
@@ -37,6 +42,30 @@ inline constexpr uint16_t kSteps[] PROGMEM{100, 200, 400};
 inline constexpr Color kColors[] PROGMEM{{255, 0, 0}, {0, 128, 255}};
 // NOLINTNEXTLINE(modernize-avoid-c-arrays)
 inline constexpr PinNumber kPins[] PROGMEM{PinNumber{2}, PinNumber{13}};
+// NOLINTNEXTLINE(modernize-avoid-c-arrays)
+inline constexpr int32_t kWideOffsets[] PROGMEM{-70000, 70000};
+
+// Two bytes, trivially copyable but not trivial, with private members: GCC's
+// -Wclass-memaccess refuses either in a memcpy to its type.
+class OpaqueOption {
+ public:
+  enum class Kind : uint8_t { kFlag, kNumber };
+  constexpr OpaqueOption(char name, Kind kind) : name_{name}, kind_{kind} {}
+  [[nodiscard]] char GetName() const { return name_; }
+  [[nodiscard]] Kind GetKind() const { return kind_; }
+
+ private:
+  char name_;
+  Kind kind_;
+};
+
+// NOLINTNEXTLINE(modernize-avoid-c-arrays)
+inline constexpr OpaqueOption kOpaqueOptions[] PROGMEM{
+    OpaqueOption{'a', OpaqueOption::Kind::kFlag},
+    OpaqueOption{'b', OpaqueOption::Kind::kNumber}};
+
+inline constexpr utl::array<uint8_t, 3> kFlashArray PROGMEM{{7, 8, 9}};
+inline constexpr utl::array<uint8_t, 0> kEmptyFlashArray PROGMEM{};
 
 // The elements of `elements`, each read in turn by a range-based for.
 template <typename T>

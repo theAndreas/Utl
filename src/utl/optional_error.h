@@ -36,7 +36,8 @@ extern char const kOptionalErrorGroup[] PROGMEM;
 /*! \brief The entries of the codes of a OptionalError. */
 extern ErrorTable<OptionalError> const kOptionalErrors PROGMEM;
 
-/*! \brief Returns the table of a OptionalError, for argument-dependent lookup.
+/*!
+ * \brief Returns the table of a OptionalError, for argument-dependent lookup.
  */
 constexpr ErrorTable<OptionalError> const& GetErrorTable(OptionalError) {
   return kOptionalErrors;

@@ -6,11 +6,8 @@
 #include <gtest/gtest.h>
 #include <utl/inplace_function.h>
 #include <utl/optional.h>
-#include <utl/overload.h>
 #include <utl/spsc_queue.h>
 #include <utl/string_view.h>
-#include <utl/variant.h>
-#include <utl/variant_error.h>
 
 #include <cstdint>
 #include <type_traits>
@@ -20,21 +17,21 @@
 namespace utl_test {
 namespace {
 
-using utl::monostate;
-using utl::Overload;
-using utl::variant;
-using utl::VariantError;
-
-// Tests the size of two variants as the compiler sees it, for the RAM each
-// takes on the AVR.
+/*!
+ * Test that two variants take, as the compiler sees their size, one byte beside
+ * their largest alternative, for the RAM each takes on the AVR.
+ */
 TEST_F(VariantTest, TakesOneByteBesideItsLargestAlternative) {
   // An index of 1 byte beside the largest alternative.
   static_assert(sizeof(variant<uint8_t, uint16_t>) == 4);
   static_assert(sizeof(Event) == 8);
 }
 
-// Tests a variant of trivially copyable alternatives and one of an
-// alternative that is not, as the compiler sees them.
+/*!
+ * Test that a variant of trivially copyable alternatives is trivially copyable
+ * and one of an alternative that is not trivially copyable is not, as the
+ * compiler sees them.
+ */
 TEST_F(VariantTest, IsTriviallyCopyableWhereEveryAlternativeIs) {
   // Trivially copyable when every alternative is, so that a spsc_queue takes
   // it.
@@ -44,8 +41,10 @@ TEST_F(VariantTest, IsTriviallyCopyableWhereEveryAlternativeIs) {
   static_assert(!std::is_trivially_destructible_v<Mixed>);
 }
 
-// Tests an alternative neither copied nor moved, one only moved and one only
-// copied, each of which leaves its mark on the traits of the variant.
+/*!
+ * Test that an alternative neither copied nor moved, one only moved and one
+ * only copied each leave their mark on the traits of the variant.
+ */
 TEST_F(VariantTest, CopiesAndMovesOnlyWhereEveryAlternativeCan) {
   // Copied only where each alternative is, and moved where each is, or else
   // copied, so that a trait, as a container asks it, tells the truth; assigned
@@ -66,8 +65,10 @@ TEST_F(VariantTest, CopiesAndMovesOnlyWhereEveryAlternativeCan) {
   static_assert(sizeof(variant<uint8_t, MovedOnly>) == 2);
 }
 
-// Tests a constant variant made, asked, compared and visited when compiled,
-// as each of these functions is constexpr.
+/*!
+ * Test that a constant variant is made, asked, compared and visited when
+ * compiled, as each of these functions is constexpr.
+ */
 TEST_F(VariantTest, IsMadeAskedAndReadWhenCompiled) {
   constexpr Event kTick{Tick{5}};
 
@@ -86,8 +87,10 @@ TEST_F(VariantTest, IsMadeAskedAndReadWhenCompiled) {
                            [](Tick const& tick) { return tick.ms; })) == 5);
 }
 
-// Tests a variant made without a value, which holds a 0 of its first
-// alternative and not what its bytes held before.
+/*!
+ * Test that a variant made without a value holds a 0 of its first alternative,
+ * and not what its bytes held before.
+ */
 TEST_F(VariantTest, HoldsTheFirstAlternativeValueInitializedByDefault) {
   // Of an alternative that is not trivially copyable, so that the compiler
   // makes it when running, as a test of coverage counts it, and not before.
@@ -98,8 +101,10 @@ TEST_F(VariantTest, HoldsTheFirstAlternativeValueInitializedByDefault) {
   EXPECT_EQ(*value.get_if<uint8_t>(), 0);
 }
 
-// Tests a variant of either message, which index() and holds_alternative()
-// tell apart.
+/*!
+ * Test that index() and holds_alternative() tell a variant of either message
+ * apart.
+ */
 TEST_F(VariantTest, HoldsTheAlternativeItIsMadeOf) {
   Event const press{KeyPress{3}};
   Event const tick{Tick{1000}};
@@ -112,8 +117,10 @@ TEST_F(VariantTest, HoldsTheAlternativeItIsMadeOf) {
   EXPECT_FALSE(tick.holds_alternative<KeyPress>());
 }
 
-// Tests a uint16_t, which the uint8_t would narrow and so goes to the
-// uint32_t, and a bool, which goes to the bool and not to the int32_t.
+/*!
+ * Test that a uint16_t, which the uint8_t would narrow, goes to the uint32_t,
+ * and that a bool goes to the bool and not to the int32_t.
+ */
 TEST_F(VariantTest, ChoosesTheAlternativeAsAnOverloadWould) {
   variant<uint8_t, uint32_t> const widened{uint16_t{300}};
   variant<int32_t, bool> const exact{true};
@@ -123,8 +130,10 @@ TEST_F(VariantTest, ChoosesTheAlternativeAsAnOverloadWould) {
   EXPECT_TRUE(exact.holds_alternative<bool>());
 }
 
-// Tests, when compiled, the values that make a variant and those that do not,
-// as the overload an alternative would be and the narrowing decide.
+/*!
+ * Test that the overload an alternative would be and the narrowing decide, when
+ * compiled, which values make a variant and which do not.
+ */
 TEST_F(VariantTest, IsMadeOnlyOfAValueThatConvertsWithoutNarrowing) {
   // Made of a value only where one alternative takes it as an overload would,
   // and none narrows it: an int16_t makes the int32_t of a variant of a
@@ -137,11 +146,12 @@ TEST_F(VariantTest, IsMadeOnlyOfAValueThatConvertsWithoutNarrowing) {
   static_assert(!std::is_convertible_v<Event, KeyPress>);
 }
 
-void DoNothing() {}
-
-// A pointer makes no bool, as in C++20: a text makes the string_view and a
-// function the inplace_function, though either is a pointer that converts to
-// a bool. SelfCheck shows it on avr-gcc 7.3, which alone would take the bool.
+/*!
+ * Test that a pointer makes no bool, as in C++20: a text makes the string_view
+ * and a function the inplace_function, though either is a pointer that converts
+ * to a bool. SelfCheck shows it on avr-gcc 7.3, which alone would take the
+ * bool.
+ */
 TEST_F(VariantTest, MakesNoBoolOfAPointer) {
   struct Member {
     int value;
@@ -161,7 +171,9 @@ TEST_F(VariantTest, MakesNoBoolOfAPointer) {
   EXPECT_TRUE(flag.holds_alternative<bool>());
 }
 
-// A class goes to the alternative it converts to, never to the bool.
+/*!
+ * Test that a class goes to the alternative it converts to, never to the bool.
+ */
 TEST_F(VariantTest, GivesAClassTheAlternativeItConvertsTo) {
   // Implicit, as the conversion is what is tested (C-4).
   struct Flag {
@@ -187,8 +199,10 @@ TEST_F(VariantTest, GivesAClassTheAlternativeItConvertsTo) {
   EXPECT_TRUE(text.holds_alternative<char const*>());
 }
 
-// Tests, when compiled, the values a bool alternative takes and those it
-// refuses as they would narrow to it.
+/*!
+ * Test that a bool alternative, when compiled, takes the values that do not
+ * narrow to it and refuses those that would.
+ */
 TEST_F(VariantTest, MakesABoolOnlyOfWhatDoesNotNarrowToIt) {
   enum class Level : uint8_t { kLow, kHigh };
 
@@ -200,13 +214,11 @@ TEST_F(VariantTest, MakesABoolOnlyOfWhatDoesNotNarrowToIt) {
   static_assert(!std::is_constructible_v<variant<bool, Level>, int>);
 }
 
-// A vector of GCC and clang: an odd type, of no class and no number, which
-// the rule of a bool alternative must not stop the build at, beside a bool or
-// not.
-using Lanes = uint8_t __attribute__((vector_size(4)));
-
-// Tests such a vector alone among the alternatives and beside a bool, where
-// the rule of the bool looks at it.
+/*!
+ * Test that a variant takes a vector of GCC and clang, an odd type of no class
+ * and no number, alone among the alternatives and beside a bool, where the rule
+ * of the bool looks at it.
+ */
 TEST_F(VariantTest, TakesAnOddTypeBesideABoolOrNot) {
   Lanes const lanes{1, 2, 3, 4};
 
@@ -217,8 +229,10 @@ TEST_F(VariantTest, TakesAnOddTypeBesideABoolOrNot) {
   EXPECT_EQ(beside.index(), 1u);
 }
 
-// Tests a pointer by type and one by index, which are the same, and a
-// write through the one that the other then reads.
+/*!
+ * Test that a pointer by type and one by index are the same, and that a write
+ * through the one is what the other then reads.
+ */
 TEST_F(VariantTest, GivesTheAlternativeByTypeOrIndex) {
   Event press{KeyPress{3}};
 
@@ -229,8 +243,11 @@ TEST_F(VariantTest, GivesTheAlternativeByTypeOrIndex) {
   EXPECT_EQ(press.get_if<KeyPress>()->key, 4);
 }
 
-// Tests the alternative not held, by type and by index, of either message
-// and through a const reference, so that a caller can ask before reading.
+/*!
+ * Test that the alternative not held gives null, by type and by index, of
+ * either message and through a const reference, so that a caller can ask before
+ * reading.
+ */
 TEST_F(VariantTest, GivesNullForAnotherAlternative) {
   Event press{KeyPress{3}};
   Event tick{Tick{1000}};
@@ -244,8 +261,10 @@ TEST_F(VariantTest, GivesNullForAnotherAlternative) {
   EXPECT_EQ(constant.get_if<1>(), nullptr);
 }
 
-// Tests the alternative held, by type and by index, of a named variant and
-// of a temporary, whose copy outlives it.
+/*!
+ * Test that get() returns a copy of the alternative held, by type and by index,
+ * of a named variant and of a temporary, whose copy outlives it.
+ */
 TEST_F(VariantTest, GetReturnsACopyOfTheAlternative) {
   Event const tick{Tick{1000}};
 
@@ -254,8 +273,10 @@ TEST_F(VariantTest, GetReturnsACopyOfTheAlternative) {
   EXPECT_EQ(Event{KeyPress{7}}.get<KeyPress>().ValueOr(KeyPress{0}).key, 7);
 }
 
-// Tests the alternative not held, by type and by index, for which there is
-// no value to give but the error.
+/*!
+ * Test that get() of the alternative not held, by type and by index, gives the
+ * error, as there is no value to give.
+ */
 TEST_F(VariantTest, GetReturnsWrongAlternativeForAnother) {
   Event const tick{Tick{1000}};
 
@@ -263,8 +284,10 @@ TEST_F(VariantTest, GetReturnsWrongAlternativeForAnother) {
   EXPECT_EQ(tick.get<0>().status(), VariantError::kWrongAlternative);
 }
 
-// Tests one visitor on either message, of which each reaches its own lambda
-// and returns what that lambda returns.
+/*!
+ * Test that one visitor on either message reaches the lambda of each, and that
+ * visit() returns what that lambda returns.
+ */
 TEST_F(VariantTest, VisitCallsTheVisitorWithTheAlternative) {
   auto const describe{Overload([](KeyPress const& press) { return press.key; },
                                [](Tick const&) { return uint8_t{0xff}; })};
@@ -275,8 +298,10 @@ TEST_F(VariantTest, VisitCallsTheVisitorWithTheAlternative) {
   EXPECT_EQ(tick.visit(describe), 0xff);
 }
 
-// Tests a visitor that takes the alternative by reference and changes it in
-// the variant, not in a copy.
+/*!
+ * Test that a visitor that takes the alternative by reference changes it in the
+ * variant, not in a copy.
+ */
 TEST_F(VariantTest, VisitGivesAVisitorTheAlternativeToChange) {
   Event tick{Tick{1000}};
 
@@ -286,8 +311,10 @@ TEST_F(VariantTest, VisitGivesAVisitorTheAlternativeToChange) {
   EXPECT_EQ(tick.get_if<Tick>()->ms, 1005u);
 }
 
-// Tests a visitor that returns a reference into the alternative, through
-// which a write reaches the variant, and not the lambda of the other.
+/*!
+ * Test that a write through a reference into the alternative, which a visitor
+ * returns, reaches the variant, and not the lambda of the other.
+ */
 TEST_F(VariantTest, VisitPassesOnAReferenceTheVisitorReturns) {
   Event tick{Tick{1000}};
   uint32_t spare{0};
@@ -301,8 +328,10 @@ TEST_F(VariantTest, VisitPassesOnAReferenceTheVisitorReturns) {
   EXPECT_EQ(spare, 0u);
 }
 
-// Tests a temporary of either message, whose alternative a visitor may
-// move from, and a named variant, whose it may not.
+/*!
+ * Test that the alternative of a temporary of either message is given as an
+ * rvalue, which a visitor may move from, and that of a named variant not.
+ */
 TEST_F(VariantTest, VisitGivesTheAlternativeOfATemporaryAsAnRvalue) {
   auto const kind{Overload(
       [](KeyPress&&) { return 'r'; }, [](KeyPress const&) { return 'l'; },
@@ -314,8 +343,10 @@ TEST_F(VariantTest, VisitGivesTheAlternativeOfATemporaryAsAnRvalue) {
   EXPECT_EQ(named.visit(kind), 'l');
 }
 
-// Tests a const rvalue, as a cast of a const variant gives, a kind of its own
-// beside the const variant and the temporary.
+/*!
+ * Test that a const rvalue, as a cast of a const variant gives, is visited, a
+ * kind of its own beside the const variant and the temporary.
+ */
 TEST_F(VariantTest, VisitsAConstTemporaryWithAVisitorThatReturnsAValue) {
   Event const named{Tick{7}};
 
@@ -326,8 +357,10 @@ TEST_F(VariantTest, VisitsAConstTemporaryWithAVisitorThatReturnsAValue) {
   EXPECT_EQ(ms, 7u);
 }
 
-// Tests an equal message, another key of the same, and the same number in
-// the other message, which must not compare equal either.
+/*!
+ * Test that an equal message compares equal, and that another key of the same
+ * and the same number in the other message do not.
+ */
 TEST_F(VariantTest, ComparesByAlternativeAndValue) {
   Event const press{KeyPress{3}};
 
@@ -337,49 +370,27 @@ TEST_F(VariantTest, ComparesByAlternativeAndValue) {
   EXPECT_FALSE(press != (Event{KeyPress{3}}));
 }
 
-// What an == may give, as the standard asks of an alternative: no bool, but
-// one it converts to. Of a Kind each, so that the == of two alternatives give
-// two types, neither of which converts to the other. Implicit, as the
-// conversion is what is tested (C-4).
-template <int Kind>
-struct Verdict {
-  // NOLINTNEXTLINE(google-explicit-constructor)
-  constexpr operator bool() const { return equal; }  // NOLINT(runtime/explicit)
-
-  bool equal;
-};
-struct Length {
-  friend constexpr Verdict<0> operator==(Length a, Length b) {
-    return Verdict<0>{a.mm == b.mm};
-  }
-
-  uint16_t mm;
-};
-struct Weight {
-  friend constexpr Verdict<1> operator==(Weight a, Weight b) {
-    return Verdict<1>{a.g == b.g};
-  }
-
-  uint16_t g;
-};
-using Measure = variant<Length, Weight>;
-
-// Tests the == and the != of such alternatives, when compiled and when
-// running, though their two == give no type in common.
+/*!
+ * Test that == and != compare alternatives whose == gives no bool but a type
+ * that converts to one, when compiled and when running, though their two ==
+ * give no type in common.
+ */
 TEST_F(VariantTest, ComparesAlternativesWhoseEqualityGivesNoBool) {
-  static_assert(Measure{Length{3}} == Measure{Length{3}});
-  static_assert(Measure{Length{3}} != Measure{Length{4}});
-  static_assert(Measure{Weight{3}} != Measure{Length{3}});
+  static_assert(Measure{MeasuredLength{3}} == Measure{MeasuredLength{3}});
+  static_assert(Measure{MeasuredLength{3}} != Measure{MeasuredLength{4}});
+  static_assert(Measure{MeasuredWeight{3}} != Measure{MeasuredLength{3}});
 
-  Measure const weight{Weight{250}};
+  Measure const weight{MeasuredWeight{250}};
 
-  EXPECT_EQ(weight, (Measure{Weight{250}}));
-  EXPECT_NE(weight, (Measure{Weight{300}}));
-  EXPECT_NE(weight, (Measure{Length{250}}));
+  EXPECT_EQ(weight, (Measure{MeasuredWeight{250}}));
+  EXPECT_NE(weight, (Measure{MeasuredWeight{300}}));
+  EXPECT_NE(weight, (Measure{MeasuredLength{250}}));
 }
 
-// Tests an assignment of a value of the other alternative, which the
-// variant then holds in place of the first.
+/*!
+ * Test that a variant assigned a value of the other alternative then holds it
+ * in place of the first.
+ */
 TEST_F(VariantTest, TakesAnotherAlternativeWhenAssigned) {
   Event event{KeyPress{3}};
 
@@ -389,8 +400,11 @@ TEST_F(VariantTest, TakesAnotherAlternativeWhenAssigned) {
   EXPECT_EQ(event.get_if<Tick>()->ms, 20u);
 }
 
-// Destroyed and made anew, as is an alternative that is not trivially
-// copyable, and so no longer trivially copyable itself.
+/*!
+ * Test that an alternative that cannot be assigned is destroyed and made anew,
+ * as is one that is not trivially copyable, and so the variant is no longer
+ * trivially copyable itself.
+ */
 TEST_F(VariantTest, AssignsAnAlternativeThatCannotBeAssigned) {
   // Trivially copyable, but not assignable, as its key never changes: a
   // message as a sketch may write it, which the variant has to hold.
@@ -412,8 +426,10 @@ TEST_F(VariantTest, AssignsAnAlternativeThatCannotBeAssigned) {
   EXPECT_EQ(message.get_if<Fixed>()->key, 2);
 }
 
-// A const alternative, held, copied, assigned over and made in place; read
-// through a pointer to const.
+/*!
+ * Test that a const alternative is held, copied, assigned over and made in
+ * place, and read through a pointer to const.
+ */
 TEST_F(VariantTest, HoldsAConstAlternative) {
   variant<uint8_t const, char> value{uint8_t{3}};
   variant<uint8_t const, char> const copy{value};
@@ -425,8 +441,10 @@ TEST_F(VariantTest, HoldsAConstAlternative) {
   EXPECT_EQ(*value.get_if<0>(), 4);
 }
 
-// visit() gives a const alternative out as declared, so that a visitor
-// cannot write it.
+/*!
+ * Test that visit() gives a const alternative out as declared, so that a
+ * visitor cannot write it.
+ */
 TEST_F(VariantTest, VisitsAConstAlternativeAsDeclared) {
   variant<uint8_t const, char> constant{uint8_t{5}};
   auto const kind{
@@ -438,8 +456,10 @@ TEST_F(VariantTest, VisitsAConstAlternativeAsDeclared) {
   EXPECT_EQ(seen, 'c');
 }
 
-// Of a temporary, a const alternative is moved out as a const rvalue, never
-// as one that could be moved from.
+/*!
+ * Test that the const alternative of a temporary is moved out as a const
+ * rvalue, never as one that could be moved from.
+ */
 TEST_F(VariantTest, VisitsTheConstAlternativeOfATemporaryAsDeclared) {
   using Constant = variant<uint8_t const, char>;
   auto const kind{Overload(
@@ -455,48 +475,42 @@ TEST_F(VariantTest, VisitsTheConstAlternativeOfATemporaryAsDeclared) {
   EXPECT_EQ(of_const_temporary, 'c');
 }
 
-// Tests a const class that the variant copies by its constructor and
-// destroys when another alternative is assigned over it.
+/*!
+ * Test that the variant copies a const class by its constructor, and destroys
+ * it when another alternative is assigned over it.
+ */
 TEST_F(VariantTest, HoldsAConstAlternativeThatIsNotTriviallyCopyable) {
-  variant<Counted const, uint8_t> value{Counted{5}};
-  variant<Counted const, uint8_t> const copy{value};
+  variant<CountedAlternative const, uint8_t> value{CountedAlternative{5}};
+  variant<CountedAlternative const, uint8_t> const copy{value};
 
   value = uint8_t{1};
 
-  EXPECT_EQ(Counted::alive, 1);
-  EXPECT_EQ(copy.get_if<Counted const>()->value, 5);
+  EXPECT_EQ(CountedAlternative::alive, 1);
+  EXPECT_EQ(copy.get_if<CountedAlternative const>()->value, 5);
 }
 
-// A copy constructor of its own and the compiler's assignment, which GCC
-// calls deprecated where it is named (-Wdeprecated-copy of -Wextra): the
-// variant must not name it, or a build with -Werror stops at a warning from
-// inside the library.
-// NOLINTNEXTLINE(cppcoreguidelines-special-member-functions): C-3, the case
-struct Legacy {
-  static inline int copies{0};
-
-  explicit Legacy(int value_in) : value{value_in} {}
-  Legacy(Legacy const& other) : value{other.value} { ++copies; }
-
-  int value;
-};
-
-// Tests a copy of such a class, and an assignment of another alternative
-// over the original, which leaves the copy as it was.
+/*!
+ * Test that a class with a copy constructor of its own and the compiler's
+ * assignment, which the variant must not name, is copied, and that an
+ * assignment of another alternative over the original leaves the copy as it
+ * was.
+ */
 TEST_F(VariantTest, HoldsAnAlternativeWithTheCompilersAssignment) {
-  variant<Legacy, uint8_t> value{Legacy{5}};
-  int const copies_before{Legacy::copies};
-  variant<Legacy, uint8_t> const copy{value};
+  variant<LegacyCopyable, uint8_t> value{LegacyCopyable{5}};
+  int const copies_before{LegacyCopyable::copies};
+  variant<LegacyCopyable, uint8_t> const copy{value};
 
   value = uint8_t{1};
 
-  EXPECT_EQ(Legacy::copies, copies_before + 1);
-  EXPECT_EQ(copy.get_if<Legacy>()->value, 5);
+  EXPECT_EQ(LegacyCopyable::copies, copies_before + 1);
+  EXPECT_EQ(copy.get_if<LegacyCopyable>()->value, 5);
   EXPECT_EQ(*value.get_if<uint8_t>(), 1);
 }
 
-// Tests both messages pushed and popped in order, as an interrupt hands
-// them to loop(), and the queue empty after them.
+/*!
+ * Test that both messages are pushed and popped in order, as an interrupt hands
+ * them to loop(), and that the queue is empty after them.
+ */
 TEST_F(VariantTest, PassesThroughASpscQueue) {
   utl::spsc_queue<Event, 4> events;
 
@@ -514,36 +528,42 @@ TEST_F(VariantTest, PassesThroughASpscQueue) {
   EXPECT_FALSE(none.HasValue());
 }
 
-// Tests a copy, made once by the constructor of the alternative, which
-// lives on after the original holds another alternative.
+/*!
+ * Test that a copy is made once, by the constructor of the alternative, and
+ * lives on after the original holds another alternative.
+ */
 TEST_F(VariantTest, CopiesAnAlternativeThatIsNotTriviallyCopyable) {
-  Mixed original{Counted{5}};
-  int const copies_before{Counted::copies};
+  Mixed original{CountedAlternative{5}};
+  int const copies_before{CountedAlternative::copies};
 
   Mixed const copy{original};
   original = uint8_t{1};
 
-  EXPECT_EQ(Counted::copies, copies_before + 1);
-  EXPECT_EQ(Counted::alive, 1);
-  EXPECT_EQ(copy.get_if<Counted>()->value, 5);
+  EXPECT_EQ(CountedAlternative::copies, copies_before + 1);
+  EXPECT_EQ(CountedAlternative::alive, 1);
+  EXPECT_EQ(copy.get_if<CountedAlternative>()->value, 5);
 }
 
-// Tests a move, made once by the move constructor of the alternative and
-// never by its copy constructor.
+/*!
+ * Test that a move is made once, by the move constructor of the alternative,
+ * and never by its copy constructor.
+ */
 TEST_F(VariantTest, MovesAnAlternativeThatIsNotTriviallyCopyable) {
-  Mixed original{Counted{5}};
-  int const copies_before{Counted::copies};
-  int const moves_before{Counted::moves};
+  Mixed original{CountedAlternative{5}};
+  int const copies_before{CountedAlternative::copies};
+  int const moves_before{CountedAlternative::moves};
 
   Mixed const moved{static_cast<Mixed&&>(original)};
 
-  EXPECT_EQ(Counted::moves, moves_before + 1);
-  EXPECT_EQ(Counted::copies, copies_before);
-  EXPECT_EQ(moved.get_if<Counted>()->value, 5);
+  EXPECT_EQ(CountedAlternative::moves, moves_before + 1);
+  EXPECT_EQ(CountedAlternative::copies, copies_before);
+  EXPECT_EQ(moved.get_if<CountedAlternative>()->value, 5);
 }
 
-// Tests a move of an alternative whose copy constructor is deleted, which
-// the move must not name.
+/*!
+ * Test that a move of an alternative whose copy constructor is deleted does not
+ * name it.
+ */
 TEST_F(VariantTest, MovesAnAlternativeThatCannotBeCopied) {
   variant<uint8_t, MovedOnly> original{MovedOnly{5}};
 
@@ -553,8 +573,10 @@ TEST_F(VariantTest, MovesAnAlternativeThatCannotBeCopied) {
   EXPECT_EQ(moved.get_if<MovedOnly>()->key, 5);
 }
 
-// Tests a move of an alternative whose move constructor is deleted, which
-// the variant makes by its copy constructor instead.
+/*!
+ * Test that a move of an alternative whose move constructor is deleted is made
+ * by its copy constructor instead.
+ */
 TEST_F(VariantTest, CopiesAnAlternativeThatCannotBeMovedWhenMoved) {
   CopiedOnly const five{5};
   variant<uint8_t, CopiedOnly> original{five};
@@ -565,133 +587,157 @@ TEST_F(VariantTest, CopiesAnAlternativeThatCannotBeMovedWhenMoved) {
   EXPECT_EQ(moved.get_if<CopiedOnly>()->key, 5);
 }
 
-// Tests a number assigned over a class, whose destructor the variant must
-// call before the number takes its bytes.
+/*!
+ * Test that the variant calls the destructor of a class that a number is
+ * assigned over before the number takes its bytes.
+ */
 TEST_F(VariantTest, DestroysTheAlternativeItHeldWhenAssigned) {
-  Mixed value{Counted{5}};
+  Mixed value{CountedAlternative{5}};
   Mixed const number{uint8_t{2}};
 
   value = number;
 
-  EXPECT_EQ(Counted::alive, 0);
+  EXPECT_EQ(CountedAlternative::alive, 0);
   EXPECT_EQ(*value.get_if<uint8_t>(), 2);
 }
 
-// Tests a class assigned from another variant over a number, which the
-// variant makes anew by its copy constructor.
+/*!
+ * Test that a class assigned from another variant over a number is made anew by
+ * its copy constructor.
+ */
 TEST_F(VariantTest, CopiesTheAlternativeOfAnotherWhenAssigned) {
   Mixed value{uint8_t{2}};
-  Mixed const counted{Counted{5}};
-  int const copies_before{Counted::copies};
+  Mixed const counted{CountedAlternative{5}};
+  int const copies_before{CountedAlternative::copies};
 
   value = counted;
 
-  EXPECT_EQ(Counted::copies, copies_before + 1);
-  EXPECT_EQ(Counted::alive, 2);
-  EXPECT_EQ(value.get_if<Counted>()->value, 5);
+  EXPECT_EQ(CountedAlternative::copies, copies_before + 1);
+  EXPECT_EQ(CountedAlternative::alive, 2);
+  EXPECT_EQ(value.get_if<CountedAlternative>()->value, 5);
 }
 
-// Tests a move assignment of a class that has no assignment of its own,
-// which the variant makes anew by its move constructor, without a copy.
+/*!
+ * Test that a move assignment of a class that has no assignment of its own
+ * makes it anew by its move constructor, without a copy.
+ */
 TEST_F(VariantTest, MovesTheAlternativeOfAnotherWhenAssigned) {
-  Mixed value{Counted{5}};
-  Mixed counted{Counted{6}};
-  int const copies_before{Counted::copies};
-  int const moves_before{Counted::moves};
+  Mixed value{CountedAlternative{5}};
+  Mixed counted{CountedAlternative{6}};
+  int const copies_before{CountedAlternative::copies};
+  int const moves_before{CountedAlternative::moves};
 
   value = static_cast<Mixed&&>(counted);
 
-  EXPECT_EQ(Counted::moves, moves_before + 1);
-  EXPECT_EQ(Counted::copies, copies_before);
-  EXPECT_EQ(Counted::alive, 2);
-  EXPECT_EQ(value.get_if<Counted>()->value, 6);
+  EXPECT_EQ(CountedAlternative::moves, moves_before + 1);
+  EXPECT_EQ(CountedAlternative::copies, copies_before);
+  EXPECT_EQ(CountedAlternative::alive, 2);
+  EXPECT_EQ(value.get_if<CountedAlternative>()->value, 6);
 }
 
-// Tests a copy assignment where both hold the class, which has no
-// assignment, so that the variant destroys its own and copies the other.
+/*!
+ * Test that a copy assignment where both hold the class, which has no
+ * assignment, destroys its own and copies the other.
+ */
 TEST_F(VariantTest, CopiesTheAlternativeOfTheSameTypeWhenAssigned) {
-  Mixed value{Counted{5}};
-  Mixed const other{Counted{6}};
-  int const copies_before{Counted::copies};
+  Mixed value{CountedAlternative{5}};
+  Mixed const other{CountedAlternative{6}};
+  int const copies_before{CountedAlternative::copies};
 
   value = other;
 
-  EXPECT_EQ(Counted::copies, copies_before + 1);
-  EXPECT_EQ(Counted::alive, 2);
-  EXPECT_EQ(value.get_if<Counted>()->value, 6);
+  EXPECT_EQ(CountedAlternative::copies, copies_before + 1);
+  EXPECT_EQ(CountedAlternative::alive, 2);
+  EXPECT_EQ(value.get_if<CountedAlternative>()->value, 6);
 }
 
-// Tests the == of a class held, and the same number in the other
-// alternative, which is not equal.
+/*!
+ * Test that == compares a class held by its value, and that the same number in
+ * the other alternative is not equal.
+ */
 TEST_F(VariantTest, ComparesAlternativesThatAreNotTriviallyCopyable) {
-  Mixed const five{Counted{5}};
+  Mixed const five{CountedAlternative{5}};
 
-  EXPECT_EQ(five, (Mixed{Counted{5}}));
-  EXPECT_NE(five, (Mixed{Counted{6}}));
+  EXPECT_EQ(five, (Mixed{CountedAlternative{5}}));
+  EXPECT_NE(five, (Mixed{CountedAlternative{6}}));
   EXPECT_NE(five, (Mixed{uint8_t{5}}));
 }
 
-// The least: one alternative, which it always holds.
+/*!
+ * Test that a variant of the least, one alternative, which it always holds, is
+ * copied, and that the copy keeps its value when the original is assigned
+ * another.
+ */
 TEST_F(VariantTest, CopiesASingleAlternative) {
-  variant<Counted> one{Counted{5}};
+  variant<CountedAlternative> one{CountedAlternative{5}};
 
-  variant<Counted> const copy{one};
-  one = variant<Counted>{Counted{6}};
+  variant<CountedAlternative> const copy{one};
+  one = variant<CountedAlternative>{CountedAlternative{6}};
 
-  EXPECT_EQ(copy, (variant<Counted>{Counted{5}}));
-  EXPECT_EQ(Counted::alive, 2);
+  EXPECT_EQ(copy, (variant<CountedAlternative>{CountedAlternative{5}}));
+  EXPECT_EQ(CountedAlternative::alive, 2);
 }
 
-// Tests an assignment where the one alternative is held on both sides,
-// which replaces the value and leaves one of it alive.
+/*!
+ * Test that an assignment where the one alternative is held on both sides
+ * replaces the value and leaves one of it alive.
+ */
 TEST_F(VariantTest, AssignsASingleAlternative) {
-  variant<Counted> one{Counted{5}};
+  variant<CountedAlternative> one{CountedAlternative{5}};
 
-  one = variant<Counted>{Counted{6}};
+  one = variant<CountedAlternative>{CountedAlternative{6}};
 
   EXPECT_EQ(one.index(), 0u);
-  EXPECT_EQ(one.get_if<Counted>()->value, 6);
-  EXPECT_EQ(Counted::alive, 1);
+  EXPECT_EQ(one.get_if<CountedAlternative>()->value, 6);
+  EXPECT_EQ(CountedAlternative::alive, 1);
 }
 
-// Tests a visitor of one lambda, as a variant of one alternative needs no
-// more.
+/*!
+ * Test that a visitor of one lambda visits a variant of one alternative, which
+ * needs no more.
+ */
 TEST_F(VariantTest, VisitsASingleAlternative) {
-  variant<Counted> const one{Counted{5}};
+  variant<CountedAlternative> const one{CountedAlternative{5}};
 
-  int const seen{
-      one.visit([](Counted const& counted) { return counted.value; })};
+  int const seen{one.visit(
+      [](CountedAlternative const& counted) { return counted.value; })};
 
   EXPECT_EQ(seen, 5);
 }
 
-// Tests a copy and a move assignment from itself, which must not destroy
-// the value before reading it.
+/*!
+ * Test that a copy and a move assignment from itself do not destroy the value
+ * before reading it.
+ */
 TEST_F(VariantTest, KeepsItsAlternativeWhenAssignedItself) {
-  Mixed value{Counted{5}};
+  Mixed value{CountedAlternative{5}};
   Mixed& same{value};
 
   value = same;
   value = static_cast<Mixed&&>(same);
 
-  EXPECT_EQ(value.get_if<Counted>()->value, 5);
-  EXPECT_EQ(Counted::alive, 1);
+  EXPECT_EQ(value.get_if<CountedAlternative>()->value, 5);
+  EXPECT_EQ(CountedAlternative::alive, 1);
 }
 
-// Tests a visitor on a class held, beside a lambda of the number it does
-// not hold.
+/*!
+ * Test that a visitor reaches a class held, beside a lambda of the number it
+ * does not hold.
+ */
 TEST_F(VariantTest, VisitsAnAlternativeThatIsNotTriviallyCopyable) {
-  Mixed const value{Counted{5}};
+  Mixed const value{CountedAlternative{5}};
 
-  int const seen{value.visit(
-      Overload([](uint8_t number) { return 0 + number; },
-               [](Counted const& counted) { return counted.value; }))};
+  int const seen{value.visit(Overload(
+      [](uint8_t number) { return 0 + number; },
+      [](CountedAlternative const& counted) { return counted.value; }))};
 
   EXPECT_EQ(seen, 5);
 }
 
-// Tests emplace() by index over the other message, which returns a
-// reference to the value made in the variant.
+/*!
+ * Test that emplace() by index over the other message returns a reference to
+ * the value made in the variant.
+ */
 TEST_F(VariantTest, EmplaceMakesTheAlternativeAtAnIndex) {
   Event event{KeyPress{3}};
 
@@ -702,8 +748,10 @@ TEST_F(VariantTest, EmplaceMakesTheAlternativeAtAnIndex) {
   EXPECT_EQ(tick.ms, 20u);
 }
 
-// Tests emplace() by type of a class that is neither copied nor moved,
-// made in place of its two arguments.
+/*!
+ * Test that emplace() by type makes a class that is neither copied nor moved in
+ * place, of its two arguments.
+ */
 TEST_F(VariantTest, EmplaceMakesTheAlternativeOfATypeFromItsArguments) {
   variant<uint8_t, Pinned> spot;
 
@@ -715,8 +763,10 @@ TEST_F(VariantTest, EmplaceMakesTheAlternativeOfATypeFromItsArguments) {
   EXPECT_EQ(pinned.tick.ms, 3u);
 }
 
-// Tests emplace() without arguments over the other message, which leaves
-// a 0 and not what its bytes held.
+/*!
+ * Test that emplace() without arguments over the other message leaves a 0, and
+ * not what its bytes held.
+ */
 TEST_F(VariantTest, EmplaceValueInitializesWithoutArguments) {
   Event event{Tick{20}};
 
@@ -725,37 +775,45 @@ TEST_F(VariantTest, EmplaceValueInitializesWithoutArguments) {
   EXPECT_EQ(event.get_if<KeyPress>()->key, 0);
 }
 
-// Tests emplace() of a number over a class, whose destructor it calls
-// first.
+/*!
+ * Test that emplace() of a number over a class calls its destructor first.
+ */
 TEST_F(VariantTest, EmplaceDestroysTheAlternativeItHeld) {
-  Mixed value{Counted{5}};
+  Mixed value{CountedAlternative{5}};
 
   value.emplace<uint8_t>(uint8_t{7});
 
-  EXPECT_EQ(Counted::alive, 0);
+  EXPECT_EQ(CountedAlternative::alive, 0);
   EXPECT_EQ(*value.get_if<uint8_t>(), 7);
 }
 
-// Tests emplace() of the class already held, which destroys the old value
-// before it makes the new one in its place.
+/*!
+ * Test that emplace() of the class already held destroys the old value before
+ * it makes the new one in its place.
+ */
 TEST_F(VariantTest, EmplaceReplacesAnAlternativeOfTheSameType) {
-  Mixed value{Counted{5}};
+  Mixed value{CountedAlternative{5}};
 
-  value.emplace<Counted>(6);
+  value.emplace<CountedAlternative>(6);
 
-  EXPECT_EQ(Counted::alive, 1);
-  EXPECT_EQ(value.get_if<Counted>()->value, 6);
+  EXPECT_EQ(CountedAlternative::alive, 1);
+  EXPECT_EQ(value.get_if<CountedAlternative>()->value, 6);
 }
 
-// Tests a monostate when compiled: no value, one byte, and in a variant of a
-// byte no more than the index beside it.
+/*!
+ * Test that a monostate, as the compiler sees it, has no value and one byte,
+ * and in a variant of a byte takes no more than the index beside it.
+ */
 TEST(MonostateTest, TakesOneByteOfNoValue) {
   static_assert(sizeof(monostate) == 1);
   static_assert(std::is_trivially_copyable_v<monostate>);
   static_assert(sizeof(variant<monostate, uint8_t>) == 2);
 }
 
-// Tests two monostates, which have no value to differ in, when compiled too.
+/*!
+ * Test that two monostates, which have no value to differ in, are equal, when
+ * compiled too.
+ */
 TEST(MonostateTest, EqualsEveryOther) {
   static_assert(monostate{} == monostate{});
   static_assert(!(monostate{} != monostate{}));
@@ -767,7 +825,10 @@ TEST(MonostateTest, EqualsEveryOther) {
   EXPECT_FALSE(a != b);
 }
 
-// Empty by default: no message yet.
+/*!
+ * Test that a variant with a monostate first is empty by default: no message
+ * yet.
+ */
 TEST_F(VariantTest, HoldsAMonostateFirstByDefault) {
   variant<monostate, KeyPress, Tick> const event;
 
@@ -775,7 +836,10 @@ TEST_F(VariantTest, HoldsAMonostateFirstByDefault) {
   EXPECT_NE(event.get_if<monostate>(), nullptr);
 }
 
-// The first type that has no default constructor, behind a monostate.
+/*!
+ * Test that a variant whose first type has no default constructor is made by
+ * default behind a monostate.
+ */
 TEST_F(VariantTest, MakesTypesWithoutADefaultConstructorDefaultConstructible) {
   variant<monostate, Pinned> const spot;
 
@@ -783,8 +847,10 @@ TEST_F(VariantTest, MakesTypesWithoutADefaultConstructorDefaultConstructible) {
   EXPECT_EQ(spot.get_if<Pinned>(), nullptr);
 }
 
-// Tests two variants without a message, which are equal, and one with a
-// message, which is not.
+/*!
+ * Test that two variants without a message are equal, and that one with a
+ * message is not.
+ */
 TEST_F(VariantTest, ComparesTwoThatHoldAMonostateEqual) {
   variant<monostate, KeyPress> const none;
   variant<monostate, KeyPress> const press{KeyPress{3}};
@@ -793,8 +859,10 @@ TEST_F(VariantTest, ComparesTwoThatHoldAMonostateEqual) {
   EXPECT_NE(none, press);
 }
 
-// Tests a visitor with a lambda of the monostate, which a variant without
-// a message reaches.
+/*!
+ * Test that a variant without a message reaches the lambda of the monostate in
+ * a visitor.
+ */
 TEST_F(VariantTest, VisitsAMonostate) {
   variant<monostate, KeyPress> const none;
 

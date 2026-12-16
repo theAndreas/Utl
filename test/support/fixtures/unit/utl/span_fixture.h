@@ -6,9 +6,13 @@
 #ifndef UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_SPAN_FIXTURE_H_
 #define UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_SPAN_FIXTURE_H_
 
+#include <utl/index_error.h>
 #include <utl/span.h>
 
 namespace utl_test {
+
+using utl::IndexError;
+using utl::span;
 
 inline int Sum(utl::span<int const> values) {
   int sum{0};

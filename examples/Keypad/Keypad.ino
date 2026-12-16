@@ -68,7 +68,7 @@ uint8_t volatile dropped{0};
 uint8_t reported{0};
 
 // The interrupt's own.
-uint8_t last_pins{kKeyMask};  // all up, pulled high
+uint8_t last_pins{kKeyMask};  // All up, pulled high
 uint16_t last_press{0};
 
 // The last keys entered, at most as many as the code has.
@@ -96,7 +96,7 @@ void Enter(char key) {
   if (entered.size() == kCodeLength) {
     entered.erase(entered.begin());
   }
-  static_cast<void>(entered.push_back(key));  // room was made above
+  static_cast<void>(entered.push_back(key));  // Room was made above
   Serial.print(key);
   if (Matches(entered, utl::flash_span<char>{kCode})) {
     kOnMatch();
@@ -133,8 +133,8 @@ void setup() {
   for (uint8_t key{0}; key < kKeyCount; ++key) {
     pinMode(static_cast<uint8_t>(kFirstPin + key), INPUT_PULLUP);
   }
-  utl::Bit<uint8_t>::SetBits(PCMSK0, kKeyMask);   // pins 8 to 11 raise PCINT0
-  utl::Bit<uint8_t>::SetBits(PCICR, _BV(PCIE0));  // and PCINT0 is on
+  utl::Bit<uint8_t>::SetBits(PCMSK0, kKeyMask);   // Pins 8 to 11 raise PCINT0
+  utl::Bit<uint8_t>::SetBits(PCICR, _BV(PCIE0));  // And PCINT0 is on
   lock.Close();
 }
 

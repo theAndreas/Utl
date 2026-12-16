@@ -6,8 +6,10 @@
 #ifndef UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_CHARCONV_FIXTURE_H_
 #define UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_CHARCONV_FIXTURE_H_
 
+#include <gtest/gtest.h>
 #include <utl/array.h>
 #include <utl/charconv.h>
+#include <utl/charconv_error.h>
 #include <utl/status.h>
 
 #include <charconv>
@@ -17,6 +19,8 @@
 #include <string>
 
 namespace utl_test {
+
+using utl::CharconvError;
 
 // What to_chars() writes for `value`, or the error as "error".
 template <typename T>
@@ -70,6 +74,25 @@ inline float Standard(std::string const& text) {
   static_cast<void>(
       std::from_chars(text.data(), text.data() + text.size(), value));
   return value;
+}
+
+// Every value of a type of up to 16 bits, in each base that matters on a
+// panel, written and read back.
+template <typename T>
+void RoundTripEveryValue(uint8_t base) {
+  using Limits = std::numeric_limits<T>;
+  // Sign-extended on purpose: every value of T, as an int64_t.
+  // NOLINTNEXTLINE(bugprone-signed-char-misuse)
+  for (int64_t i{Limits::min()}; i <= Limits::max(); ++i) {
+    T const value{static_cast<T>(i)};
+    utl::array<char, 20> buffer{};
+    char* const end{
+        utl::to_chars(buffer.data(), buffer.data() + buffer.size(), value, base)
+            .value()};
+    T back{};
+    ASSERT_EQ(utl::from_chars(buffer.data(), end, back, base).ptr, end);
+    ASSERT_EQ(back, value) << i << " base " << base;
+  }
 }
 
 }  // namespace utl_test

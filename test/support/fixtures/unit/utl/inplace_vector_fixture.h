@@ -7,11 +7,16 @@
 #define UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_INPLACE_VECTOR_FIXTURE_H_
 
 #include <gtest/gtest.h>
+#include <utl/index_error.h>
 #include <utl/inplace_vector.h>
 
+#include <cstdint>
 #include <vector>
 
 namespace utl_test {
+
+using utl::IndexError;
+using utl::inplace_vector;
 
 // An element that is not trivially copyable, and counts how many of it
 // live, so that each made is destroyed exactly once.
@@ -43,6 +48,9 @@ struct CountedElement {
 
   int value;
 };
+
+using Bytes = inplace_vector<uint8_t, 4>;
+using Objects = inplace_vector<CountedElement, 4>;
 
 inline std::vector<int> Values(
     utl::inplace_vector<CountedElement, 4> const& objects) {

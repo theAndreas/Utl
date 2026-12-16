@@ -14,17 +14,16 @@
 
 #include "test/support/alpha_error.h"
 #include "test/support/beta_error.h"
+#include "test/support/fixtures/unit/utl/status_fixture.h"
 #include "test/support/string_print.h"
 
 namespace utl_test {
 namespace {
 
-using utl::Error;
-using utl::Result;
-using utl::Status;
-
-// Tests the status of success, made by Ok() or by default, whose text is
-// "ok".
+/*!
+ * Test that the status of success, made by Ok() or by default, has no error,
+ * and "ok" as its text.
+ */
 TEST(StatusTest, OkHasNoError) {
   Status const ok{Status::Ok()};
   EXPECT_TRUE(ok.IsOk());
@@ -33,8 +32,10 @@ TEST(StatusTest, OkHasNoError) {
   EXPECT_STREQ(reinterpret_cast<char const*>(ok.Message()), "ok");
 }
 
-// Tests a status of an error, which compares with a code and with an Error,
-// either way round, and is unequal to one of another group and to ok.
+/*!
+ * Test that a status of an error compares with a code and with an Error,
+ * either way round, and is unequal to one of another group and to ok.
+ */
 TEST(StatusTest, HoldsItsError) {
   Status const status{AlphaError::kSecond};
   EXPECT_FALSE(status.IsOk());
@@ -47,7 +48,10 @@ TEST(StatusTest, HoldsItsError) {
   EXPECT_NE(status, Status::Ok());
 }
 
-// The text of a group whose texts are on, and none of one whose are not.
+/*!
+ * Test that the message of an error is the text of a group whose texts are
+ * on, and none of one whose are not.
+ */
 TEST(StatusTest, MessageOfAnError) {
   UseAlphaMessages();
   EXPECT_STREQ(
@@ -57,22 +61,23 @@ TEST(StatusTest, MessageOfAnError) {
       reinterpret_cast<char const*>(Status{BetaError::kFirst}.Message()), "");
 }
 
-Status SetAlpha() { return AlphaError::kFirst; }
-Result<void> SetBeta() { return BetaError::kFirst; }
-
-// A Status may be dropped without a warning, as a sketch drops the status of
-// SetText(); the tests are built with -Werror, so a [[nodiscard]] back on the
-// type fails this file.
+/*!
+ * Test that a Status may be dropped without a warning, as a sketch drops the
+ * status of SetText(); the tests are built with -Werror, so a [[nodiscard]]
+ * back on the type fails this file.
+ */
 TEST(StatusTest, MayBeDropped) {
-  SetAlpha();
-  SetBeta();
+  StatusToDrop();
+  ResultOfVoidToDrop();
 }
 
-/*
- * Tests what a status prints, and the count of what it printed.
- * - Ok prints "ok".
- * - An error of a group whose texts are on prints the group and the text.
- * - One of a group whose texts are off prints the group and the code.
+/*!
+ * Test that a status prints ok or its error, and gives the count of what it
+ * printed.
+ *
+ * - Ok prints "ok"
+ * - an error of a group whose texts are on prints the group and the text
+ * - one of a group whose texts are off prints the group and the code
  */
 TEST(StatusTest, PrintsOkOrTheError) {
   StringPrint ok;
@@ -88,16 +93,20 @@ TEST(StatusTest, PrintsOkOrTheError) {
   EXPECT_EQ(beta.text, "beta: 0");
 }
 
-// Tests ok followed by a function that returns a Status and by one that
-// returns a Result, whose outcome the chain gives.
+/*!
+ * Test that ok followed by a function that returns a Status and by one that
+ * returns a Result gives the outcome of the function.
+ */
 TEST(StatusTest, AndThenGoesOnWhenOk) {
   EXPECT_EQ(Status::Ok().AndThen([] { return Status{AlphaError::kSecond}; }),
             AlphaError::kSecond);
   EXPECT_EQ(Status::Ok().AndThen([] { return Result<int>{5}; }).ValueOr(0), 5);
 }
 
-// Tests an error followed by a function that returns a Status and by one that
-// returns a Result: neither is called, and the error passes on.
+/*!
+ * Test that an error followed by a function that returns a Status and by one
+ * that returns a Result calls neither, and passes the error on.
+ */
 TEST(StatusTest, AndThenStopsAtAnError) {
   int calls{0};
   Status const stopped{Status{AlphaError::kFirst}.AndThen([&calls] {
@@ -111,8 +120,10 @@ TEST(StatusTest, AndThenStopsAtAnError) {
   EXPECT_EQ(no_value.status(), AlphaError::kFirst);
 }
 
-// Tests an error the function is handed and turns into ok, and ok, for which
-// the function is not called.
+/*!
+ * Test that OrElse() hands an error to the function, which turns it into ok,
+ * and does not call the function for ok.
+ */
 TEST(StatusTest, OrElseGetsTheErrorAndRecovers) {
   Status const recovered{
       Status(AlphaError::kFirst).OrElse([](Error const& error) {
@@ -129,8 +140,10 @@ TEST(StatusTest, OrElseGetsTheErrorAndRecovers) {
   EXPECT_EQ(calls, 0);
 }
 
-// Tests a function that sees the error and passes it on unchanged, and is not
-// called for ok.
+/*!
+ * Test that InspectError() calls a function that sees the error, passes the
+ * error on unchanged, and does not call the function for ok.
+ */
 TEST(StatusTest, InspectErrorLooksAndPassesOn) {
   int seen{0};
   auto const count{[&seen](Error const& error) {
@@ -144,8 +157,10 @@ TEST(StatusTest, InspectErrorLooksAndPassesOn) {
   EXPECT_EQ(seen, 0);
 }
 
-// Tests an error said in another group, by a function that returns a code,
-// and ok, which passes on as it is.
+/*!
+ * Test that MapError() says an error in another group, by a function that
+ * returns a code, and passes ok on as it is.
+ */
 TEST(StatusTest, MapErrorSaysItInAnotherGroup) {
   auto const to_beta{[](Error const&) { return BetaError::kFirst; }};
   Status const failed{AlphaError::kFirst};
@@ -157,8 +172,10 @@ TEST(StatusTest, MapErrorSaysItInAnotherGroup) {
       BetaError::kFirst);
 }
 
-// Tests a function called for an error and not for ok, which ends a chain, so
-// that nothing is left to drop.
+/*!
+ * Test that ConsumeError() calls a function for an error and not for ok, and
+ * ends a chain, so that nothing is left to drop.
+ */
 TEST(StatusTest, ConsumeErrorEndsAChain) {
   int seen{0};
   auto const count{[&seen](Error const&) { ++seen; }};
@@ -173,8 +190,10 @@ TEST(StatusTest, ConsumeErrorEndsAChain) {
   EXPECT_EQ(seen, 8);
 }
 
-// What the checks on what `f` returns let pass, at their edges; the cases
-// they stop lie in test/compile_fail/.
+/*!
+ * Test that the checks on what `f` returns let pass what they should, at
+ * their edges; the cases they stop lie in test/compile_fail/.
+ */
 TEST(StatusTest, FluentFunctionsTakeWhatTheyShould) {
   Status const failed{AlphaError::kFirst};
   // MapError(): an Error by reference is an Error.
@@ -189,8 +208,10 @@ TEST(StatusTest, FluentFunctionsTakeWhatTheyShould) {
       2);
 }
 
-// Tests status() of a temporary Result<void>, which gives a copy, not a
-// reference into what ends with the statement.
+/*!
+ * Test that status() of a temporary Result<void> gives a copy, not a
+ * reference into what ends with the statement.
+ */
 TEST(StatusTest, AResultOfVoidGivesItsStatusOfATemporaryAsACopy) {
   static_assert(std::is_same_v<decltype(Result<void>{}.status()), Status>);
 

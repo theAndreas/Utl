@@ -4,7 +4,6 @@
 // CommandReader: a line of a command, read from a Stream up to its end.
 
 #include <gtest/gtest.h>
-#include <utl/command/command_reader.h>
 
 #include <string>
 
@@ -14,9 +13,10 @@
 namespace utl_test {
 namespace {
 
-using utl::CommandReader;
-
-// Tests a reader that has read nothing yet: an empty line, not too long.
+/*!
+ * Test that a reader that has read nothing yet holds an empty line, which is
+ * not too long.
+ */
 TEST(CommandReaderTest, HoldsNoLineAtFirst) {
   CommandReader<8> const reader;
 
@@ -24,7 +24,10 @@ TEST(CommandReaderTest, HoldsNoLineAtFirst) {
   EXPECT_FALSE(reader.IsTooLong());
 }
 
-// Tests a whole line in the Stream at once, without its LF.
+/*!
+ * Test that a whole line that is in the Stream at once is read, without its
+ * LF.
+ */
 TEST(CommandReaderTest, ReadsALineUpToItsEnd) {
   StringStream in{"9 -A3\n"};
   CommandReader<8> reader;
@@ -35,8 +38,10 @@ TEST(CommandReaderTest, ReadsALineUpToItsEnd) {
   EXPECT_EQ(Text(reader.line()), "9 -A3");
 }
 
-// Tests a line that has not ended yet, as loop() finds it, which it must not
-// handle.
+/*!
+ * Test that a line that has not ended yet, as loop() finds it, is not read,
+ * as loop() must not handle it.
+ */
 TEST(CommandReaderTest, WaitsForTheEndOfALine) {
   StringStream in{"9 -A"};
   CommandReader<8> reader;
@@ -46,7 +51,10 @@ TEST(CommandReaderTest, WaitsForTheEndOfALine) {
   EXPECT_FALSE(read);
 }
 
-// Tests what line() holds while the end of a line has not come yet.
+/*!
+ * Test that line() holds what was read of a line while its end has not come
+ * yet.
+ */
 TEST(CommandReaderTest, HoldsTheLineReadSoFar) {
   StringStream in{"9 -A"};
   CommandReader<8> reader;
@@ -56,8 +64,10 @@ TEST(CommandReaderTest, HoldsTheLineReadSoFar) {
   EXPECT_EQ(Text(reader.line()), "9 -A");
 }
 
-// Tests a line that outgrows the reader before its end has come, which a
-// sketch can see at once.
+/*!
+ * Test that a line that outgrows the reader is too long before its end has
+ * come, which a sketch can see at once.
+ */
 TEST(CommandReaderTest, SaysALineIsTooLongBeforeItsEnd) {
   StringStream in{"9 -A3 -M1"};
   CommandReader<4> reader;
@@ -68,10 +78,12 @@ TEST(CommandReaderTest, SaysALineIsTooLongBeforeItsEnd) {
   EXPECT_EQ(Text(reader.line()), "9 -A");
 }
 
-/*
- * Tests a line that comes in two parts, as a slow serial line brings it:
- * - the first part, without its end: no line yet;
- * - the rest, with its end: the whole line, its parts joined.
+/*!
+ * Test that a line that comes in two parts, as a slow serial line brings it,
+ * is read whole.
+ *
+ * - the first part, without its end: no line yet
+ * - the rest, with its end: the whole line, its parts joined
  */
 TEST(CommandReaderTest, GoesOnWithALineThatCameInParts) {
   StringStream in{"9 -A"};
@@ -85,8 +97,10 @@ TEST(CommandReaderTest, GoesOnWithALineThatCameInParts) {
   EXPECT_EQ(Text(reader.line()), "9 -A3");
 }
 
-// Tests two lines in the Stream at once, the second left in it for the next
-// call.
+/*!
+ * Test that of two lines in the Stream at once only the first is read, the
+ * second left in it for the next call.
+ */
 TEST(CommandReaderTest, ReadsNoFurtherThanTheEndOfALine) {
   StringStream in{"1\n2\n"};
   CommandReader<8> reader;
@@ -97,10 +111,11 @@ TEST(CommandReaderTest, ReadsNoFurtherThanTheEndOfALine) {
   EXPECT_EQ(in.available(), 2);
 }
 
-/*
- * Tests a line shorter than the one before it:
- * - a line of two chars, read;
- * - the next, of one, holds none of the one before.
+/*!
+ * Test that a line shorter than the one before it holds nothing of that one.
+ *
+ * - a line of two chars, read
+ * - the next, of one, holds none of the one before
  */
 TEST(CommandReaderTest, StartsTheNextLineAfterOneWasRead) {
   StringStream in{"12\n3\n"};
@@ -113,7 +128,10 @@ TEST(CommandReaderTest, StartsTheNextLineAfterOneWasRead) {
   EXPECT_EQ(Text(reader.line()), "3");
 }
 
-// Tests a line of its end alone, which a terminal sends on Enter.
+/*!
+ * Test that a line of its end alone, which a terminal sends on Enter, is read
+ * as an empty line.
+ */
 TEST(CommandReaderTest, ReadsAnEmptyLine) {
   StringStream in{"\n"};
   CommandReader<8> reader;
@@ -124,7 +142,10 @@ TEST(CommandReaderTest, ReadsAnEmptyLine) {
   EXPECT_EQ(Text(reader.line()), "");
 }
 
-// Tests a line exactly as long as the reader holds, which is not too long.
+/*!
+ * Test that a line exactly as long as the reader holds is kept whole, and is
+ * not too long.
+ */
 TEST(CommandReaderTest, KeepsALineAsLongAsItsSize) {
   StringStream in{"12345678\n"};
   CommandReader<8> reader;
@@ -135,8 +156,10 @@ TEST(CommandReaderTest, KeepsALineAsLongAsItsSize) {
   EXPECT_FALSE(reader.IsTooLong());
 }
 
-// Tests a line one char longer than the reader holds: its start kept, and it
-// marked as too long.
+/*!
+ * Test that of a line one char longer than the reader holds its start is
+ * kept, and that it is marked as too long.
+ */
 TEST(CommandReaderTest, CutsALineLongerThanItsSize) {
   StringStream in{"123456789\n"};
   CommandReader<8> reader;
@@ -147,10 +170,12 @@ TEST(CommandReaderTest, CutsALineLongerThanItsSize) {
   EXPECT_TRUE(reader.IsTooLong());
 }
 
-/*
- * Tests a line after one too long, which the long one must not spoil:
- * - a line of 9 chars for a reader of 8: read, too long;
- * - the next line: read whole, and not too long.
+/*!
+ * Test that a line after one too long is read as any other, as the long one
+ * must not spoil it.
+ *
+ * - a line of 9 chars for a reader of 8: read, too long
+ * - the next line: read whole, and not too long
  */
 TEST(CommandReaderTest, ReadsTheLineAfterOneTooLongAsAnyOther) {
   StringStream in{"123456789\n1\n"};
@@ -163,7 +188,10 @@ TEST(CommandReaderTest, ReadsTheLineAfterOneTooLongAsAnyOther) {
   EXPECT_FALSE(reader.IsTooLong());
 }
 
-// Tests a line ended by CR LF, as a terminal on Windows sends it.
+/*!
+ * Test that a line ended by CR LF, as a terminal on Windows sends it, is read
+ * without its CR.
+ */
 TEST(CommandReaderTest, DropsACarriageReturnBeforeTheEnd) {
   StringStream in{"9 -A3\r\n"};
   CommandReader<8> reader;
@@ -173,10 +201,12 @@ TEST(CommandReaderTest, DropsACarriageReturnBeforeTheEnd) {
   EXPECT_EQ(Text(reader.line()), "9 -A3");
 }
 
-/*
- * Tests a CR LF that comes apart, the CR at the end of one read:
- * - the line up to its CR: no line yet;
- * - the LF then: the line, without its CR.
+/*!
+ * Test that a CR LF that comes apart, the CR at the end of one read, is
+ * dropped as one that came whole.
+ *
+ * - the line up to its CR: no line yet
+ * - the LF then: the line, without its CR
  */
 TEST(CommandReaderTest, DropsACarriageReturnThatCameApartFromTheEnd) {
   StringStream in{"9 -A3\r"};
@@ -190,7 +220,9 @@ TEST(CommandReaderTest, DropsACarriageReturnThatCameApartFromTheEnd) {
   EXPECT_EQ(Text(reader.line()), "9 -A3");
 }
 
-// Tests a CR that no LF follows, which is a char of the line.
+/*!
+ * Test that a CR that no LF follows is kept, as it is a char of the line.
+ */
 TEST(CommandReaderTest, KeepsACarriageReturnWithinALine) {
   StringStream in{"1\r2\n"};
   CommandReader<8> reader;
@@ -200,10 +232,12 @@ TEST(CommandReaderTest, KeepsACarriageReturnWithinALine) {
   EXPECT_EQ(Text(reader.line()), "1\r2");
 }
 
-/*
- * Tests a CR at the end of one read that no LF follows in the next:
- * - the line up to its CR: no line yet;
- * - a char and the end then: the CR kept between them.
+/*!
+ * Test that a CR at the end of one read that no LF follows in the next is
+ * kept.
+ *
+ * - the line up to its CR: no line yet
+ * - a char and the end then: the CR kept between them
  */
 TEST(CommandReaderTest, KeepsACarriageReturnThatCameApartFromWhatFollows) {
   StringStream in{"1\r"};
@@ -216,8 +250,10 @@ TEST(CommandReaderTest, KeepsACarriageReturnThatCameApartFromWhatFollows) {
   EXPECT_EQ(Text(reader.line()), "1\r2");
 }
 
-// Tests a CR within a line that comes when the reader is full, which makes it
-// too long as any other char would.
+/*!
+ * Test that a CR within a line that comes when the reader is full makes the
+ * line too long, as any other char would.
+ */
 TEST(CommandReaderTest, CutsALineWhoseCarriageReturnFindsItFull) {
   StringStream in{"9 -A3\rX\n"};
   CommandReader<5> reader;
@@ -228,8 +264,10 @@ TEST(CommandReaderTest, CutsALineWhoseCarriageReturnFindsItFull) {
   EXPECT_TRUE(reader.IsTooLong());
 }
 
-// Tests two CRs before the end, of which only the one right before the LF
-// belongs to the end.
+/*!
+ * Test that of two CRs before the end only the one right before the LF is
+ * dropped, as only it belongs to the end.
+ */
 TEST(CommandReaderTest, DropsOnlyTheLastOfTwoCarriageReturns) {
   StringStream in{"1\r\r\n"};
   CommandReader<8> reader;
@@ -239,8 +277,10 @@ TEST(CommandReaderTest, DropsOnlyTheLastOfTwoCarriageReturns) {
   EXPECT_EQ(Text(reader.line()), "1\r");
 }
 
-// Tests a full reader whose line then ends with CR LF, which takes no room, so
-// that the line is not too long.
+/*!
+ * Test that a full reader whose line then ends with CR LF keeps the line as
+ * not too long, as the end takes no room.
+ */
 TEST(CommandReaderTest, KeepsALineAsLongAsItsSizeBeforeACarriageReturn) {
   StringStream in{"9 -A3\r\n"};
   CommandReader<5> reader;
@@ -251,8 +291,10 @@ TEST(CommandReaderTest, KeepsALineAsLongAsItsSizeBeforeACarriageReturn) {
   EXPECT_FALSE(reader.IsTooLong());
 }
 
-// Tests a byte above 127, as UTF-8 brings, which is a negative char where
-// char is signed.
+/*!
+ * Test that a byte above 127, as UTF-8 brings, is kept, though it is a
+ * negative char where char is signed.
+ */
 TEST(CommandReaderTest, KeepsAByteAbove127) {
   StringStream in{"T\xB0\n"};
   CommandReader<8> reader;

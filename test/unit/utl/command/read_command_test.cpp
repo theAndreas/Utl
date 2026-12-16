@@ -5,7 +5,6 @@
 
 #include <gtest/gtest.h>
 #include <stdint.h>
-#include <utl/command/read_command.h>
 #include <utl/string_view.h>
 
 #include <string>
@@ -15,12 +14,10 @@
 namespace utl_test {
 namespace {
 
-using utl::Command;
-using utl::kNoCommand;
-using utl::ReadCommand;
-using utl::string_view;
-
-// Tests a command with two options, which keep the space in front of them.
+/*!
+ * Test that of a command with two options both the number and the options are
+ * read, the options keeping the space in front of them.
+ */
 TEST(ReadCommandTest, ReadsTheNumberAndTheOptions) {
   Command const command{ReadCommand(string_view{"9 -A3 -M1"}, kLast)};
 
@@ -28,8 +25,10 @@ TEST(ReadCommandTest, ReadsTheNumberAndTheOptions) {
   EXPECT_EQ(Text(command.options), " -A3 -M1");
 }
 
-// Tests a line of the number alone, of two digits, with no space for options
-// to start at.
+/*!
+ * Test that a line of the number alone, of two digits, with no space for
+ * options to start at, is read as a command without options.
+ */
 TEST(ReadCommandTest, ReadsACommandWithoutOptions) {
   Command const command{ReadCommand(string_view{"12"}, kLast)};
 
@@ -37,74 +36,97 @@ TEST(ReadCommandTest, ReadsACommandWithoutOptions) {
   EXPECT_EQ(Text(command.options), "");
 }
 
-// Tests the number of the last command, which is still one.
+/*!
+ * Test that the number of the last command is still read as one.
+ */
 TEST(ReadCommandTest, ReadsTheLastCommand) {
   Command const command{ReadCommand(string_view{"12 -A"}, kLast)};
 
   EXPECT_EQ(command.number, 12);
 }
 
-// Tests the number one beyond the last command.
+/*!
+ * Test that the number one beyond the last command is read as no command.
+ */
 TEST(ReadCommandTest, ReadsNoCommandBeyondTheLast) {
   Command const command{ReadCommand(string_view{"13 -A"}, kLast)};
 
   EXPECT_EQ(command.number, kNoCommand);
 }
 
-// Tests 65537, beyond a word, which wrapped around in a byte or a word would
-// be command 1.
+/*!
+ * Test that 65537, beyond a word, is no command, as wrapped around in a byte
+ * or a word it would be command 1.
+ */
 TEST(ReadCommandTest, ReadsNoCommandOfManyDigits) {
   Command const command{ReadCommand(string_view{"65537"}, 255)};
 
   EXPECT_EQ(command.number, kNoCommand);
 }
 
-// Tests 256, one beyond a byte, for a last command of 255, so that only the
-// range of a byte refuses it.
+/*!
+ * Test that 256, one beyond a byte, is no command for a last command of 255,
+ * so that only the range of a byte refuses it.
+ */
 TEST(ReadCommandTest, ReadsNoCommandOneBeyondAByte) {
   Command const command{ReadCommand(string_view{"256"}, 255)};
 
   EXPECT_EQ(command.number, kNoCommand);
 }
 
-// Tests a last number of 0, for a sketch that has no command at all.
+/*!
+ * Test that a last number of 0, for a sketch that has no command at all,
+ * reads no command.
+ */
 TEST(ReadCommandTest, ReadsNoCommandWhereThereIsNone) {
   Command const command{ReadCommand(string_view{"1 -A3"}, 0)};
 
   EXPECT_EQ(command.number, kNoCommand);
 }
 
-// Tests 255 as the last command, the greatest a byte holds.
+/*!
+ * Test that 255 is read where it is the last command, as the greatest number
+ * a byte holds.
+ */
 TEST(ReadCommandTest, ReadsTheGreatestCommand) {
   Command const command{ReadCommand(string_view{"255"}, 255)};
 
   EXPECT_EQ(command.number, 255);
 }
 
-// Tests 0, the number no command can have, as it stands for none.
+/*!
+ * Test that 0 is read as no command, as it stands for none, so that no
+ * command can have it.
+ */
 TEST(ReadCommandTest, ReadsZeroAsNoCommand) {
   Command const command{ReadCommand(string_view{"0"}, kLast)};
 
   EXPECT_EQ(command.number, kNoCommand);
 }
 
-// Tests a number with zeros in front of it, which do not make it another.
+/*!
+ * Test that zeros in front of a number do not make it another.
+ */
 TEST(ReadCommandTest, ReadsLeadingZeros) {
   Command const command{ReadCommand(string_view{"0009"}, kLast)};
 
   EXPECT_EQ(command.number, 9);
 }
 
-// Tests a line that starts with a char other than a digit, though a number
-// follows.
+/*!
+ * Test that a line that starts with a char other than a digit is no command,
+ * though a number follows.
+ */
 TEST(ReadCommandTest, ReadsNoCommandFromALineWithoutDigits) {
   Command const command{ReadCommand(string_view{"x 9"}, kLast)};
 
   EXPECT_EQ(command.number, kNoCommand);
 }
 
-// Tests an empty line, as Enter alone sends, which has neither a number nor
-// options.
+/*!
+ * Test that an empty line, as Enter alone sends, has neither a number nor
+ * options.
+ */
 TEST(ReadCommandTest, ReadsNoCommandFromAnEmptyLine) {
   Command const command{ReadCommand(string_view{}, kLast)};
 
@@ -112,8 +134,10 @@ TEST(ReadCommandTest, ReadsNoCommandFromAnEmptyLine) {
   EXPECT_EQ(Text(command.options), "");
 }
 
-// Tests a char right behind the digits, which is skipped up to the first
-// space.
+/*!
+ * Test that a char right behind the digits ends the number, and is skipped
+ * up to the first space.
+ */
 TEST(ReadCommandTest, StopsTheNumberAtTheFirstCharNoDigit) {
   Command const command{ReadCommand(string_view{"9x -A3"}, kLast)};
 
@@ -121,8 +145,10 @@ TEST(ReadCommandTest, StopsTheNumberAtTheFirstCharNoDigit) {
   EXPECT_EQ(Text(command.options), " -A3");
 }
 
-// Tests an option right behind the number, without a space, which then is no
-// option.
+/*!
+ * Test that an option right behind the number, without a space, is no
+ * option.
+ */
 TEST(ReadCommandTest, TakesTheOptionsFromTheFirstSpaceOnly) {
   Command const command{ReadCommand(string_view{"9-A3"}, kLast)};
 

@@ -7,11 +7,17 @@
 #define UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_COMMAND_READ_COMMAND_FIXTURE_H_
 
 #include <stdint.h>
+#include <utl/command/read_command.h>
 #include <utl/string_view.h>
 
 #include <string>
 
 namespace utl_test {
+
+using utl::Command;
+using utl::kNoCommand;
+using utl::ReadCommand;
+using utl::string_view;
 
 inline constexpr uint8_t kLast{12};
 

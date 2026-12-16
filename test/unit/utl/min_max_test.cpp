@@ -15,15 +15,19 @@
 namespace utl_test {
 namespace {
 
-// Tests the type of the result: a copy, which does not dangle where an
-// argument was a temporary, as a reference would.
+/*!
+ * Test that the result is a copy, which does not dangle where an argument was
+ * a temporary, as a reference would.
+ */
 TEST(MinTest, GivesACopyThatCannotDangle) {
   static_assert(
       std::is_same_v<decltype(utl::Min(uint8_t{1}, uint8_t{2})), uint8_t>);
 }
 
-// Tests the lesser value as the first argument and as the second, so that its
-// place does not decide.
+/*!
+ * Test that the lesser value is given as the first argument and as the
+ * second, so that its place does not decide.
+ */
 TEST(MinTest, GivesTheLesserValue) {
   uint8_t const lesser{3};
   uint8_t const greater{7};
@@ -32,8 +36,10 @@ TEST(MinTest, GivesTheLesserValue) {
   EXPECT_EQ(utl::Min(greater, lesser), 3);
 }
 
-// Tests the edges of a signed type, -128 and 127, which a comparison of their
-// bits as unsigned would put the other way round.
+/*!
+ * Test that the edges of a signed type, -128 and 127, which a comparison of
+ * their bits as unsigned would put the other way round, compare as signed.
+ */
 TEST(MinTest, ComparesSignedValues) {
   int8_t const negative{-128};
   int8_t const positive{127};
@@ -42,8 +48,10 @@ TEST(MinTest, ComparesSignedValues) {
   EXPECT_EQ(utl::Min(negative, positive), -128);
 }
 
-// Tests a type with operator< and no other comparison, all the standard asks
-// of the type.
+/*!
+ * Test that a type with operator< and no other comparison, all the standard
+ * asks of the type, is compared by that operator.
+ */
 TEST(MinTest, ComparesATypeByItsLessOperator) {
   Rank const low{2, 'a'};
   Rank const high{8, 'b'};
@@ -52,8 +60,10 @@ TEST(MinTest, ComparesATypeByItsLessOperator) {
   EXPECT_EQ(utl::Min(high, low).name, 'a');
 }
 
-// Tests two values that compare equal but differ in their name, where the
-// first is given, as std::min gives it.
+/*!
+ * Test that of two values that compare equal but differ in their name, the
+ * first is given, as std::min gives it.
+ */
 TEST(MinTest, GivesTheFirstOfTwoEqualValues) {
   Rank const first{5, 'a'};
   Rank const second{5, 'b'};
@@ -63,22 +73,28 @@ TEST(MinTest, GivesTheFirstOfTwoEqualValues) {
   EXPECT_EQ(lesser.name, 'a');
 }
 
-// Tests the value where the compiler computes it, of a number and of a type
-// whose operator< is constexpr.
+/*!
+ * Test that the compiler computes the value, of a number and of a type whose
+ * operator< is constexpr.
+ */
 TEST(MinTest, IsComputedByTheCompiler) {
   static_assert(utl::Min(uint8_t{3}, uint8_t{7}) == 3);
   static_assert(utl::Min(Rank{9, 'a'}, Rank{4, 'b'}).value == 4);
 }
 
-// Tests the type of the result: a copy, which does not dangle where an
-// argument was a temporary, as a reference would.
+/*!
+ * Test that the result is a copy, which does not dangle where an argument was
+ * a temporary, as a reference would.
+ */
 TEST(MaxTest, GivesACopyThatCannotDangle) {
   static_assert(
       std::is_same_v<decltype(utl::Max(uint8_t{1}, uint8_t{2})), uint8_t>);
 }
 
-// Tests the greater value as the first argument and as the second, so that
-// its place does not decide.
+/*!
+ * Test that the greater value is given as the first argument and as the
+ * second, so that its place does not decide.
+ */
 TEST(MaxTest, GivesTheGreaterValue) {
   uint8_t const lesser{3};
   uint8_t const greater{7};
@@ -87,8 +103,10 @@ TEST(MaxTest, GivesTheGreaterValue) {
   EXPECT_EQ(utl::Max(greater, lesser), 7);
 }
 
-// Tests the edges of a signed type, -128 and 127, which a comparison of their
-// bits as unsigned would put the other way round.
+/*!
+ * Test that the edges of a signed type, -128 and 127, which a comparison of
+ * their bits as unsigned would put the other way round, compare as signed.
+ */
 TEST(MaxTest, ComparesSignedValues) {
   int8_t const negative{-128};
   int8_t const positive{127};
@@ -97,8 +115,10 @@ TEST(MaxTest, ComparesSignedValues) {
   EXPECT_EQ(utl::Max(positive, negative), 127);
 }
 
-// Tests a type with operator< and no other comparison, all the standard asks
-// of the type.
+/*!
+ * Test that a type with operator< and no other comparison, all the standard
+ * asks of the type, is compared by that operator.
+ */
 TEST(MaxTest, ComparesATypeByItsLessOperator) {
   Rank const low{2, 'a'};
   Rank const high{8, 'b'};
@@ -107,8 +127,10 @@ TEST(MaxTest, ComparesATypeByItsLessOperator) {
   EXPECT_EQ(utl::Max(high, low).name, 'b');
 }
 
-// Tests two values that compare equal but differ in their name, where the
-// first is given, as std::max gives it.
+/*!
+ * Test that of two values that compare equal but differ in their name, the
+ * first is given, as std::max gives it.
+ */
 TEST(MaxTest, GivesTheFirstOfTwoEqualValues) {
   Rank const first{5, 'a'};
   Rank const second{5, 'b'};
@@ -118,8 +140,10 @@ TEST(MaxTest, GivesTheFirstOfTwoEqualValues) {
   EXPECT_EQ(greater.name, 'a');
 }
 
-// Tests the value where the compiler computes it, of a number and of a type
-// whose operator< is constexpr.
+/*!
+ * Test that the compiler computes the value, of a number and of a type whose
+ * operator< is constexpr.
+ */
 TEST(MaxTest, IsComputedByTheCompiler) {
   static_assert(utl::Max(uint8_t{3}, uint8_t{7}) == 7);
   static_assert(utl::Max(Rank{9, 'a'}, Rank{4, 'b'}).value == 9);

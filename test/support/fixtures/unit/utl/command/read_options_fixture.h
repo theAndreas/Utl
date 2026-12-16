@@ -22,6 +22,12 @@
 
 namespace utl_test {
 
+using utl::Option;
+using utl::OptionArgument;
+using utl::OptionType;
+
+using Handed = std::vector<std::string>;
+
 inline constexpr utl::array<utl::Option, 4> kOptions PROGMEM{
     {{'A', utl::OptionType::kUint8},
      {'M', utl::OptionType::kUint8},
@@ -64,6 +70,11 @@ inline OptionsRead ReadFrom(utl::string_view options) {
   read.answer = out.text;
   return read;
 }
+
+// A table with a type OptionType does not name, as a table in flash may
+// hold one.
+inline constexpr utl::array<Option, 2> kUnnamedType PROGMEM{
+    {{'U', static_cast<OptionType>(7)}, {'A', OptionType::kUint8}}};
 
 }  // namespace utl_test
 

@@ -5,16 +5,17 @@
 
 #include <gtest/gtest.h>
 #include <utl/command/command_error.h>
-#include <utl/utility.h>
+
+#include "test/support/fixtures/unit/utl/command/command_error_fixture.h"
 
 namespace utl_test {
 namespace {
 
-using utl::CommandError;
-using utl::to_underlying;
-
-// Tests the codes as the compiler sees them, which the other end of the line
-// knows by number, so that none may move.
+/*!
+ * Test that each error of the protocol keeps its code, checked where the
+ * compiler computes it, as the other end of the line knows the errors by
+ * number, so that none may move.
+ */
 TEST(CommandErrorTest, HasTheCodesOfTheProtocol) {
   static_assert(to_underlying(CommandError::kLineTooLong) == 1,
                 "a code of the protocol");
@@ -28,8 +29,10 @@ TEST(CommandErrorTest, HasTheCodesOfTheProtocol) {
                 "a code of the protocol");
 }
 
-// Tests the first code of an application's own, right behind the last of the
-// protocol.
+/*!
+ * Test that the first code of an application's own is 6, right behind the
+ * last of the protocol.
+ */
 TEST(CommandErrorTest, LeavesTheCodesFromSixToAnApplication) {
   static_assert(utl::kFirstOwnCommandError == 6, "the first code of its own");
 }

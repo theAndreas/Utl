@@ -6,9 +6,12 @@
 #ifndef UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_FUNCTION_REF_FIXTURE_H_
 #define UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_FUNCTION_REF_FIXTURE_H_
 
+#include <utl/constant_wrapper.h>
 #include <utl/function_ref.h>
 
 namespace utl_test {
+
+using utl::function_ref;
 
 inline int Twice(int value) { return 2 * value; }
 
@@ -60,6 +63,21 @@ class Relay {
  private:
   bool closed_{false};
 };
+
+using ToggleWrapper = decltype(UTL_CW(&Lamp::Toggle));
+using IsOnWrapper = decltype(UTL_CW(&Lamp::IsOn));
+
+inline void DoesNothing() {}
+
+// How often CountCall() was called; a test that reads it sets it to 0 first.
+inline int counted_calls{0};
+inline void CountCall() { ++counted_calls; }
+
+// A function that takes its object first, as a member function would.
+inline int Scaled(Lamp const& lamp, int scale) {
+  return lamp.Brightness(scale) / 2;
+}
+inline int CountLamp(Lamp const* lamp) { return (lamp == nullptr) ? -1 : 1; }
 
 }  // namespace utl_test
 

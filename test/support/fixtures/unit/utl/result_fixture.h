@@ -6,11 +6,17 @@
 #ifndef UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_RESULT_FIXTURE_H_
 #define UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_RESULT_FIXTURE_H_
 
+#include <utl/error.h>
 #include <utl/result.h>
+#include <utl/status.h>
 
 #include "test/support/beta_error.h"
 
 namespace utl_test {
+
+using utl::Error;
+using utl::Result;
+using utl::Status;
 
 // Returns ten times an index below 3, or BetaError::kFirst.
 inline utl::Result<int> Get(int index) {
