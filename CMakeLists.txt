@@ -134,7 +134,7 @@ function(add_variant name)
                                               ${CHECK_INSTRUMENT})
   target_link_options(utl_${name} PUBLIC ${CHECK_INSTRUMENT})
 
-  add_host_tests(VARIANT ${name} LIBRARY utl_${name} FEATURE ${test_standard})
+  add_host_tests(VARIANT ${name} LIBRARY utl_${name} FEATURE ${test_standard} NO_PRETTY_VALUES)
 endfunction()
 
 add_variant(default)

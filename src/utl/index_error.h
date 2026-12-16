@@ -35,10 +35,10 @@ enum class IndexError : uint8_t {
 // NOLINTNEXTLINE(modernize-avoid-c-arrays)
 extern char const kIndexErrorGroup[] PROGMEM;
 
-/*! \brief The entries of the codes of a IndexError. */
+/*! \brief The entries of the codes of an IndexError. */
 extern ErrorTable<IndexError> const kIndexErrors PROGMEM;
 
-/*! \brief Returns the table of a IndexError, for argument-dependent lookup. */
+/*! \brief Returns the table of an IndexError, for argument-dependent lookup. */
 constexpr ErrorTable<IndexError> const& GetErrorTable(IndexError) {
   return kIndexErrors;
 }

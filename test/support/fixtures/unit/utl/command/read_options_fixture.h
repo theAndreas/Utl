@@ -71,11 +71,6 @@ inline OptionsRead ReadFrom(utl::string_view options) {
   return read;
 }
 
-// A table with a type OptionType does not name, as a table in flash may
-// hold one.
-inline constexpr utl::array<Option, 2> kUnnamedType PROGMEM{
-    {{'U', static_cast<OptionType>(7)}, {'A', OptionType::kUint8}}};
-
 }  // namespace utl_test
 
 #endif  // UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_COMMAND_READ_OPTIONS_FIXTURE_H_
