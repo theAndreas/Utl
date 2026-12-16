@@ -12,7 +12,6 @@
 
 #include <charconv>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <string>
@@ -142,26 +141,39 @@ TEST(FromCharsTest, ReadsInAnyBase) {
 }
 
 /*!
- * Test that texts where no number begins, empty, a sign alone, a plus, a space,
- * a letter, and chars beyond 'Z' and 'z', are an invalid argument and leave the
- * value as it was.
+ * Test that a text where no number begins is an invalid argument and leaves
+ * the value as it was.
  */
-TEST(FromCharsTest, InvalidArgumentLeavesTheValue) {
-  for (char const* text : {"", "-", "+1", " 1", "x", "-x", "[", "~"}) {
-    Read<int> const read{ReadFrom<int>(text)};
-    EXPECT_EQ(read.status, CharconvError::kInvalidArgument) << text;
-    EXPECT_EQ(read.value, 7) << text;
-  }
+TEST_P(FromCharsInvalidArgumentTest, LeavesTheValue) {
+  Read<int> const read{ReadFrom<int>(GetParam().text)};
+
+  EXPECT_EQ(read.status, CharconvError::kInvalidArgument);
+  EXPECT_EQ(read.value, 7);
 }
 
 /*!
  * Test that from_chars() ends an invalid argument at the first char, where no
  * number begins, as the standard does.
  */
-TEST(FromCharsTest, InvalidArgumentEndsAtTheFirstChar) {
-  for (char const* text : {"", "-", "+1", " 1", "x", "-x", "[", "~"}) {
-    EXPECT_EQ(ReadFrom<int>(text).taken, 0u) << text;
-  }
+TEST_P(FromCharsInvalidArgumentTest, EndsAtTheFirstChar) {
+  EXPECT_EQ(ReadFrom<int>(GetParam().text).taken, 0u);
+}
+
+// Empty, a sign alone, a plus, a space, a letter, and chars beyond 'Z' and 'z'.
+INSTANTIATE_TEST_SUITE_P(
+    NoNumber, FromCharsInvalidArgumentTest,
+    ::testing::Values(TextCase{"Empty", ""}, TextCase{"MinusAlone", "-"},
+                      TextCase{"Plus", "+1"}, TextCase{"Space", " 1"},
+                      TextCase{"Letter", "x"}, TextCase{"MinusLetter", "-x"},
+                      TextCase{"BeyondCapitalZ", "["},
+                      TextCase{"BeyondSmallZ", "~"}),
+    CaseName{});
+
+/*!
+ * Test that from_chars() ends a minus before an unsigned type, and a base
+ * beyond the greatest, at the first char.
+ */
+TEST(FromCharsTest, MinusOfAnUnsignedAndABadBaseEndAtTheFirstChar) {
   EXPECT_EQ(ReadFrom<uint8_t>("-1").taken, 0u);
   EXPECT_EQ(ReadFrom<uint8_t>("1", 37).taken, 0u);
 }
@@ -178,36 +190,51 @@ TEST(FromCharsTest, NoMinusForAnUnsignedAndNoBadBase) {
 }
 
 /*!
- * Test that numbers just beyond what a uint8_t holds, and far beyond, past what
- * even a uint64_t holds, are out of range and leave the value as it was.
+ * Test that a number beyond what a uint8_t holds is out of range and leaves the
+ * value as it was.
  */
-TEST(FromCharsTest, OutOfRangeLeavesTheValue) {
-  for (char const* text : {"256", "1000", "99999999999999999999"}) {
-    Read<uint8_t> const read{ReadFrom<uint8_t>(text)};
-    EXPECT_EQ(read.status, CharconvError::kOutOfRange) << text;
-    EXPECT_EQ(read.value, 7) << text;
-  }
+TEST_P(FromCharsOutOfRangeTest, LeavesTheValue) {
+  Read<uint8_t> const read{ReadFrom<uint8_t>(GetParam().text)};
+
+  EXPECT_EQ(read.status, CharconvError::kOutOfRange);
+  EXPECT_EQ(read.value, 7);
 }
 
+// Just beyond a uint8_t, far beyond, and past what even a uint64_t holds.
+INSTANTIATE_TEST_SUITE_P(BeyondAByte, FromCharsOutOfRangeTest,
+                         ::testing::Values(TextCase{"JustBeyond", "256"},
+                                           TextCase{"FarBeyond", "1000"},
+                                           TextCase{"BeyondAUint64",
+                                                    "99999999999999999999"}),
+                         CaseName{});
+
 /*!
- * Test that from_chars() ends a number out of range behind its every digit, as
- * the standard does, which a parser needs to go on behind it.
+ * Test that from_chars() ends a number out of range of a uint8_t behind its
+ * every digit, in each base, as the standard does, which a parser needs to go
+ * on behind it.
  */
-TEST(FromCharsTest, OutOfRangeEndsBehindTheDigits) {
-  struct Case {
-    char const* text;
-    uint8_t base;
-    size_t taken;
-  };
-  for (Case const& unsigned_case :
-       {Case{"1000,7", 10, 4u}, Case{"99999999999999999999", 10, 20u},
-        Case{"1ff0g", 16, 4u}, Case{"1000000002", 2, 9u},
-        Case{"zzz", 36, 3u}}) {
-    Read<uint8_t> const read{
-        ReadFrom<uint8_t>(unsigned_case.text, unsigned_case.base)};
-    EXPECT_EQ(read.status, CharconvError::kOutOfRange) << unsigned_case.text;
-    EXPECT_EQ(read.taken, unsigned_case.taken) << unsigned_case.text;
-  }
+TEST_P(FromCharsOutOfRangeEndTest, EndsBehindTheDigits) {
+  Read<uint8_t> const read{ReadFrom<uint8_t>(GetParam().text, GetParam().base)};
+
+  EXPECT_EQ(read.status, CharconvError::kOutOfRange);
+  EXPECT_EQ(read.taken, GetParam().taken);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    BeyondAByte, FromCharsOutOfRangeEndTest,
+    ::testing::Values(OutOfRangeCase{"Decimal", "1000,7", 10, 4u},
+                      OutOfRangeCase{"BeyondAUint64", "99999999999999999999",
+                                     10, 20u},
+                      OutOfRangeCase{"Hexadecimal", "1ff0g", 16, 4u},
+                      OutOfRangeCase{"Binary", "1000000002", 2, 9u},
+                      OutOfRangeCase{"Base36", "zzz", 36, 3u}),
+    CaseName{});
+
+/*!
+ * Test that from_chars() ends a number out of range of a signed type behind its
+ * every digit, below and above, and of the widest type.
+ */
+TEST(FromCharsTest, OutOfRangeOfASignedTypeEndsBehindTheDigits) {
   Read<int8_t> const below{ReadFrom<int8_t>("-129x")};
   EXPECT_EQ(below.status, CharconvError::kOutOfRange);
   EXPECT_EQ(below.taken, 4u);
@@ -362,30 +389,42 @@ TEST(FromCharsFloatTest, OutOfRangeLeavesTheValue) {
  * Test that from_chars() of a float ends a number out of range behind the
  * whole number, its exponent included, as the standard does.
  */
-TEST(FromCharsFloatTest, OutOfRangeEndsBehindTheNumber) {
-  struct Case {
-    char const* text;
-    size_t taken;
-  };
-  for (Case const& out_of_range : {Case{"1e39,7", 4u}, Case{"-1.5e-46x", 8u},
-                                   Case{"1e99999999999", 13u}}) {
-    Read<float> const read{ReadFloat(out_of_range.text)};
-    EXPECT_EQ(read.status, CharconvError::kOutOfRange) << out_of_range.text;
-    EXPECT_EQ(read.taken, out_of_range.taken) << out_of_range.text;
-  }
+TEST_P(FromCharsFloatOutOfRangeTest, EndsBehindTheNumber) {
+  Read<float> const read{ReadFloat(GetParam().text)};
+
+  EXPECT_EQ(read.status, CharconvError::kOutOfRange);
+  EXPECT_EQ(read.taken, GetParam().taken);
 }
+
+// Above the greatest float, below the least, which rounds to 0, and an exponent
+// beyond any type.
+INSTANTIATE_TEST_SUITE_P(
+    BeyondAFloat, FromCharsFloatOutOfRangeTest,
+    ::testing::Values(FloatOutOfRangeCase{"AboveTheGreatest", "1e39,7", 4u},
+                      FloatOutOfRangeCase{"BelowTheLeast", "-1.5e-46x", 8u},
+                      FloatOutOfRangeCase{"HugeExponent", "1e99999999999",
+                                          13u}),
+    CaseName{});
 
 /*!
  * Test that from_chars() of a float ends an invalid argument at the first
  * char, where no number begins, as the standard does.
  */
-TEST(FromCharsFloatTest, InvalidArgumentEndsAtTheFirstChar) {
-  for (char const* text : {"x", "-", ".", "-.e1"}) {
-    Read<float> const read{ReadFloat(text)};
-    EXPECT_EQ(read.status, CharconvError::kInvalidArgument) << text;
-    EXPECT_EQ(read.taken, 0u) << text;
-  }
+TEST_P(FromCharsFloatInvalidArgumentTest, EndsAtTheFirstChar) {
+  Read<float> const read{ReadFloat(GetParam().text)};
+
+  EXPECT_EQ(read.status, CharconvError::kInvalidArgument);
+  EXPECT_EQ(read.taken, 0u);
 }
+
+// A letter, a sign alone, a point alone, and a sign, a point and an exponent
+// without a digit.
+INSTANTIATE_TEST_SUITE_P(NoNumber, FromCharsFloatInvalidArgumentTest,
+                         ::testing::Values(TextCase{"Letter", "x"},
+                                           TextCase{"MinusAlone", "-"},
+                                           TextCase{"PointAlone", "."},
+                                           TextCase{"NoDigit", "-.e1"}),
+                         CaseName{});
 
 /*!
  * Test that at the small end the least normal float, a subnormal one and the
@@ -503,18 +542,22 @@ TEST(FromCharsFloatTest, ReadsEveryExponentAsTheStandard) {
 
 /*!
  * Test that every value of each integer type of 8 and 16 bits, signed and
- * unsigned, is written and read back in the least base, the greatest, and the
- * two a sketch shows.
+ * unsigned, is written and read back in the base.
  */
-TEST(CharconvTest, RoundTripsEveryValue) {
-  for (uint8_t const base :
-       {uint8_t{2}, uint8_t{10}, uint8_t{16}, uint8_t{36}}) {
-    RoundTripEveryValue<int8_t>(base);
-    RoundTripEveryValue<uint8_t>(base);
-    RoundTripEveryValue<int16_t>(base);
-    RoundTripEveryValue<uint16_t>(base);
-  }
+TEST_P(CharconvRoundTripTest, RoundTripsEveryValue) {
+  RoundTripEveryValue<int8_t>(GetParam().base);
+  RoundTripEveryValue<uint8_t>(GetParam().base);
+  RoundTripEveryValue<int16_t>(GetParam().base);
+  RoundTripEveryValue<uint16_t>(GetParam().base);
 }
+
+// The least base, the greatest, and the two a sketch shows.
+INSTANTIATE_TEST_SUITE_P(Bases, CharconvRoundTripTest,
+                         ::testing::Values(BaseCase{"Binary", 2},
+                                           BaseCase{"Decimal", 10},
+                                           BaseCase{"Hexadecimal", 16},
+                                           BaseCase{"Base36", 36}),
+                         CaseName{});
 
 }  // namespace
 }  // namespace utl_test

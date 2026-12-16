@@ -95,6 +95,59 @@ void RoundTripEveryValue(uint8_t base) {
   }
 }
 
+// A case of a parameterized suite: the name GoogleTest gives its test, and the
+// text it reads.
+struct TextCase {
+  char const* name;
+  char const* text;
+};
+
+// A case of a text out of range in a base, and the chars from_chars() takes of
+// it.
+struct OutOfRangeCase {
+  char const* name;
+  char const* text;
+  uint8_t base;
+  size_t taken;
+};
+
+// A case of a float out of range, and the chars from_chars() takes of it.
+struct FloatOutOfRangeCase {
+  char const* name;
+  char const* text;
+  size_t taken;
+};
+
+// A case of a base.
+struct BaseCase {
+  char const* name;
+  uint8_t base;
+};
+
+// Names the test of a case by the case's name (testing.md TS-14).
+struct CaseName {
+  template <typename Case>
+  std::string operator()(::testing::TestParamInfo<Case> const& info) const {
+    return info.param.name;
+  }
+};
+
+class FromCharsInvalidArgumentTest : public ::testing::TestWithParam<TextCase> {
+};
+
+class FromCharsOutOfRangeTest : public ::testing::TestWithParam<TextCase> {};
+
+class FromCharsOutOfRangeEndTest
+    : public ::testing::TestWithParam<OutOfRangeCase> {};
+
+class FromCharsFloatOutOfRangeTest
+    : public ::testing::TestWithParam<FloatOutOfRangeCase> {};
+
+class FromCharsFloatInvalidArgumentTest
+    : public ::testing::TestWithParam<TextCase> {};
+
+class CharconvRoundTripTest : public ::testing::TestWithParam<BaseCase> {};
+
 }  // namespace utl_test
 
 #endif  // UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_CHARCONV_FIXTURE_H_
