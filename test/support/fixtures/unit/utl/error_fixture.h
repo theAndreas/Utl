@@ -18,6 +18,9 @@
 
 namespace utl_test {
 
+using utl::Error;
+using utl::ErrorGroup;
+
 inline constexpr utl::ErrorGroup kAlpha{kAlphaErrorGroup};
 
 inline std::string Printed(utl::Error const& error) {

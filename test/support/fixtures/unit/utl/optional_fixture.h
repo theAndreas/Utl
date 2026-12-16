@@ -13,6 +13,9 @@
 
 namespace utl_test {
 
+using utl::nullopt;
+using utl::optional;
+
 // Returns the index of `value` in {0, 1, 7}, or none.
 inline utl::optional<int> Find(int value) {
   utl::array<int, 3> const values{{0, 1, 7}};

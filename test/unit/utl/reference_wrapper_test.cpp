@@ -15,36 +15,21 @@
 namespace utl_test {
 namespace {
 
-using utl::reference_wrapper;
-
-// Tests where the compiler sees it that it is a pointer, and nothing it owns:
-// copied as one, without a destructor of its own.
+/*!
+ * Test that a reference_wrapper is, where the compiler sees it, a pointer that
+ * owns nothing: it is copied as one, and has no destructor of its own.
+ */
 TEST(ReferenceWrapperTest, IsAPointerThatOwnsNothing) {
   static_assert(sizeof(reference_wrapper<int>) == sizeof(int*));
   static_assert(std::is_trivially_copyable_v<reference_wrapper<int>>);
   static_assert(std::is_trivially_destructible_v<reference_wrapper<int>>);
 }
 
-// Whether ref() or cref() takes an argument of type T, so that the deleted
-// overloads for an rvalue can be checked at compile time.
-template <typename T, typename = void>
-struct RefTakesImpl : std::false_type {};
-template <typename T>
-struct RefTakesImpl<T, std::void_t<decltype(utl::ref(std::declval<T>()))>>
-    : std::true_type {};
-template <typename T>
-constexpr bool kRefTakes{RefTakesImpl<T>::value};
-
-template <typename T, typename = void>
-struct CrefTakesImpl : std::false_type {};
-template <typename T>
-struct CrefTakesImpl<T, std::void_t<decltype(utl::cref(std::declval<T>()))>>
-    : std::true_type {};
-template <typename T>
-constexpr bool kCrefTakes{CrefTakesImpl<T>::value};
-
-// Tests where the compiler sees it that none is made without an object, nor
-// of a temporary: of the type, of a derived one, or by ref() and cref().
+/*!
+ * Test that no reference_wrapper is made, where the compiler sees it, without
+ * an object, nor of a temporary: not of the type, not of a derived one, and
+ * not by ref() and cref().
+ */
 TEST(ReferenceWrapperTest, IsNeverNullNorOfATemporary) {
   static_assert(!std::is_default_constructible_v<reference_wrapper<int>>);
   static_assert(!std::is_constructible_v<reference_wrapper<int>, int>);
@@ -56,17 +41,20 @@ TEST(ReferenceWrapperTest, IsNeverNullNorOfATemporary) {
   static_assert(kRefTakes<int&> && kCrefTakes<int&>);
 }
 
-int constant_target{0};
-
-// Tests a reference_wrapper of an object with static storage, whose address
-// the compiler knows, so that the wrapper is a constant.
+/*!
+ * Test that a reference_wrapper of an object with static storage, whose
+ * address the compiler knows, is a constant.
+ */
 TEST(ReferenceWrapperTest, IsAConstantOfAnObjectWithStaticStorage) {
-  constexpr reference_wrapper<int> kConstant{constant_target};
-  static_assert(&kConstant.get() == &constant_target);
+  static int target{0};
+  constexpr reference_wrapper<int> kConstant{target};
+  static_assert(&kConstant.get() == &target);
 }
 
-// Tests the object read and written through the wrapper, and the wrapper
-// handed to a function that takes an int&.
+/*!
+ * Test that the object is read and written through the wrapper, and that the
+ * wrapper is handed to a function that takes an int&.
+ */
 TEST(ReferenceWrapperTest, RefersToItsObject) {
   // Takes an int&, to which a reference_wrapper<int> converts.
   auto const address_of{[](int& object) { return &object; }};
@@ -78,8 +66,10 @@ TEST(ReferenceWrapperTest, RefersToItsObject) {
   EXPECT_EQ(address_of(wrapper), &value);  // Passes as an int&
 }
 
-// Tests a copy, which refers to the same object, and an assignment, which
-// binds the wrapper to another object instead of writing to the first.
+/*!
+ * Test that a copy refers to the same object, and that an assignment binds
+ * the wrapper to another object instead of writing to the first.
+ */
 TEST(ReferenceWrapperTest, CopiesAndRebinds) {
   int first{1};
   int second{2};
@@ -95,11 +85,13 @@ TEST(ReferenceWrapperTest, CopiesAndRebinds) {
   EXPECT_EQ(&copy.get(), &first);
 }
 
-/*
- * Tests a class that holds a reference_wrapper as its member:
- * - it changes the object it was made with;
- * - a copy changes the same object;
- * - assigned another, it changes that one, which a T& member would refuse.
+/*!
+ * Test that a class that holds a reference_wrapper as its member changes the
+ * object it refers to, and is copied and assigned as a T& member is not.
+ *
+ * - it changes the object it was made with
+ * - a copy changes the same object
+ * - assigned another, it changes that one, which a T& member would refuse
  */
 TEST(ReferenceWrapperTest, AsAMember) {
   // A class that refers to an object another owns, the use it is made for.
@@ -129,8 +121,11 @@ TEST(ReferenceWrapperTest, AsAMember) {
   EXPECT_EQ(&holder.counter(), &counter);
 }
 
-// Tests the conversions a pointer has, to a base class and to const, of an
-// object and of a wrapper; and where the compiler sees them, none further.
+/*!
+ * Test that a reference_wrapper has the conversions a pointer has, to a base
+ * class and to const, of an object and of a wrapper, and, where the compiler
+ * sees them, none further.
+ */
 TEST(ReferenceWrapperTest, ConvertsAsAPointer) {
   WrappedDerived derived;
   // = rather than braces: what is checked is that it converts implicitly.
@@ -161,8 +156,10 @@ TEST(ReferenceWrapperTest, ConvertsAsAPointer) {
                                        reference_wrapper<int>>);
 }
 
-// Tests ref() and cref() of an object, and of a wrapper, of which they give a
-// wrapper of the same object, not one of the wrapper.
+/*!
+ * Test that ref() and cref() of an object, and of a wrapper, give a wrapper of
+ * the same object, not one of the wrapper.
+ */
 TEST(ReferenceWrapperTest, RefAndCref) {
   int value{7};
   auto const wrapper{utl::ref(value)};
@@ -188,8 +185,10 @@ TEST(ReferenceWrapperTest, RefAndCref) {
   static_assert(std::is_same_v<reference_wrapper<int>::type, int>);
 }
 
-// Tests an array of wrappers, which an array of references cannot be, each
-// element changing the object it refers to.
+/*!
+ * Test that an array of wrappers, which an array of references cannot be,
+ * changes through each element the object that element refers to.
+ */
 TEST(ReferenceWrapperTest, InAnArray) {
   int red{1};
   int green{2};

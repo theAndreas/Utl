@@ -3,11 +3,8 @@
 //
 // ReadOptions(): the options of a command, read by its table of options.
 
-#include <avr/pgmspace.h>
 #include <gtest/gtest.h>
-#include <utl/array.h>
 #include <utl/command/command_answer.h>
-#include <utl/command/option.h>
 #include <utl/command/read_options.h>
 #include <utl/flash_span.h>
 #include <utl/string_view.h>
@@ -21,13 +18,9 @@
 namespace utl_test {
 namespace {
 
-using utl::Option;
-using utl::OptionArgument;
-using utl::OptionType;
-
-using Handed = std::vector<std::string>;
-
-// Tests a kUint8 option, handed on as a uint8_t, with nothing to answer.
+/*!
+ * Test that a kUint8 option is handed on as a uint8_t, with nothing to answer.
+ */
 TEST(ReadOptionsTest, HandsOnAnOptionOfAByte) {
   OptionsRead const read{ReadFrom(" -A3")};
 
@@ -35,7 +28,10 @@ TEST(ReadOptionsTest, HandsOnAnOptionOfAByte) {
   EXPECT_EQ(read.answer, "");
 }
 
-// Tests 0, the least value, which is a value and not the lack of one.
+/*!
+ * Test that 0, the least value, is handed on as a value and not taken for the
+ * lack of one.
+ */
 TEST(ReadOptionsTest, HandsOnZero) {
   OptionsRead const read{ReadFrom(" -A0")};
 
@@ -43,38 +39,48 @@ TEST(ReadOptionsTest, HandsOnZero) {
   EXPECT_EQ(read.answer, "");
 }
 
-// Tests a kUint16 option of a value beyond a byte, handed on as a uint16_t.
+/*!
+ * Test that a kUint16 option of a value beyond a byte is handed on as a
+ * uint16_t.
+ */
 TEST(ReadOptionsTest, HandsOnAnOptionOfAWord) {
   OptionsRead const read{ReadFrom(" -S1000")};
 
   EXPECT_EQ(read.handed, (Handed{"S=u16:1000"}));
 }
 
-// Tests a kText option with a space and a comma, handed on as it stands.
+/*!
+ * Test that a kText option with a space and a comma is handed on as it stands.
+ */
 TEST(ReadOptionsTest, HandsOnAnOptionOfAText) {
   OptionsRead const read{ReadFrom(" -THello, cube")};
 
   EXPECT_EQ(read.handed, (Handed{"T=text:Hello, cube"}));
 }
 
-// Tests three options in another order than the table's, handed on in the
-// line's.
+/*!
+ * Test that three options in another order than the table's are handed on in
+ * the line's.
+ */
 TEST(ReadOptionsTest, HandsOnTheOptionsInTheirOrder) {
   OptionsRead const read{ReadFrom(" -M1 -A3 -S7")};
 
   EXPECT_EQ(read.handed, (Handed{"M=u8:1", "A=u8:3", "S=u16:7"}));
 }
 
-// Tests two options with no space in front of or between them, which the
-// next '-' still parts.
+/*!
+ * Test that two options with no space in front of or between them are read, as
+ * the next '-' still parts them.
+ */
 TEST(ReadOptionsTest, ReadsOptionsWithoutASpaceBetween) {
   OptionsRead const read{ReadFrom("-A3-M1")};
 
   EXPECT_EQ(read.handed, (Handed{"A=u8:3", "M=u8:1"}));
 }
 
-// Tests a command without options, for which nothing is handed on or
-// answered.
+/*!
+ * Test that for a command without options nothing is handed on or answered.
+ */
 TEST(ReadOptionsTest, ReadsNoOptionFromNothing) {
   OptionsRead const read{ReadFrom("")};
 
@@ -82,7 +88,10 @@ TEST(ReadOptionsTest, ReadsNoOptionFromNothing) {
   EXPECT_EQ(read.answer, "");
 }
 
-// Tests words in front of the first '-', which are no option and no error.
+/*!
+ * Test that words in front of the first '-' are skipped, as they are no option
+ * and no error.
+ */
 TEST(ReadOptionsTest, SkipsWhatStandsOutsideAnOption) {
   OptionsRead const read{ReadFrom("all of it -A3")};
 
@@ -90,8 +99,10 @@ TEST(ReadOptionsTest, SkipsWhatStandsOutsideAnOption) {
   EXPECT_EQ(read.answer, "");
 }
 
-// Tests a char right behind the digits, skipped up to the next '-' without
-// an error.
+/*!
+ * Test that a char right behind the digits is skipped up to the next '-'
+ * without an error.
+ */
 TEST(ReadOptionsTest, SkipsWhatFollowsANumber) {
   OptionsRead const read{ReadFrom(" -A3x -M1")};
 
@@ -99,7 +110,9 @@ TEST(ReadOptionsTest, SkipsWhatFollowsANumber) {
   EXPECT_EQ(read.answer, "");
 }
 
-// Tests a '-' that ends the line, with no name behind it.
+/*!
+ * Test that a '-' that ends the line, with no name behind it, is skipped.
+ */
 TEST(ReadOptionsTest, SkipsAMinusAtTheEnd) {
   OptionsRead const read{ReadFrom(" -A3 -")};
 
@@ -107,7 +120,9 @@ TEST(ReadOptionsTest, SkipsAMinusAtTheEnd) {
   EXPECT_EQ(read.answer, "");
 }
 
-// Tests a '-' with a space behind it, as a space is no name.
+/*!
+ * Test that a '-' with a space behind it is skipped, as a space is no name.
+ */
 TEST(ReadOptionsTest, SkipsAMinusBeforeASpace) {
   OptionsRead const read{ReadFrom(" -A3 - ")};
 
@@ -115,7 +130,10 @@ TEST(ReadOptionsTest, SkipsAMinusBeforeASpace) {
   EXPECT_EQ(read.answer, "");
 }
 
-// Tests a '-' with a CR behind it, as a control char is no name.
+/*!
+ * Test that a '-' with a CR behind it is skipped, as a control char is no
+ * name.
+ */
 TEST(ReadOptionsTest, SkipsAMinusBeforeAControlChar) {
   OptionsRead const read{ReadFrom(" -\r-A3")};
 
@@ -123,8 +141,10 @@ TEST(ReadOptionsTest, SkipsAMinusBeforeAControlChar) {
   EXPECT_EQ(read.answer, "");
 }
 
-// Tests a '-' with a byte above 127 behind it, which is no ASCII, and a
-// negative char where char is signed.
+/*!
+ * Test that a '-' with a byte above 127 behind it is skipped, a byte that is no
+ * ASCII, and a negative char where char is signed.
+ */
 TEST(ReadOptionsTest, SkipsAMinusBeforeAByteAbove127) {
   OptionsRead const read{ReadFrom(" -\xB0 -A3")};
 
@@ -132,7 +152,10 @@ TEST(ReadOptionsTest, SkipsAMinusBeforeAByteAbove127) {
   EXPECT_EQ(read.answer, "");
 }
 
-// Tests '--', as the user of a shell may type, whose first '-' is skipped.
+/*!
+ * Test that of '--', as the user of a shell may type, the first '-' is skipped
+ * and the option behind it is read.
+ */
 TEST(ReadOptionsTest, ReadsTheOptionBehindADoubledMinus) {
   OptionsRead const read{ReadFrom(" --A3")};
 
@@ -140,8 +163,10 @@ TEST(ReadOptionsTest, ReadsTheOptionBehindADoubledMinus) {
   EXPECT_EQ(read.answer, "");
 }
 
-// Tests a '-' with DEL behind it, 127, one beyond '~', the last char that is
-// printed.
+/*!
+ * Test that a '-' with DEL behind it, 127, one beyond '~', the last char that
+ * is printed, is skipped.
+ */
 TEST(ReadOptionsTest, SkipsAMinusBeforeTheCharAfterTheLastPrinted) {
   OptionsRead const read{ReadFrom(" -\x7F -A3")};
 
@@ -149,8 +174,10 @@ TEST(ReadOptionsTest, SkipsAMinusBeforeTheCharAfterTheLastPrinted) {
   EXPECT_EQ(read.answer, "");
 }
 
-// Tests '!', the first char printed after the space, which is a name, and
-// unknown, not skipped.
+/*!
+ * Test that '!', the first char printed after the space, is a name, and is
+ * answered as unknown, not skipped.
+ */
 TEST(ReadOptionsTest, AnswersAnUnknownNameOfTheFirstPrintedChar) {
   OptionsRead const read{ReadFrom(" -! -A3")};
 
@@ -158,8 +185,10 @@ TEST(ReadOptionsTest, AnswersAnUnknownNameOfTheFirstPrintedChar) {
   EXPECT_EQ(read.answer, "Error=3:!");
 }
 
-// Tests '~', the last char that is printed, which is a name, and unknown, not
-// skipped.
+/*!
+ * Test that '~', the last char that is printed, is a name, and is answered as
+ * unknown, not skipped.
+ */
 TEST(ReadOptionsTest, AnswersAnUnknownNameOfAnyPrintableChar) {
   OptionsRead const read{ReadFrom(" -~ -A3")};
 
@@ -167,29 +196,37 @@ TEST(ReadOptionsTest, AnswersAnUnknownNameOfAnyPrintableChar) {
   EXPECT_EQ(read.answer, "Error=3:~");
 }
 
-// Tests zeros in front of a number, which do not make it another.
+/*!
+ * Test that zeros in front of a number do not make it another.
+ */
 TEST(ReadOptionsTest, ReadsLeadingZeros) {
   OptionsRead const read{ReadFrom(" -A007")};
 
   EXPECT_EQ(read.handed, (Handed{"A=u8:7"}));
 }
 
-// Tests 255, the greatest value of a kUint8 option.
+/*!
+ * Test that 255, the greatest value of a kUint8 option, is read.
+ */
 TEST(ReadOptionsTest, ReadsTheGreatestByte) {
   OptionsRead const read{ReadFrom(" -A255")};
 
   EXPECT_EQ(read.handed, (Handed{"A=u8:255"}));
 }
 
-// Tests 65535, the greatest value of a kUint16 option.
+/*!
+ * Test that 65535, the greatest value of a kUint16 option, is read.
+ */
 TEST(ReadOptionsTest, ReadsTheGreatestWord) {
   OptionsRead const read{ReadFrom(" -S65535")};
 
   EXPECT_EQ(read.handed, (Handed{"S=u16:65535"}));
 }
 
-// Tests 256 for a kUint8 option: answered and not handed on, while the
-// option behind it still is.
+/*!
+ * Test that 256 for a kUint8 option is answered and not handed on, while the
+ * option behind it still is.
+ */
 TEST(ReadOptionsTest, AnswersAByteBeyondItsRange) {
   OptionsRead const read{ReadFrom(" -A256 -M1")};
 
@@ -197,7 +234,9 @@ TEST(ReadOptionsTest, AnswersAByteBeyondItsRange) {
   EXPECT_EQ(read.answer, "Error=4:A");
 }
 
-// Tests 65536 for a kUint16 option, one beyond its greatest.
+/*!
+ * Test that 65536 for a kUint16 option, one beyond its greatest, is answered.
+ */
 TEST(ReadOptionsTest, AnswersAWordBeyondItsRange) {
   OptionsRead const read{ReadFrom(" -S65536")};
 
@@ -205,8 +244,10 @@ TEST(ReadOptionsTest, AnswersAWordBeyondItsRange) {
   EXPECT_EQ(read.answer, "Error=4:S");
 }
 
-// Tests -1, which must not wrap around to 255; the option behind it is still
-// read.
+/*!
+ * Test that -1, which must not wrap around to 255, is answered as beyond the
+ * range, and the option behind it is still read.
+ */
 TEST(ReadOptionsTest, AnswersANegativeNumberAsBeyondItsRange) {
   OptionsRead const read{ReadFrom(" -A-1 -M1")};
 
@@ -214,7 +255,10 @@ TEST(ReadOptionsTest, AnswersANegativeNumberAsBeyondItsRange) {
   EXPECT_EQ(read.answer, "Error=4:A");
 }
 
-// Tests -0, answered as any number with a minus, though its value would fit.
+/*!
+ * Test that -0 is answered as any number with a minus, though its value would
+ * fit.
+ */
 TEST(ReadOptionsTest, AnswersMinusZeroAsBeyondItsRange) {
   OptionsRead const read{ReadFrom(" -A-0")};
 
@@ -222,8 +266,10 @@ TEST(ReadOptionsTest, AnswersMinusZeroAsBeyondItsRange) {
   EXPECT_EQ(read.answer, "Error=4:A");
 }
 
-// Tests a name with a space behind it, whose number has no digit; the option
-// behind it is still read.
+/*!
+ * Test that a name with a space behind it, whose number has no digit, is
+ * answered, and the option behind it is still read.
+ */
 TEST(ReadOptionsTest, AnswersANumberWithoutDigits) {
   OptionsRead const read{ReadFrom(" -A -M1")};
 
@@ -231,8 +277,10 @@ TEST(ReadOptionsTest, AnswersANumberWithoutDigits) {
   EXPECT_EQ(read.answer, "Error=5:A");
 }
 
-// Tests a '+' in front of the digits, which a number does not take, as in
-// from_chars().
+/*!
+ * Test that a '+' in front of the digits, which a number does not take, as in
+ * from_chars(), is answered.
+ */
 TEST(ReadOptionsTest, AnswersANumberWithAPlus) {
   OptionsRead const read{ReadFrom(" -A+3")};
 
@@ -240,8 +288,10 @@ TEST(ReadOptionsTest, AnswersANumberWithAPlus) {
   EXPECT_EQ(read.answer, "Error=5:A");
 }
 
-// Tests an option right behind a name without digits, whose '-' starts the
-// next option, not a negative number.
+/*!
+ * Test that an option right behind a name without digits is read, as its '-'
+ * starts the next option, not a negative number.
+ */
 TEST(ReadOptionsTest, ReadsTheOptionBehindANumberWithoutDigits) {
   OptionsRead const read{ReadFrom("-A-M1")};
 
@@ -249,7 +299,10 @@ TEST(ReadOptionsTest, ReadsTheOptionBehindANumberWithoutDigits) {
   EXPECT_EQ(read.answer, "Error=5:A");
 }
 
-// Tests a name of a number that ends the line, whose value is missing.
+/*!
+ * Test that a name of a number that ends the line, whose value is missing, is
+ * answered.
+ */
 TEST(ReadOptionsTest, AnswersANumberAtTheEnd) {
   OptionsRead const read{ReadFrom(" -A")};
 
@@ -257,7 +310,9 @@ TEST(ReadOptionsTest, AnswersANumberAtTheEnd) {
   EXPECT_EQ(read.answer, "Error=5:A");
 }
 
-// Tests a name the table does not hold, answered with that name.
+/*!
+ * Test that a name the table does not hold is answered with that name.
+ */
 TEST(ReadOptionsTest, AnswersAnUnknownOption) {
   OptionsRead const read{ReadFrom(" -X3")};
 
@@ -265,8 +320,10 @@ TEST(ReadOptionsTest, AnswersAnUnknownOption) {
   EXPECT_EQ(read.answer, "Error=3:X");
 }
 
-// Tests an option right behind an unknown one, as the reading goes on right
-// behind the unknown name.
+/*!
+ * Test that an option right behind an unknown one is read, as the reading goes
+ * on right behind the unknown name.
+ */
 TEST(ReadOptionsTest, ReadsTheOptionRightBehindAnUnknownOne) {
   OptionsRead const read{ReadFrom(" -X-A3")};
 
@@ -274,54 +331,67 @@ TEST(ReadOptionsTest, ReadsTheOptionRightBehindAnUnknownOne) {
   EXPECT_EQ(read.answer, "Error=3:X");
 }
 
-// Tests one error of each kind in one line, answered in the order they stand
-// in.
+/*!
+ * Test that one error of each kind in one line is answered in the order they
+ * stand in.
+ */
 TEST(ReadOptionsTest, AnswersEachErrorInItsOrder) {
   OptionsRead const read{ReadFrom(" -X -A -S70000")};
 
   EXPECT_EQ(read.answer, "Error=3:X Error=5:A Error=4:S");
 }
 
-// Tests a text right in front of the next '-', which ends it.
+/*!
+ * Test that a text right in front of the next '-' is ended by it.
+ */
 TEST(ReadOptionsTest, EndsATextBeforeTheNextOption) {
   OptionsRead const read{ReadFrom(" -THello-A3")};
 
   EXPECT_EQ(read.handed, (Handed{"T=text:Hello", "A=u8:3"}));
 }
 
-// Tests two spaces between a text and the next option, which the text does
-// not keep.
+/*!
+ * Test that a text does not keep the two spaces between it and the next option.
+ */
 TEST(ReadOptionsTest, EndsATextBeforeTheSpacesInFrontOfTheNextOption) {
   OptionsRead const read{ReadFrom(" -THello  -A3")};
 
   EXPECT_EQ(read.handed, (Handed{"T=text:Hello", "A=u8:3"}));
 }
 
-// Tests a space at the end of the line, as a terminal may send, which the
-// text does not keep.
+/*!
+ * Test that a text does not keep a space at the end of the line, as a terminal
+ * may send.
+ */
 TEST(ReadOptionsTest, EndsATextBeforeTheSpacesAtTheEnd) {
   OptionsRead const read{ReadFrom(" -THello ")};
 
   EXPECT_EQ(read.handed, (Handed{"T=text:Hello"}));
 }
 
-// Tests a space at the start of a text, which is part of it.
+/*!
+ * Test that a space at the start of a text is kept as part of it.
+ */
 TEST(ReadOptionsTest, KeepsTheSpacesInFrontOfAText) {
   OptionsRead const read{ReadFrom(" -T Hello")};
 
   EXPECT_EQ(read.handed, (Handed{"T=text: Hello"}));
 }
 
-// Tests the name of a text right in front of the next '-', handed on as an
-// empty text, not answered.
+/*!
+ * Test that the name of a text right in front of the next '-' is handed on as
+ * an empty text, not answered.
+ */
 TEST(ReadOptionsTest, HandsOnAnEmptyTextBeforeTheNextOption) {
   OptionsRead const read{ReadFrom(" -T-A3")};
 
   EXPECT_EQ(read.handed, (Handed{"T=text:", "A=u8:3"}));
 }
 
-// Tests the name of a text that ends the line, handed on empty, where a
-// number would be answered.
+/*!
+ * Test that the name of a text that ends the line is handed on empty, where a
+ * number would be answered.
+ */
 TEST(ReadOptionsTest, HandsOnAnEmptyTextAtTheEnd) {
   OptionsRead const read{ReadFrom(" -T")};
 
@@ -329,21 +399,20 @@ TEST(ReadOptionsTest, HandsOnAnEmptyTextAtTheEnd) {
   EXPECT_EQ(read.answer, "");
 }
 
-// Tests a text of spaces alone, which are all dropped as the spaces at its
-// end.
+/*!
+ * Test that a text of spaces alone is handed on empty, as all of them are
+ * dropped as the spaces at its end.
+ */
 TEST(ReadOptionsTest, HandsOnATextOfSpacesAsEmpty) {
   OptionsRead const read{ReadFrom(" -T   ")};
 
   EXPECT_EQ(read.handed, (Handed{"T=text:"}));
 }
 
-// A table with a type OptionType does not name, as a table in flash may
-// hold one.
-constexpr utl::array<Option, 2> kUnnamedType PROGMEM{
-    {{'U', static_cast<OptionType>(7)}, {'A', OptionType::kUint8}}};
-
-// Tests an option whose type in the table is 7, answered as unknown, while
-// the option behind it is still read.
+/*!
+ * Test that an option whose type in the table is 7, which OptionType does not
+ * name, is answered as unknown, while the option behind it is still read.
+ */
 TEST(ReadOptionsTest, AnswersAnOptionOfATypeNotNamedAsUnknown) {
   StringPrint out;
   utl::CommandAnswer answer{out};

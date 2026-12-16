@@ -6,6 +6,7 @@
 #ifndef UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_SPSC_QUEUE_FIXTURE_H_
 #define UTL_TEST_SUPPORT_FIXTURES_UNIT_UTL_SPSC_QUEUE_FIXTURE_H_
 
+#include <utl/index_error.h>
 #include <utl/optional.h>
 #include <utl/spsc_queue.h>
 
@@ -13,6 +14,11 @@
 #include <cstdint>
 
 namespace utl_test {
+
+using utl::IndexError;
+using utl::spsc_queue;
+
+using Keys = spsc_queue<uint8_t, 4>;
 
 // Pushes `first` on, one by one, while the queue takes them; returns the next
 // one not pushed.

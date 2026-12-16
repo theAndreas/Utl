@@ -15,23 +15,24 @@
 namespace utl_test {
 namespace {
 
-using utl::inplace_function;
-
-// Tests at compile time that it is made empty, without a callable, and is
-// copied and assigned as a value, unlike a function_ref.
+/*!
+ * Test that the compiler sees an inplace_function made empty, without a
+ * callable, and copied and assigned as a value, unlike a function_ref.
+ */
 TEST(InplaceFunctionTest, CopiesAndAssignsAsAValue) {
   static_assert(std::is_default_constructible_v<inplace_function<void()>>);
   static_assert(std::is_copy_constructible_v<inplace_function<void()>>);
   static_assert(std::is_copy_assignable_v<inplace_function<void()>>);
 }
 
-/*
- * Tests at compile time what it keeps: what can be called with Args and
- * returns what converts to R.
+/*!
+ * Test that the compiler lets an inplace_function keep only what can be called
+ * with Args and returns what converts to R.
+ *
  * - a function by pointer and by reference, also of other argument and result
- *   types, and a function_ref: kept;
+ *   types, and a function_ref: kept
  * - no callable, a callable of fewer parameters or of no result: refused, as
- *   made and as assigned.
+ *   made and as assigned
  */
 TEST(InplaceFunctionTest, KeepsOnlyACallableOfMatchingTypes) {
   struct NotCallable {};
@@ -53,8 +54,11 @@ TEST(InplaceFunctionTest, KeepsOnlyACallableOfMatchingTypes) {
   static_assert(!std::is_assignable_v<inplace_function<void()>&, NotCallable>);
 }
 
-// Tests each way to make one without a callable: by default, of nullptr and of
-// a null function pointer, the last also in one of other types.
+/*!
+ * Test that an inplace_function is empty when made in each way without a
+ * callable: by default, of nullptr and of a null function pointer, the last
+ * also in one of other types.
+ */
 TEST(InplaceFunctionTest, IsEmptyWithoutACallable) {
   inplace_function<int(int)> const by_default;
   // = rather than braces: what is checked is that nullptr converts implicitly.
@@ -73,8 +77,10 @@ TEST(InplaceFunctionTest, IsEmptyWithoutACallable) {
   EXPECT_FALSE(dropped);
 }
 
-// Tests a call of an empty one, which calls nothing and returns R(), 0 for an
-// int, and of an empty one of void.
+/*!
+ * Test that a call of an empty one calls nothing and returns R(), 0 for an
+ * int, and that a call of an empty one of void does nothing.
+ */
 TEST(InplaceFunctionTest, CallOfAnEmptyOneGivesTheDefault) {
   inplace_function<int(int)> const empty;
   EXPECT_EQ(empty(3), 0);
@@ -82,8 +88,11 @@ TEST(InplaceFunctionTest, CallOfAnEmptyOneGivesTheDefault) {
   nothing();  // Does nothing
 }
 
-// Tests a function by name and by pointer, also kept in one of other types,
-// whose argument and result convert, or whose result is dropped.
+/*!
+ * Test that an inplace_function calls a function kept by name and by pointer,
+ * also when kept in one of other types, whose argument and result convert, or
+ * whose result is dropped.
+ */
 TEST(InplaceFunctionTest, CallsAFunction) {
   inplace_function<int(int)> const by_name{Twice};
   inplace_function<int(int)> const by_pointer{&Twice};
@@ -96,10 +105,11 @@ TEST(InplaceFunctionTest, CallsAFunction) {
   dropped(1);
 }
 
-/*
- * Tests the lambda it keeps, which is a copy of its own:
- * - kept from a lambda gone when the inplace_function is returned: called;
- * - kept from a mutable lambda: the copy counts on, the original apart.
+/*!
+ * Test that the lambda an inplace_function keeps is a copy of its own.
+ *
+ * - kept from a lambda gone when the inplace_function is returned: called
+ * - kept from a mutable lambda: the copy counts on, the original apart
  */
 TEST(InplaceFunctionTest, KeepsACopyOfTheLambda) {
   // Makes an inplace_function of a lambda that is gone when it returns: what
@@ -119,8 +129,10 @@ TEST(InplaceFunctionTest, KeepsACopyOfTheLambda) {
   EXPECT_EQ(counter(), 1);  // The original is apart
 }
 
-// Tests a copy and an assignment of one that keeps a mutable lambda, each of
-// which counts on its own, after the original is emptied.
+/*!
+ * Test that a copy and an assignment of one that keeps a mutable lambda each
+ * count on their own, after the original is emptied.
+ */
 TEST(InplaceFunctionTest, CopiesTheCallable) {
   int count{0};
   inplace_function<int()> original{[count]() mutable { return ++count; }};
@@ -134,8 +146,10 @@ TEST(InplaceFunctionTest, CopiesTheCallable) {
   EXPECT_EQ(assigned(), 2);  // Each counts on its own
 }
 
-// Tests a move by construction and one by assignment, after each of which the
-// source is empty, not a moved-from callable.
+/*!
+ * Test that a move by construction and one by assignment each leave the
+ * source empty, not a moved-from callable.
+ */
 TEST(InplaceFunctionTest, MovingLeavesTheSourceEmpty) {
   inplace_function<int(int)> source{Twice};
   inplace_function<int(int)> const moved{
@@ -150,10 +164,12 @@ TEST(InplaceFunctionTest, MovingLeavesTheSourceEmpty) {
   EXPECT_FALSE(source);  // NOLINT(bugprone-use-after-move)
 }
 
-/*
- * Tests each kind of callable assigned in turn, and one assigned to itself:
- * - a lambda, nullptr and a function pointer: each replaces the one before;
- * - itself, copied and moved: it keeps its callable.
+/*!
+ * Test that each kind of callable assigned in turn replaces the one before,
+ * and that one assigned to itself keeps its callable.
+ *
+ * - a lambda, nullptr and a function pointer: each replaces the one before
+ * - itself, copied and moved: it keeps its callable
  */
 TEST(InplaceFunctionTest, AssigningReplacesTheCallable) {
   inplace_function<int(int)> f{Twice};
@@ -172,78 +188,51 @@ TEST(InplaceFunctionTest, AssigningReplacesTheCallable) {
   EXPECT_EQ(f(5), 10);
 }
 
-// Counts how many are alive and how each came to be, so that a test sees
-// every copy, move and destruction an inplace_function makes. Not trivially
-// copyable, so it goes through the code that manages one.
-struct Counted {
-  static inline int alive{0};
-  static inline int copies{0};
-  static inline int moves{0};
-
-  explicit Counted(int value_in) : value{value_in} { ++alive; }
-  Counted(Counted const& other) : value{other.value} {
-    ++alive;
-    ++copies;
-  }
-  Counted(Counted&& other) noexcept : value{other.value} {
-    other.value = -1;
-    ++alive;
-    ++moves;
-  }
-  Counted& operator=(Counted const&) = delete;
-  Counted& operator=(Counted&&) = delete;
-  ~Counted() { --alive; }
-
-  int operator()() const { return value; }
-
-  static void Clear() {
-    alive = 0;
-    copies = 0;
-    moves = 0;
-  }
-
-  int value;
-};
-
-/*
- * Tests a callable that counts its copies, moves and destructions:
- * - kept, copied, moved: one alive for each, the moved-from one destroyed;
- * - emptied, assigned an empty one: destroyed; assigned a temporary: moved in;
- * - out of scope: each destroyed once.
+/*!
+ * Test that an inplace_function copies, moves and destroys a callable that is
+ * not trivially copyable as it should, seen by one that counts its copies,
+ * moves and destructions.
+ *
+ * - kept, copied, moved: one alive for each, the moved-from one destroyed
+ * - emptied, assigned an empty one: destroyed; assigned a temporary: moved in
+ * - out of scope: each destroyed once
  */
 TEST(InplaceFunctionTest, ManagesACallableThatIsNotTriviallyCopyable) {
-  Counted::Clear();
+  CountedCallable::Clear();
   {
-    Counted const counted{7};
-    inplace_function<int(), sizeof(Counted)> first{counted};
-    EXPECT_EQ(Counted::alive, 2);
-    EXPECT_EQ(Counted::copies, 1);
+    CountedCallable const counted{7};
+    inplace_function<int(), sizeof(CountedCallable)> first{counted};
+    EXPECT_EQ(CountedCallable::alive, 2);
+    EXPECT_EQ(CountedCallable::copies, 1);
     EXPECT_EQ(first(), 7);
 
-    inplace_function<int(), sizeof(Counted)> second{first};
-    EXPECT_EQ(Counted::alive, 3);
+    inplace_function<int(), sizeof(CountedCallable)> second{first};
+    EXPECT_EQ(CountedCallable::alive, 3);
     EXPECT_EQ(second(), 7);
 
-    inplace_function<int(), sizeof(Counted)> third{
-        static_cast<inplace_function<int(), sizeof(Counted)>&&>(first)};
-    EXPECT_EQ(Counted::alive, 3);  // Moved, and the moved-from one destroyed
-    EXPECT_EQ(Counted::moves, 1);
+    inplace_function<int(), sizeof(CountedCallable)> third{
+        static_cast<inplace_function<int(), sizeof(CountedCallable)>&&>(first)};
+    EXPECT_EQ(CountedCallable::alive,
+              3);  // Moved, and the moved-from one destroyed
+    EXPECT_EQ(CountedCallable::moves, 1);
     EXPECT_EQ(third(), 7);
     EXPECT_FALSE(first);  // NOLINT(bugprone-use-after-move)
 
     second = nullptr;
-    EXPECT_EQ(Counted::alive, 2);
+    EXPECT_EQ(CountedCallable::alive, 2);
     third = second;  // Empty over full: destroys
-    EXPECT_EQ(Counted::alive, 1);
-    second = Counted{9};  // Moved in, the temporary gone
+    EXPECT_EQ(CountedCallable::alive, 1);
+    second = CountedCallable{9};  // Moved in, the temporary gone
     EXPECT_EQ(second(), 9);
-    EXPECT_EQ(Counted::alive, 2);
+    EXPECT_EQ(CountedCallable::alive, 2);
   }
-  EXPECT_EQ(Counted::alive, 0);  // Each destroyed once
+  EXPECT_EQ(CountedCallable::alive, 0);  // Each destroyed once
 }
 
-// Tests a lambda of three captures of 8 bytes, more than the capacity by
-// default, in one whose capacity is raised to hold them.
+/*!
+ * Test that a lambda of three captures of 8 bytes, more than the capacity by
+ * default, is kept in one whose capacity is raised to hold them.
+ */
 TEST(InplaceFunctionTest, TakesALargerCallableWithMoreCapacity) {
   int64_t const a{Twice(1) - 1};
   int64_t const b{Twice(1)};
@@ -253,8 +242,10 @@ TEST(InplaceFunctionTest, TakesALargerCallableWithMoreCapacity) {
   EXPECT_EQ(sum(), 6);
 }
 
-// Tests a function_ref, which a callable is often handed in as, kept as any
-// other callable.
+/*!
+ * Test that a function_ref, which a callable is often handed in as, is kept as
+ * any other callable.
+ */
 TEST(InplaceFunctionTest, KeepsAFunctionRef) {
   auto const add_one{[](int value) { return value + 1; }};
   utl::function_ref<int(int)> const reference{add_one};
@@ -262,8 +253,11 @@ TEST(InplaceFunctionTest, KeepsAFunctionRef) {
   EXPECT_EQ(kept(1), 2);
 }
 
-// Tests at compile time that its move, by construction and by assignment, is
-// noexcept, so that a container moves one rather than copies it.
+/*!
+ * Test that the compiler sees the move of an inplace_function, by construction
+ * and by assignment, as noexcept, so that a container moves one rather than
+ * copies it.
+ */
 TEST(InplaceFunctionTest, MovesWithoutThrowing) {
   using Function = inplace_function<int(int)>;
 

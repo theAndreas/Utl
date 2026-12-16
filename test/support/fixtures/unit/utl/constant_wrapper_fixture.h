@@ -12,12 +12,20 @@ namespace utl_test {
 
 inline int Twice(int value) { return 2 * value; }
 
-struct Counter {
+// An object whose member function a wrapper takes, which counts its calls.
+struct MemberCounter {
   int Next() { return ++count; }
   int count{0};
 };
 
 inline constexpr uint8_t kAnswer{42};
+
+// A template of two parameters, so that its name holds a comma outside
+// parentheses.
+template <typename A, typename B>
+struct TwoTypeTemplate {
+  static int First() { return 1; }
+};
 
 }  // namespace utl_test
 

@@ -9,12 +9,8 @@
 // For UTL_CHECK_ACCESS, which only #if reads: include-cleaner takes that for
 // no use.
 #include <utl/config.h>  // IWYU pragma: keep
-#include <utl/misuse.h>
 
-#include <cstddef>
-#include <string>
-
-#include "test/support/string_print.h"
+#include "test/support/fixtures/unit/utl/misuse_fixture.h"
 
 // What only the checks with the switch on use.
 #if UTL_CHECK_ACCESS
@@ -29,26 +25,19 @@
 #include <utl/span.h>
 #include <utl/string_view.h>
 
+#include <cstddef>
 #include <cstdint>
 
 #include "test/support/beta_error.h"
-#include "test/support/fixtures/unit/utl/misuse_fixture.h"
 #endif
 
 namespace utl_test {
 namespace {
 
-using utl::Misuse;
-
-std::string Printed(Misuse misuse) {
-  StringPrint out;
-  size_t const count{utl::PrintMisuse(out, misuse)};
-  EXPECT_EQ(count, out.text.size());
-  return out.text;
-}
-
-// Tests the text of each kind, which names the call misused, so that a report
-// says where to look.
+/*!
+ * Test that the text printed for each kind names the call misused, so that a
+ * report says where to look.
+ */
 TEST(MisuseTest, PrintsEachKind) {
   EXPECT_EQ(Printed(Misuse::kResultValue),
             "utl: value() of a Result with an error");
@@ -69,8 +58,10 @@ TEST(MisuseTest, PrintsEachKind) {
 }
 
 #if UTL_CHECK_ACCESS
-// Tests a misuse of each kind, of each type that checks it, which the default
-// report prints on Serial, a line each.
+/*!
+ * Test that the default report prints a misuse of each kind, of each type
+ * that checks it, on Serial, a line each.
+ */
 TEST(MisuseTest, ReportsEachMisuseOnSerial) {
   // The tests form each wrong access but never read it: static_cast<void> of a
   // reference reads nothing, so the sanitizers have nothing to stop. The views
@@ -145,8 +136,10 @@ TEST(MisuseTest, ReportsEachMisuseOnSerial) {
             "utl: call of an empty inplace_function\r\n");
 }
 
-// Tests an index beyond a utl::array, held in a volatile, so that it is known
-// only when the test runs.
+/*!
+ * Test that an index beyond a utl::array is reported, held in a volatile so
+ * that it is known only when the test runs.
+ */
 TEST(MisuseTest, ReportsAnArrayIndexBeyondTheEnd) {
   EXPECT_EQ(Reported([] {
               size_t const volatile beyond{2};
@@ -156,8 +149,11 @@ TEST(MisuseTest, ReportsAnArrayIndexBeyondTheEnd) {
             "utl: [] beyond the end\r\n");
 }
 
-// What follows each report is what the access does unchecked: the element
-// read lies in the room of the vector, which is there all the same.
+/*!
+ * Test that each misuse of an inplace_vector is reported, followed by what
+ * the access does unchecked: the element read lies in the room of the vector,
+ * which is there all the same.
+ */
 TEST(MisuseTest, ReportsAMisusedInplaceVector) {
   using Bytes = utl::inplace_vector<uint8_t, 2>;
   EXPECT_EQ(Reported([] {
@@ -203,8 +199,11 @@ TEST(MisuseTest, ReportsAMisusedInplaceVector) {
             "utl: [] beyond the end\r\n");
 }
 
-// What follows each report is the read unchecked: of the array that is there
-// all the same, as the views below see only part of it.
+/*!
+ * Test that each misuse of a flash_span is reported, followed by the read
+ * unchecked: of the array that is there all the same, as the views see only
+ * part of it.
+ */
 TEST(MisuseTest, ReportsAMisusedFlashSpan) {
   EXPECT_EQ(Reported([] {
               static constexpr utl::array<uint8_t, 2> kRows{{1, 2}};
@@ -224,16 +223,10 @@ TEST(MisuseTest, ReportsAMisusedFlashSpan) {
             "utl: front(), back() or pop_back() when empty\r\n");
 }
 
-// A function that takes a pointer to a Switch, to bind as a member function is
-// bound.
-void FlipIfAny(Switch* pointer) {
-  if (pointer != nullptr) {
-    pointer->Flip();
-  }
-}
-
-// Tests a right access of each kind checked, none of which is reported, so
-// that a report always means a misuse.
+/*!
+ * Test that a right access of each kind checked is not reported, so that a
+ * report always means a misuse.
+ */
 TEST(MisuseTest, RightAccessIsNotReported) {
   EXPECT_EQ(Reported([] {
               utl::array<int, 2> pair{{1, 2}};
