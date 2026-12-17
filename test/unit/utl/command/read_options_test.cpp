@@ -8,12 +8,14 @@
 #include <utl/array.h>
 #include <utl/command/command_answer.h>
 #include <utl/command/read_options.h>
+#include <utl/config.h>  // IWYU pragma: keep
 #include <utl/flash_span.h>
 #include <utl/string_view.h>
 
 #include <string>
 #include <vector>
 
+#include "test/support/case_name.h"
 #include "test/support/fixtures/unit/utl/command/read_options_fixture.h"
 #include "test/support/string_print.h"
 
@@ -412,13 +414,14 @@ TEST(ReadOptionsTest, HandsOnATextOfSpacesAsEmpty) {
 }
 
 /*!
- * Test that an option whose type in the table is 7, which OptionType does not
- * name, is answered as unknown, while the option behind it is still read.
+ * Test that an option whose type in the table is 255, which OptionType does
+ * not name with any switch, is answered as unknown, while the option behind it
+ * is still read.
  */
 TEST(ReadOptionsTest, AnswersAnOptionOfATypeNotNamedAsUnknown) {
   // A table in flash may hold a type OptionType does not name.
   static constexpr utl::array<Option, 2> kUnnamedType PROGMEM{
-      {{'U', static_cast<OptionType>(7)}, {'A', OptionType::kUint8}}};
+      {{'U', static_cast<OptionType>(255)}, {'A', OptionType::kUint8}}};
   StringPrint out;
   utl::CommandAnswer answer{out};
   std::vector<std::string> handed;
@@ -432,6 +435,167 @@ TEST(ReadOptionsTest, AnswersAnOptionOfATypeNotNamedAsUnknown) {
   EXPECT_EQ(handed, (Handed{"A=u8:1"}));
   EXPECT_EQ(out.text, "Error=3:U");
 }
+
+/*!
+ * Test that an option of each type of a number that is switched on hands on
+ * its least and its greatest value as that type, and answers one beyond, as
+ * each type is read by its own width; a uint8_t whatever the switches.
+ */
+TEST_P(ReadOptionsOfSwitchedTypeTest, ReadsTheValue) {
+  SwitchedTypeCase const& test_case{GetParam()};
+
+  OptionsRead const read{test_case.read(test_case.options)};
+
+  Handed const handed{(*test_case.handed == '\0') ? Handed{}
+                                                  : Handed{test_case.handed}};
+  EXPECT_EQ(read.handed, handed);
+  EXPECT_EQ(read.answer, test_case.answer);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EachType, ReadOptionsOfSwitchedTypeTest,
+    ::testing::Values(
+#if UTL_COMMAND_OPTION_INT8
+        SwitchedTypeCase{"Int8Least", ReadOfType<OptionType::kInt8>, " -N-128",
+                         "N=i8:-128", ""},
+        SwitchedTypeCase{"Int8Greatest", ReadOfType<OptionType::kInt8>,
+                         " -N127", "N=i8:127", ""},
+        SwitchedTypeCase{"Int8BelowItsRange", ReadOfType<OptionType::kInt8>,
+                         " -N-129", "", "Error=4:N"},
+        SwitchedTypeCase{"Int8BeyondItsRange", ReadOfType<OptionType::kInt8>,
+                         " -N128", "", "Error=4:N"},
+#endif
+#if UTL_COMMAND_OPTION_INT16
+        SwitchedTypeCase{"Int16Least", ReadOfType<OptionType::kInt16>,
+                         " -N-32768", "N=i16:-32768", ""},
+        SwitchedTypeCase{"Int16Greatest", ReadOfType<OptionType::kInt16>,
+                         " -N32767", "N=i16:32767", ""},
+        SwitchedTypeCase{"Int16BelowItsRange", ReadOfType<OptionType::kInt16>,
+                         " -N-32769", "", "Error=4:N"},
+#endif
+#if UTL_COMMAND_OPTION_INT32
+        SwitchedTypeCase{"Int32Least", ReadOfType<OptionType::kInt32>,
+                         " -N-2147483648", "N=i32:-2147483648", ""},
+        SwitchedTypeCase{"Int32Greatest", ReadOfType<OptionType::kInt32>,
+                         " -N2147483647", "N=i32:2147483647", ""},
+        SwitchedTypeCase{"Int32BeyondItsRange", ReadOfType<OptionType::kInt32>,
+                         " -N2147483648", "", "Error=4:N"},
+#endif
+#if UTL_COMMAND_OPTION_INT64
+        SwitchedTypeCase{"Int64Least", ReadOfType<OptionType::kInt64>,
+                         " -N-9223372036854775808",
+                         "N=i64:-9223372036854775808", ""},
+        SwitchedTypeCase{"Int64Greatest", ReadOfType<OptionType::kInt64>,
+                         " -N9223372036854775807", "N=i64:9223372036854775807",
+                         ""},
+        SwitchedTypeCase{"Int64BeyondItsRange", ReadOfType<OptionType::kInt64>,
+                         " -N9223372036854775808", "", "Error=4:N"},
+#endif
+#if UTL_COMMAND_OPTION_UINT32
+        SwitchedTypeCase{"Uint32Greatest", ReadOfType<OptionType::kUint32>,
+                         " -N4294967295", "N=u32:4294967295", ""},
+        SwitchedTypeCase{"Uint32BeyondItsRange",
+                         ReadOfType<OptionType::kUint32>, " -N4294967296", "",
+                         "Error=4:N"},
+        SwitchedTypeCase{"Uint32Negative", ReadOfType<OptionType::kUint32>,
+                         " -N-1", "", "Error=4:N"},
+#endif
+#if UTL_COMMAND_OPTION_UINT64
+        SwitchedTypeCase{"Uint64Greatest", ReadOfType<OptionType::kUint64>,
+                         " -N18446744073709551615",
+                         "N=u64:18446744073709551615", ""},
+        SwitchedTypeCase{"Uint64BeyondItsRange",
+                         ReadOfType<OptionType::kUint64>,
+                         " -N18446744073709551616", "", "Error=4:N"},
+#endif
+#if UTL_COMMAND_OPTION_FLOAT
+        SwitchedTypeCase{"FloatFraction", ReadOfType<OptionType::kFloat>,
+                         " -N2.5", "N=float:2.5", ""},
+        SwitchedTypeCase{"FloatNegativeWithExponent",
+                         ReadOfType<OptionType::kFloat>, " -N-2.5e-1",
+                         "N=float:-0.25", ""},
+        SwitchedTypeCase{"FloatBeyondItsRange", ReadOfType<OptionType::kFloat>,
+                         " -N1e39", "", "Error=4:N"},
+#endif
+        // The last case, whatever the switches, so that each case above can
+        // end in a comma: a uint8_t, which needs no switch.
+        SwitchedTypeCase{"Uint8", ReadOfType<OptionType::kUint8>, " -N7",
+                         "N=u8:7", ""}),
+    CaseName{});
+
+#if UTL_COMMAND_OPTION_INT8
+/*!
+ * Test that a minus right behind the name of a signed option, with no digit
+ * behind it, starts the next option rather than a number, as for an unsigned
+ * one: the option is answered, and the next is read. An int8_t for every
+ * signed type, as each reads its minus through from_chars() alike.
+ */
+TEST(ReadOptionsTest, ReadsTheOptionBehindASignedNumberWithoutDigits) {
+  OptionsRead const read{ReadOfType<OptionType::kInt8>(" -N-A1")};
+
+  EXPECT_EQ(read.handed, (Handed{"A=u8:1"}));
+  EXPECT_EQ(read.answer, "Error=5:N");
+}
+#endif
+
+#if UTL_COMMAND_OPTION_FLOAT
+/*!
+ * Test that a minus right behind the name of a float option, with no digit
+ * behind it, starts the next option rather than a number.
+ */
+TEST(ReadOptionsTest, ReadsTheOptionBehindAFloatWithoutDigits) {
+  OptionsRead const read{ReadOfType<OptionType::kFloat>(" -N-A1")};
+
+  EXPECT_EQ(read.handed, (Handed{"A=u8:1"}));
+  EXPECT_EQ(read.answer, "Error=5:N");
+}
+#endif
+
+#if UTL_COMMAND_OPTION_CHAR
+/*!
+ * Test that a kChar option hands on the char right behind its name, and that
+ * what follows it up to the next option is skipped, as behind a number.
+ */
+TEST(ReadOptionsTest, HandsOnTheCharBehindTheName) {
+  OptionsRead const read{ReadOfType<OptionType::kChar>(" -Nxyz -A1")};
+
+  EXPECT_EQ(read.handed, (Handed{"N=char:x", "A=u8:1"}));
+  EXPECT_EQ(read.answer, "");
+}
+
+/*!
+ * Test that a kChar option with a space behind its name, which names no
+ * char, is answered as without a value, and the next option is still read.
+ */
+TEST(ReadOptionsTest, AnswersACharOptionWithASpace) {
+  OptionsRead const read{ReadOfType<OptionType::kChar>(" -N -A1")};
+
+  EXPECT_EQ(read.handed, (Handed{"A=u8:1"}));
+  EXPECT_EQ(read.answer, "Error=5:N");
+}
+
+/*!
+ * Test that a kChar option right before the next one is answered as without
+ * a value, as its '-' starts that option.
+ */
+TEST(ReadOptionsTest, ReadsTheOptionBehindACharOptionWithoutItsChar) {
+  OptionsRead const read{ReadOfType<OptionType::kChar>(" -N-A1")};
+
+  EXPECT_EQ(read.handed, (Handed{"A=u8:1"}));
+  EXPECT_EQ(read.answer, "Error=5:N");
+}
+
+/*!
+ * Test that a kChar option at the end of the line is answered as without a
+ * value.
+ */
+TEST(ReadOptionsTest, AnswersACharOptionAtTheEnd) {
+  OptionsRead const read{ReadOfType<OptionType::kChar>(" -N")};
+
+  EXPECT_EQ(read.handed, Handed{});
+  EXPECT_EQ(read.answer, "Error=5:N");
+}
+#endif
 
 }  // namespace
 }  // namespace utl_test

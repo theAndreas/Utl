@@ -13,6 +13,7 @@
 
 #include "utl/command/command_answer.h"
 #include "utl/command/option.h"
+#include "utl/config.h"  // IWYU pragma: keep
 #include "utl/flash_span.h"
 #include "utl/function_ref.h"
 #include "utl/string_view.h"
@@ -30,9 +31,44 @@ struct OptionArgument {
   char name;
   /*!
    * \brief The argument, of the type the table names for the option: a
-   *        `string_view` into the line for OptionType::kText.
+   *        `string_view` into the line for OptionType::kText; the other types
+   *        only with their switches on.
    */
-  variant<uint8_t, uint16_t, string_view> value;
+  variant<uint8_t, uint16_t, string_view
+#if UTL_COMMAND_OPTION_CHAR
+          ,
+          char
+#endif
+#if UTL_COMMAND_OPTION_INT8
+          ,
+          int8_t
+#endif
+#if UTL_COMMAND_OPTION_INT16
+          ,
+          int16_t
+#endif
+#if UTL_COMMAND_OPTION_INT32
+          ,
+          int32_t
+#endif
+#if UTL_COMMAND_OPTION_INT64
+          ,
+          int64_t
+#endif
+#if UTL_COMMAND_OPTION_UINT32
+          ,
+          uint32_t
+#endif
+#if UTL_COMMAND_OPTION_UINT64
+          ,
+          uint64_t
+#endif
+#if UTL_COMMAND_OPTION_FLOAT
+          ,
+          float
+#endif
+          >
+      value;
 };
 
 /*! \brief What takes each option that was read. */
@@ -48,10 +84,13 @@ using OptionHandler = function_ref<void(OptionArgument const&)>;
  * reads both. Whatever stands outside an option is skipped, a `-` before any
  * other char among it: `- -A3` and `--A3` read `-A3`.
  *
- * - **A number**, OptionType::kUint8 or kUint16, is its decimal digits, read as
- *   from_chars() reads them: no space, no plus and no minus in front. It ends
- *   at the first char that is no digit, and what follows it up to the next `-`
- *   is skipped.
+ * - **A number** is its decimal digits, read as from_chars() reads them: no
+ *   space and no plus in front, and a minus only for a signed type or a float.
+ *   It ends at the first char that is no part of it, and what follows it up to
+ *   the next `-` is skipped. A minus with no digit behind it starts the next
+ *   option.
+ * - **A char**, OptionType::kChar, is the one right behind the name; what
+ *   follows it up to the next `-` is skipped.
  * - **A text**, OptionType::kText, runs up to the next `-` or the end, without
  *   the spaces in front of them; so it can hold no `-`, and keeps the spaces
  *   at its start. It may be empty, as in `-T-A3`.
@@ -63,9 +102,10 @@ using OptionHandler = function_ref<void(OptionArgument const&)>;
  * - CommandError::kUnknownOption for a short name the table does not hold, or
  *   holds with a type that OptionType does not name: `-X3` answers
  *   `Error=3:X`, and the reading goes on right behind the `X`.
- * - CommandError::kNoValue for a number without a digit: `-A`, `-A x`, `-A+3`.
+ * - CommandError::kNoValue for a number without a digit: `-A`, `-A x`, `-A+3`;
+ *   or a char option without its char: `-C`, `-C -A3`.
  * - CommandError::kOutOfRange for a number beyond its type, a negative one
- *   among them: `-A256`, `-A-1`.
+ *   of an unsigned type among them: `-A256`, `-A-1`.
  *
  * \code{.cpp}
  * constexpr utl::array<utl::Option, 1> kBrightnessOptions PROGMEM{

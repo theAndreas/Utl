@@ -11,6 +11,7 @@
 #include "utl/command/command_answer.h"
 #include "utl/command/command_error.h"
 #include "utl/command/option.h"
+#include "utl/config.h"  // IWYU pragma: keep
 #include "utl/flash_span.h"
 #include "utl/optional.h"
 #include "utl/reference_wrapper.h"
@@ -85,13 +86,54 @@ class OptionReader {
       answer_.get().PrintError(CommandError::kUnknownOption, name);
       return 0u;
     }
-    switch (option->type) {
+    return ReadOfType(name, option->type, argument);
+  }
+
+  // Reads the argument of `name` as `type` takes it, and returns how many
+  // chars it took.
+  // FN-2: a case for each type, each behind its switch, so the lines grow
+  // with the switches but stay flat; -Wswitch asks for every type in one.
+  // NOLINTNEXTLINE(readability-function-size)
+  size_t ReadOfType(char name, OptionType type, string_view argument) {
+    switch (type) {
       case OptionType::kUint8:
         return ReadNumber<uint8_t>(name, argument);
       case OptionType::kUint16:
         return ReadNumber<uint16_t>(name, argument);
       case OptionType::kText:
         return ReadText(name, argument);
+#if UTL_COMMAND_OPTION_CHAR
+      case OptionType::kChar:
+        return ReadChar(name, argument);
+#endif
+#if UTL_COMMAND_OPTION_INT8
+      case OptionType::kInt8:
+        return ReadNumber<int8_t>(name, argument);
+#endif
+#if UTL_COMMAND_OPTION_INT16
+      case OptionType::kInt16:
+        return ReadNumber<int16_t>(name, argument);
+#endif
+#if UTL_COMMAND_OPTION_INT32
+      case OptionType::kInt32:
+        return ReadNumber<int32_t>(name, argument);
+#endif
+#if UTL_COMMAND_OPTION_INT64
+      case OptionType::kInt64:
+        return ReadNumber<int64_t>(name, argument);
+#endif
+#if UTL_COMMAND_OPTION_UINT32
+      case OptionType::kUint32:
+        return ReadNumber<uint32_t>(name, argument);
+#endif
+#if UTL_COMMAND_OPTION_UINT64
+      case OptionType::kUint64:
+        return ReadNumber<uint64_t>(name, argument);
+#endif
+#if UTL_COMMAND_OPTION_FLOAT
+      case OptionType::kFloat:
+        return ReadNumber<float>(name, argument);
+#endif
     }
     // A type the enum does not name, as a table in flash may hold: an option
     // that cannot be read, as one the table does not hold.
@@ -101,7 +143,7 @@ class OptionReader {
 
   template <typename Number>
   size_t ReadNumber(char name, string_view argument) {
-    Number number{0u};
+    Number number{};
     from_chars_result const read{
         from_chars(argument.begin(), argument.end(), number)};
     size_t const taken{static_cast<size_t>(read.ptr - argument.begin())};
@@ -117,10 +159,12 @@ class OptionReader {
   }
 
   /*
-   * from_chars() takes no minus for an unsigned number, as the standard does.
-   * Here a minus before digits is a number below the range, rather than none,
-   * and the reading goes on behind its digits: else the minus would be read as
-   * the start of the next option.
+   * Where from_chars() read no number. It takes no minus for an unsigned
+   * number, as the standard does. Here a minus before digits is a number below
+   * the range, rather than none, and the reading goes on behind its digits:
+   * else the minus would be read as the start of the next option. A signed
+   * number or a float gets here only without a digit, as from_chars() reads
+   * its minus.
    */
   size_t ReadNegative(char name, string_view argument) {
     bool const has_minus{!argument.empty() &&
@@ -138,6 +182,17 @@ class OptionReader {
     answer_.get().PrintError(CommandError::kOutOfRange, name);
     return 1u + digit_count;
   }
+
+#if UTL_COMMAND_OPTION_CHAR
+  size_t ReadChar(char name, string_view argument) {
+    if (argument.empty() || !IsOptionName(argument.front())) {
+      answer_.get().PrintError(CommandError::kNoValue, name);
+      return 0u;
+    }
+    handler_(OptionArgument{name, argument.front()});
+    return 1u;
+  }
+#endif
 
   size_t ReadText(char name, string_view argument) {
     size_t const taken{CountUpToOption(argument)};

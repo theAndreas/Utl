@@ -54,4 +54,100 @@
 #define UTL_CHECK_ACCESS 0
 #endif
 
+/*!
+ * \brief Whether an option may be of OptionType::kChar: if 1.
+ *
+ * 0 by default, which compiles nothing of it; OptionType says what a type
+ * costs.
+ */
+#ifndef UTL_COMMAND_OPTION_CHAR
+// A switch, read by #if and set with -D.
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
+#define UTL_COMMAND_OPTION_CHAR 0
+#endif
+
+/*!
+ * \brief Whether an option may be of OptionType::kInt8: if 1.
+ *
+ * 0 by default, which compiles nothing of it; OptionType says what a type
+ * costs.
+ */
+#ifndef UTL_COMMAND_OPTION_INT8
+// A switch, read by #if and set with -D.
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
+#define UTL_COMMAND_OPTION_INT8 0
+#endif
+
+/*!
+ * \brief Whether an option may be of OptionType::kInt16: if 1.
+ *
+ * 0 by default, which compiles nothing of it; OptionType says what a type
+ * costs.
+ */
+#ifndef UTL_COMMAND_OPTION_INT16
+// A switch, read by #if and set with -D.
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
+#define UTL_COMMAND_OPTION_INT16 0
+#endif
+
+/*!
+ * \brief Whether an option may be of OptionType::kInt32: if 1.
+ *
+ * 0 by default, which compiles nothing of it; OptionType says what a type
+ * costs.
+ */
+#ifndef UTL_COMMAND_OPTION_INT32
+// A switch, read by #if and set with -D.
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
+#define UTL_COMMAND_OPTION_INT32 0
+#endif
+
+/*!
+ * \brief Whether an option may be of OptionType::kInt64: if 1.
+ *
+ * 0 by default, which compiles nothing of it; OptionType says what a type
+ * costs.
+ */
+#ifndef UTL_COMMAND_OPTION_INT64
+// A switch, read by #if and set with -D.
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
+#define UTL_COMMAND_OPTION_INT64 0
+#endif
+
+/*!
+ * \brief Whether an option may be of OptionType::kUint32: if 1.
+ *
+ * 0 by default, which compiles nothing of it; OptionType says what a type
+ * costs.
+ */
+#ifndef UTL_COMMAND_OPTION_UINT32
+// A switch, read by #if and set with -D.
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
+#define UTL_COMMAND_OPTION_UINT32 0
+#endif
+
+/*!
+ * \brief Whether an option may be of OptionType::kUint64: if 1.
+ *
+ * 0 by default, which compiles nothing of it; OptionType says what a type
+ * costs.
+ */
+#ifndef UTL_COMMAND_OPTION_UINT64
+// A switch, read by #if and set with -D.
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
+#define UTL_COMMAND_OPTION_UINT64 0
+#endif
+
+/*!
+ * \brief Whether an option may be of OptionType::kFloat: if 1.
+ *
+ * 0 by default, which compiles nothing of it; OptionType says what a type
+ * costs.
+ */
+#ifndef UTL_COMMAND_OPTION_FLOAT
+// A switch, read by #if and set with -D.
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
+#define UTL_COMMAND_OPTION_FLOAT 0
+#endif
+
 #endif  // UTL_SRC_UTL_CONFIG_H_
