@@ -45,6 +45,7 @@
 #include "utl/all_any_of.h"              // IWYU pragma: export
 #include "utl/array.h"                   // IWYU pragma: export
 #include "utl/bit.h"                     // IWYU pragma: export
+#include "utl/bitset.h"                  // IWYU pragma: export
 #include "utl/byte.h"                    // IWYU pragma: export
 #include "utl/charconv.h"                // IWYU pragma: export
 #include "utl/charconv_error.h"          // IWYU pragma: export
