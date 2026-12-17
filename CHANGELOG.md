@@ -4,6 +4,34 @@ What changed in each version of Utl, and what a user of the library has to do to
 What the next version brings is in `changelog.d/`, an entry for each change, until its release
 gathers them here: `make changelog`, with `VERSION=` for the first one.
 
+## v0.12.0
+
+`bitset`, `std::bitset` for the AVR: a row of N bits kept in bytes, as many as a sketch needs,
+for a set of flags that outgrows an integer.
+
+Commands over `Serial`: a line of a number and options, ended by LF or CR LF and read as it
+comes, its options by a table in flash, and answered in one line, as the Wordclock firmware does.
+
+A member function given to `function_ref` with `UTL_CW()` compiles on the AVR where its
+class is declared as a sketch declares one, outside an unnamed namespace.
+
+- **`bitset`:** each bit is read and written by its position through `[]`, unchecked, or `test()`,
+  which returns a `Result` with `IndexError::kOutOfRange` beyond N. `set()`, `reset()`,
+  `count()`, `all()`, `any()`, `none()`, `~`, `==` and `!=` are the standard's. It takes
+  (N + 7) / 8 bytes, needs no alignment and is trivially copyable, so that a struct of settings
+  holds it without padding and stores it byte by byte; the AVR shifts no more than a byte for a
+  bit. A constant is made by the compiler, as `~utl::bitset<N>{1}`, every bit but bit 0.
+- **Commands:** `CommandReader` reads a line from a `Stream` without waiting, `ReadCommand()`
+  finds its number and options, `ReadOptions()` reads the options, a `uint8_t`, a `uint16_t` or
+  a text, by a table of `Option`s in flash and hands each to a `function_ref`, and
+  `CommandAnswer` prints the answer, `9 A=3`, with the errors of `CommandError` and a sketch's
+  own, `Error=4:A`. `examples/Commands` shows two commands.
+- **`function_ref` of a member function:** the check that the function given as a constant is
+  not null compared its address with `nullptr` when compiling. avr-gcc, on which address 0 is
+  valid, and GCC under `-fsanitize=null` cannot tell that the address of a member function of
+  external linkage is not null, and stopped the build. The check no longer compares the
+  address, and a null constant still stops the build.
+
 ## v0.11.0
 
 `from_chars()` of a pointer pair returns where it stopped with its error, as the standard does.
