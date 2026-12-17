@@ -14,10 +14,18 @@
 #include <stdint.h>
 
 #include "utl/command/command_error.h"
-#include "utl/reference_wrapper.h"
+#include "utl/constant_wrapper.h"
+#include "utl/function_ref.h"
 #include "utl/string_view.h"
 
 namespace utl {
+namespace internal {
+
+// Print::write() of `out`, which an answer made of a Print calls each char
+// through.
+void WriteToPrint(Print& out, char character);
+
+}  // namespace internal
 
 /*!
  * \brief Prints the answer to a command, one line of parts apart by a space.
@@ -35,7 +43,11 @@ namespace utl {
  * answer.End();  // 9 Error=4:A A=3
  * \endcode
  *
- * It keeps a reference to the Print and a flag, 3 bytes on the Uno.
+ * It writes each char through a function_ref, which calls no virtual
+ * function of its own: a target that keeps its vtables in RAM, as the AVR
+ * does, gives the answer a function and pays for none. Made of a Print, it
+ * calls Print::write() through it. It keeps the function_ref and a flag, 5
+ * bytes on the Uno.
  */
 class CommandAnswer {
  public:
@@ -45,7 +57,24 @@ class CommandAnswer {
    * \param[in] out Where the answer goes, as `Serial`; it has to outlive the
    *                answer.
    */
-  explicit CommandAnswer(Print& out) : out_{out} {}
+  explicit CommandAnswer(Print& out)
+      : out_{UTL_CW(&internal::WriteToPrint), out} {}
+
+  /*!
+   * \brief Makes an answer that writes each char through `put`.
+   *
+   * \code{.cpp}
+   * void Put(char character) { Console.Write(character); }
+   * utl::CommandAnswer answer{Put};
+   * \endcode
+   *
+   * \param[in] put What takes each char of the answer, the end of the line
+   *                among them: a function, or an object or a member function
+   *                bound by UTL_CW() that outlives the answer. Not a lambda
+   *                written as the argument, which is gone before the first
+   *                char.
+   */
+  explicit CommandAnswer(function_ref<void(char)> put) : out_{put} {}
 
   /*!
    * \brief Prints the number of the command answered.
@@ -124,8 +153,11 @@ class CommandAnswer {
  private:
   // A space in front of every part of a line but its first.
   void Separate();
+  void Write(string_view text);
+  void Write(__FlashStringHelper const* text);
+  void Write(uint16_t number);
 
-  reference_wrapper<Print> out_;
+  function_ref<void(char)> out_;
   bool is_first_{true};
 };
 

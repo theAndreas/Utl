@@ -51,7 +51,9 @@ calls nothing through a pointer."""
 caller = "* utl::function_ref<*>::Call*"
 callee = "Print::*"
 reason = """No function_ref of the examples is made of a function of Print: they call lambdas, \
-functions and members of the examples' own classes."""
+functions and members of the examples' own classes, and the writer of a CommandAnswer calls \
+utl::internal::WriteToPrint(), which calls only the virtual write() of one byte, that of the \
+core's HardwareSerial or of the Recorder of check_command.cpp."""
 
 [[never]]
 caller = "* utl::inplace_function<*>::Call*"
@@ -66,8 +68,8 @@ reason = """Print::write() of a buffer calls the virtual write() of one byte for
 itself, as Print.cpp of arduino:avr 1.8.8 has it."""
 
 [[never]]
-caller = "utl::CommandAnswer::*"
-callee = "* utl::function_ref<*>::Call*"
-reason = """CommandAnswer calls through a pointer only the virtual functions of the Print it \
-prints to: the core's HardwareSerial in Commands, the Recorder of check_command.cpp in \
-SelfCheck. No example hands it a Print of its own that calls a function_ref."""
+caller = "utl::function_ref<void (char)>::operator()*"
+callee = "* utl::function_ref<void (utl::OptionArgument const&)>::Call*"
+reason = """The only function_ref<void(char)> of the examples is the writer of a CommandAnswer, \
+made of a Print: it calls utl::internal::WriteToPrint(), which writes a char and never reads \
+an option."""

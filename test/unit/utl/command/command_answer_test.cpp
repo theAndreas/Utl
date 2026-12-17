@@ -8,6 +8,7 @@
 #include <utl/string_view.h>
 
 #include <cstdint>
+#include <string>
 
 #include "test/support/fixtures/unit/utl/command/command_answer_fixture.h"
 #include "test/support/string_print.h"
@@ -189,6 +190,24 @@ TEST(CommandAnswerTest, StartsTheNextLineWithoutASpace) {
   answer.PrintCommand(2);
 
   EXPECT_EQ(out.text, "1\r\n2");
+}
+
+/*!
+ * Test that an answer made of a function writes the whole line through it,
+ * char by char, its end among them, with no Print behind it.
+ */
+TEST(CommandAnswerTest, WritesTheLineThroughAFunction) {
+  std::string line;
+  auto const put{[&line](char character) { line.push_back(character); }};
+  CommandAnswer answer{put};
+
+  answer.PrintCommand(9);
+  answer.PrintError(CommandError::kOutOfRange, 'A');
+  answer.PrintField('A', uint16_t{65535});
+  answer.PrintField('T', utl::string_view{"Hi"});
+  answer.End();
+
+  EXPECT_EQ(line, "9 Error=4:A A=65535 T=Hi\r\n");
 }
 
 }  // namespace
