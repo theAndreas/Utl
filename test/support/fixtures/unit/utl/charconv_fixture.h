@@ -18,6 +18,8 @@
 #include <limits>
 #include <string>
 
+#include "test/support/case_name.h"
+
 namespace utl_test {
 
 using utl::CharconvError;
@@ -122,14 +124,6 @@ struct FloatOutOfRangeCase {
 struct BaseCase {
   char const* name;
   uint8_t base;
-};
-
-// Names the test of a case by the case's name (testing.md TS-14).
-struct CaseName {
-  template <typename Case>
-  std::string operator()(::testing::TestParamInfo<Case> const& info) const {
-    return info.param.name;
-  }
 };
 
 class FromCharsInvalidArgumentTest : public ::testing::TestWithParam<TextCase> {

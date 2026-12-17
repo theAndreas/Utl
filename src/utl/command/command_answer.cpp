@@ -6,13 +6,8 @@
 #include <Arduino.h>
 #include <stdint.h>
 
-#include "utl/array.h"
-#include "utl/charconv.h"
 #include "utl/command/command_error.h"
 #include "utl/flash_string_view.h"
-#include "utl/limits.h"
-#include "utl/result.h"
-#include "utl/span.h"
 #include "utl/string_view.h"
 #include "utl/utility.h"
 
@@ -38,22 +33,13 @@ void WriteToPrint(Print& out, char character) {
 
 void CommandAnswer::PrintCommand(uint8_t number) {
   Separate();
+  // A uint16_t, as the field of a sketch most often is: a sketch then carries
+  // one writer of digits rather than one of each width. So does PrintError().
   Write(uint16_t{number});
 }
 
-// FN-16: the swap is deleted in the header, so it does not compile.
-// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-void CommandAnswer::PrintField(char name, uint16_t value) {
-  Separate();
-  out_(name);
-  out_(kAssignment);
-  Write(value);
-}
-
 void CommandAnswer::PrintField(char name, string_view text) {
-  Separate();
-  out_(name);
-  out_(kAssignment);
+  StartField(name);
   Write(text);
 }
 
@@ -79,6 +65,14 @@ void CommandAnswer::PrintError(uint8_t code, char option) {
   out_(option);
 }
 
+void CommandAnswer::PrintError(ErrorSource source, uint8_t code) {
+  StartField(source.name);
+  Write(uint16_t{source.number});
+  out_(kOptionOfError);
+  Write(F("Error="));
+  Write(uint16_t{code});
+}
+
 void CommandAnswer::End() {
   out_(kCarriageReturn);
   out_(kLineFeed);
@@ -92,6 +86,18 @@ void CommandAnswer::Separate() {
   is_first_ = false;
 }
 
+void CommandAnswer::StartField(char name) {
+  Separate();
+  out_(name);
+  out_(kAssignment);
+}
+
+void CommandAnswer::StartField(__FlashStringHelper const* name) {
+  Separate();
+  Write(name);
+  out_(kAssignment);
+}
+
 void CommandAnswer::Write(string_view text) {
   for (char const character : text) {
     out_(character);
@@ -102,15 +108,6 @@ void CommandAnswer::Write(__FlashStringHelper const* text) {
   for (char const character : flash_string_view{text}) {
     out_(character);
   }
-}
-
-void CommandAnswer::Write(uint16_t number) {
-  // The most digits a uint16_t has.
-  // NOLINTNEXTLINE(build/include_what_you_use): utl's, not <limits>
-  array<char, numeric_limits<uint16_t>::digits10 + 1> digits{};
-  // Cannot fail, as the buffer holds the longest a uint16_t is; nothing is
-  // written if it did.
-  Write(to_chars(span<char>{digits}, number).ValueOr(string_view{}));
 }
 
 }  // namespace utl

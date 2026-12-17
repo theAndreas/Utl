@@ -21,8 +21,12 @@ namespace utl {
  * `Error=4:A`. The codes are part of the protocol, which the program on the
  * other end reads: they do not change. An application numbers its own errors
  * from kFirstOwnCommandError on.
+ *
+ * Code 0 is no error, which a command that carries something out answers with,
+ * `Error=0`, so that the other end knows it was.
  */
 enum class CommandError : uint8_t {
+  kNone = 0,           /*!< No error: the command was carried out. */
   kLineTooLong = 1,    /*!< A line longer than its CommandReader holds. */
   kUnknownCommand = 2, /*!< A line that names no command. */
   kUnknownOption = 3,  /*!< An option the table of the command does not hold. */

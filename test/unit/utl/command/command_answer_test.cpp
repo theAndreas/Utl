@@ -3,6 +3,7 @@
 //
 // CommandAnswer: the answer line of a command, its fields apart by a space.
 
+#include <Arduino.h>
 #include <gtest/gtest.h>
 #include <utl/command/command_error.h>
 #include <utl/string_view.h>
@@ -10,6 +11,7 @@
 #include <cstdint>
 #include <string>
 
+#include "test/support/case_name.h"
 #include "test/support/fixtures/unit/utl/command/command_answer_fixture.h"
 #include "test/support/string_print.h"
 
@@ -193,6 +195,48 @@ TEST(CommandAnswerTest, StartsTheNextLineWithoutASpace) {
 }
 
 /*!
+ * Test that a field may be named by a word kept in flash rather than by the
+ * char of an option, as a value that answers no option of its own is.
+ */
+TEST(CommandAnswerTest, PrintsAFieldWithALongName) {
+  StringPrint out;
+  CommandAnswer answer{out};
+
+  answer.PrintField(F("RpcId"), uint16_t{22});
+
+  EXPECT_EQ(out.text, "RpcId=22");
+}
+
+/*!
+ * Test that no error is printed as code 0, which a command that carries
+ * something out answers so that the other end knows it was.
+ */
+TEST(CommandAnswerTest, PrintsNoErrorAsCodeZero) {
+  StringPrint out;
+  CommandAnswer answer{out};
+
+  answer.PrintError(CommandError::kNone);
+
+  EXPECT_EQ(out.text, "Error=0");
+}
+
+/*!
+ * Test that an error of what the command called is printed with that part
+ * in front of it, its name, its number and a colon, as one part of the line
+ * between the others.
+ */
+TEST(CommandAnswerTest, PrintsAnErrorWithItsSource) {
+  StringPrint out;
+  CommandAnswer answer{out};
+
+  answer.PrintCommand(2);
+  answer.PrintError(ErrorSource{F("Api"), 3}, utl::kFirstOwnCommandError);
+  answer.PrintField('R', uint16_t{10});
+
+  EXPECT_EQ(out.text, "2 Api=3:Error=6 R=10");
+}
+
+/*!
  * Test that an answer made of a function writes the whole line through it,
  * char by char, its end among them, with no Print behind it.
  */
@@ -209,6 +253,65 @@ TEST(CommandAnswerTest, WritesTheLineThroughAFunction) {
 
   EXPECT_EQ(line, "9 Error=4:A A=65535 T=Hi\r\n");
 }
+
+/*!
+ * Test that a field of a number of each width shows the least and the
+ * greatest it holds, its minus with it, as each width is written by its own
+ * overload.
+ */
+TEST_P(CommandAnswerNumberTest, PrintsTheNumber) {
+  EXPECT_EQ(LineOf(GetParam().print), GetParam().expected);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EachWidth, CommandAnswerNumberTest,
+    ::testing::Values(
+        NumberFieldCase{
+            "Int8Least",
+            [](CommandAnswer& answer) { answer.PrintField('N', int8_t{-128}); },
+            "N=-128"},
+        NumberFieldCase{
+            "Int8Greatest",
+            [](CommandAnswer& answer) { answer.PrintField('N', int8_t{127}); },
+            "N=127"},
+        NumberFieldCase{"Int16Least",
+                        [](CommandAnswer& answer) {
+                          answer.PrintField('N', int16_t{-32768});
+                        },
+                        "N=-32768"},
+        NumberFieldCase{"Int32Least",
+                        [](CommandAnswer& answer) {
+                          answer.PrintField('N', int32_t{-2147483647 - 1});
+                        },
+                        "N=-2147483648"},
+        NumberFieldCase{"Int64Least",
+                        [](CommandAnswer& answer) {
+                          answer.PrintField(
+                              'N', int64_t{-9223372036854775807LL - 1});
+                        },
+                        "N=-9223372036854775808"},
+        NumberFieldCase{"Int64Greatest",
+                        [](CommandAnswer& answer) {
+                          answer.PrintField('N',
+                                            int64_t{9223372036854775807LL});
+                        },
+                        "N=9223372036854775807"},
+        NumberFieldCase{
+            "Uint8Greatest",
+            [](CommandAnswer& answer) { answer.PrintField('N', uint8_t{255}); },
+            "N=255"},
+        NumberFieldCase{"Uint32Greatest",
+                        [](CommandAnswer& answer) {
+                          answer.PrintField('N', uint32_t{4294967295u});
+                        },
+                        "N=4294967295"},
+        NumberFieldCase{"Uint64Greatest",
+                        [](CommandAnswer& answer) {
+                          answer.PrintField('N',
+                                            uint64_t{18446744073709551615uLL});
+                        },
+                        "N=18446744073709551615"}),
+    CaseName{});
 
 }  // namespace
 }  // namespace utl_test

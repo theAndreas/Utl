@@ -893,11 +893,14 @@ text up to the next `-`, a `string_view` into the line. It hands each option to 
 and answers each it cannot read itself, and the reading goes on behind it.
 
 `CommandAnswer` prints the answer, one line of parts apart by a space: the command's number, the
-errors of its options as they come, then a field for each value, `B=200`. An error is
-`Error=<code>`, with `:<name>` of the option it is of: `CommandError` names the protocol's, 1
-a line too long, 2 no such command, 3 no such option, 4 a number out of range and 5 an option
-without its number; a sketch's own start at `kFirstOwnCommandError`, 6. A program on the PC reads
-a field by its name and an error by its code, and so needs no text from the board.
+errors of its options as they come, then a field for each value, `B=200`: a text, or an integer
+of any width, `T=-40`, and for a value that is of no option a name of its own in flash,
+`RpcId=22`. An error is `Error=<code>`, with `:<name>` of the option it is of: `CommandError`
+names the protocol's, 1 a line too long, 2 no such command, 3 no such option, 4 a number out of
+range and 5 an option without its number, and 0 for none, which a command that carries something
+out answers with; a sketch's own start at `kFirstOwnCommandError`, 6. An error of a part the
+command calls has that part in front, `Api=3:Error=6`. A program on the PC reads a field by its
+name and an error by its code, and so needs no text from the board.
 
 An answer made of `Serial`, or of any other `Print`, calls its `write()`. One made of a function,
 `utl::CommandAnswer answer{Put}`, writes each char through that function and calls no virtual
@@ -905,7 +908,7 @@ function of its own: on the AVR, where a vtable lies in RAM, a firmware whose po
 none for the answer.
 
 The protocol is that of the [Wordclock](https://github.com/theAndreas/Wordclock) firmware, made
-reusable. On the Uno, `examples/Commands` with two commands takes 4374 bytes of flash and 249 of
+reusable. On the Uno, `examples/Commands` with two commands takes 4370 bytes of flash and 249 of
 RAM, `Serial` included.
 
 ## Checked access
@@ -974,7 +977,7 @@ examples are built with it to show that utl does not depend on it.
 | Example | Flash, ram | Flash, flash | Flash, checked | RAM, ram | RAM, flash | RAM, checked |
 |---|---|---|---|---|---|---|
 | Basics | 2474 | 2474 | 2474 | 196 | 178 | 196 |
-| Commands | 4374 | 4374 | 4786 | 249 | 231 | 253 |
+| Commands | 4370 | 4370 | 4782 | 249 | 231 | 253 |
 | Keypad | 2452 | 2452 | 2764 | 212 | 194 | 212 |
 | SelfCheck | 25696 | 25696 | 28626 | 442 | 412 | 452 |
 <!-- /sizes -->
@@ -1012,7 +1015,7 @@ the program takes. Where that would be a recursion that cannot happen, a rule of
 `tools/stack.toml` says what such a call never reaches, each with its reason; they are facts of
 these examples, not of every sketch. `tools/stack_cuts.txt` lists the calls each rule cuts, and
 `make stack` fails where they change, so that a changed example has the reasons read again.
-`SelfCheck` takes 227 bytes at most in `checked`, of 1622
+`SelfCheck` takes 228 bytes at most in `checked`, of 1622
 free; what it measures at run time, the paths its checks take, stays below.
 
 ## Build and check

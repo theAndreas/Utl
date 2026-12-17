@@ -17,6 +17,7 @@
 #include <string>
 #include <system_error>
 
+#include "test/support/case_name.h"
 #include "test/support/fixtures/unit/utl/charconv_fixture.h"
 
 namespace utl_test {

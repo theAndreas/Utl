@@ -30,6 +30,14 @@ TEST(CommandErrorTest, HasTheCodesOfTheProtocol) {
 }
 
 /*!
+ * Test that no error is code 0, below every error of the protocol, as a
+ * command that carries something out answers it.
+ */
+TEST(CommandErrorTest, HasCodeZeroForNoError) {
+  static_assert(to_underlying(CommandError::kNone) == 0, "no error");
+}
+
+/*!
  * Test that the first code of an application's own is 6, right behind the
  * last of the protocol.
  */

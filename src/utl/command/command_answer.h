@@ -13,9 +13,15 @@
 #include <Arduino.h>
 #include <stdint.h>
 
+#include "utl/array.h"
+#include "utl/charconv.h"
 #include "utl/command/command_error.h"
 #include "utl/constant_wrapper.h"
 #include "utl/function_ref.h"
+#include "utl/internal/charconv.h"
+#include "utl/internal/type_traits.h"
+#include "utl/limits.h"
+#include "utl/span.h"
 #include "utl/string_view.h"
 
 namespace utl {
@@ -25,7 +31,30 @@ namespace internal {
 // through.
 void WriteToPrint(Print& out, char character);
 
+// Whether a field may hold a T: an integer other than bool and char, as a char
+// in its place is most likely the name of a swapped call.
+template <typename T>
+struct IsFieldNumber {
+  static constexpr bool kValue{IsCharconvInteger<T>::kValue &&
+                               !IsSame<RemoveCv<T>, char>::kValue};
+};
+
 }  // namespace internal
+
+/*!
+ * \brief What an error comes from, beyond the command: a part of the
+ *        application, by its name and its number.
+ *
+ * CommandAnswer::PrintError() puts it in front of the error, as `Api=3:` in
+ * `Api=3:Error=6`, for a command that calls several parts and answers which
+ * one failed.
+ */
+struct ErrorSource {
+  /*! \brief The name of the kind of part, as `F("Api")`. */
+  __FlashStringHelper const* name;
+  /*! \brief The number of the part. */
+  uint8_t number;
+};
 
 /*!
  * \brief Prints the answer to a command, one line of parts apart by a space.
@@ -84,12 +113,34 @@ class CommandAnswer {
   void PrintCommand(uint8_t number);
 
   /*!
-   * \brief Prints a field of a number, as `B=255`.
+   * \brief Prints a field of a number, as `B=255` or `T=-40`.
    *
+   * \tparam Integer An integer other than `bool` and `char`, of any width: a
+   *                 `char` is most likely a name, the call swapped.
    * \param[in] name The short name of the option the value is of.
-   * \param[in] value The value, a `uint8_t` as well.
+   * \param[in] value The value.
    */
-  void PrintField(char name, uint16_t value);
+  template <typename Integer, typename = internal::EnableIf<
+                                  internal::IsFieldNumber<Integer>::kValue>>
+  void PrintField(char name, Integer value) {
+    StartField(name);
+    Write(value);
+  }
+
+  /*!
+   * \brief Prints a field of a number with a name of its own, as `RpcId=22`,
+   *        for a value that is of no option.
+   *
+   * \tparam Integer An integer other than `bool` and `char`.
+   * \param[in] name The name, as `F("RpcId")`.
+   * \param[in] value The value.
+   */
+  template <typename Integer, typename = internal::EnableIf<
+                                  internal::IsFieldNumber<Integer>::kValue>>
+  void PrintField(__FlashStringHelper const* name, Integer value) {
+    StartField(name);
+    Write(value);
+  }
 
   /*!
    * \brief Prints a field of a text, as `T=Hello`; an empty text as `T=`.
@@ -107,9 +158,10 @@ class CommandAnswer {
   void PrintField(uint16_t value, char name) = delete;
 
   /*!
-   * \brief Prints an error of the protocol, as `Error=2`.
+   * \brief Prints an error of the protocol, as `Error=2`, or no error,
+   *        `Error=0`.
    *
-   * \param[in] error The error.
+   * \param[in] error The error, or CommandError::kNone.
    */
   void PrintError(CommandError error);
 
@@ -147,15 +199,37 @@ class CommandAnswer {
   // NOLINTNEXTLINE(bugprone-easily-swappable-parameters): FN-16, deletes it
   void PrintError(char option, uint8_t code) = delete;
 
+  /*!
+   * \brief Prints an error by its code with what it comes from in front, as
+   *        `Api=3:Error=6`.
+   *
+   * \param[in] source What the error comes from.
+   * \param[in] code The code: one of the application's own, from
+   *                 kFirstOwnCommandError on.
+   */
+  void PrintError(ErrorSource source, uint8_t code);
+
   /*! \brief Ends the line, with CR LF as Print::println(). */
   void End();
 
  private:
   // A space in front of every part of a line but its first.
   void Separate();
+  // The front of a field, its name and `=`, behind the separator.
+  void StartField(char name);
+  void StartField(__FlashStringHelper const* name);
   void Write(string_view text);
   void Write(__FlashStringHelper const* text);
-  void Write(uint16_t number);
+
+  template <typename Integer>
+  void Write(Integer number) {
+    // The most digits an Integer has, and its minus.
+    // NOLINTNEXTLINE(build/include_what_you_use): utl's, not <limits>
+    array<char, numeric_limits<Integer>::digits10 + 2> digits{};
+    // Cannot fail, as the buffer holds the longest an Integer is; nothing is
+    // written if it did.
+    Write(to_chars(span<char>{digits}, number).ValueOr(string_view{}));
+  }
 
   function_ref<void(char)> out_;
   bool is_first_{true};
