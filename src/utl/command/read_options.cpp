@@ -51,6 +51,20 @@ size_t CountUpToOption(string_view text) {
   return (start == string_view::npos) ? text.size() : start;
 }
 
+// How many decimal digits `text` starts with: counted rather than read by
+// from_chars(), whose value is not wanted here, and by its iterators, which a
+// checked build does not check as it checks an index.
+size_t CountDigits(string_view text) {
+  size_t count{0u};
+  for (char const character : text) {
+    if ((character < '0') || (character > '9')) {
+      break;
+    }
+    ++count;
+  }
+  return count;
+}
+
 // One reading of the options of a command, so that what each step needs is
 // not handed down to each.
 class OptionReader {
@@ -171,10 +185,7 @@ class OptionReader {
                          (argument.front() == kStartOfOption)};
     string_view digits{argument};
     digits.remove_prefix(has_minus ? 1u : 0u);
-    uint8_t ignored{0u};
-    from_chars_result const read{
-        from_chars(digits.begin(), digits.end(), ignored)};
-    size_t const digit_count{static_cast<size_t>(read.ptr - digits.begin())};
+    size_t const digit_count{CountDigits(digits)};
     if (!has_minus || (digit_count == 0u)) {
       answer_.get().PrintError(CommandError::kNoValue, name);
       return 0u;

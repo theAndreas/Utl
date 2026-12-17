@@ -239,6 +239,28 @@ TEST(ReadOptionsTest, AnswersAByteBeyondItsRange) {
 }
 
 /*!
+ * Test that 65536 for a kUint8 option, beyond a uint16_t as well, is answered,
+ * and the option behind it is still read: the reading behind its last digit.
+ */
+TEST(ReadOptionsTest, AnswersAByteBeyondAWord) {
+  OptionsRead const read{ReadFrom(" -A65536 -M1")};
+
+  EXPECT_EQ(read.handed, (Handed{"M=u8:1"}));
+  EXPECT_EQ(read.answer, "Error=4:A");
+}
+
+/*!
+ * Test that -65536, whose digits are beyond a uint16_t, is answered as beyond
+ * the range, and the option behind it is still read.
+ */
+TEST(ReadOptionsTest, AnswersANegativeNumberBeyondAWord) {
+  OptionsRead const read{ReadFrom(" -A-65536 -M1")};
+
+  EXPECT_EQ(read.handed, (Handed{"M=u8:1"}));
+  EXPECT_EQ(read.answer, "Error=4:A");
+}
+
+/*!
  * Test that 65536 for a kUint16 option, one beyond its greatest, is answered.
  */
 TEST(ReadOptionsTest, AnswersAWordBeyondItsRange) {
