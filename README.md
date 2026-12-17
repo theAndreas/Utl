@@ -899,8 +899,13 @@ a line too long, 2 no such command, 3 no such option, 4 a number out of range an
 without its number; a sketch's own start at `kFirstOwnCommandError`, 6. A program on the PC reads
 a field by its name and an error by its code, and so needs no text from the board.
 
+An answer made of `Serial`, or of any other `Print`, calls its `write()`. One made of a function,
+`utl::CommandAnswer answer{Put}`, writes each char through that function and calls no virtual
+function of its own: on the AVR, where a vtable lies in RAM, a firmware whose port has none adds
+none for the answer.
+
 The protocol is that of the [Wordclock](https://github.com/theAndreas/Wordclock) firmware, made
-reusable. On the Uno, `examples/Commands` with two commands takes 4424 bytes of flash and 253 of
+reusable. On the Uno, `examples/Commands` with two commands takes 4374 bytes of flash and 249 of
 RAM, `Serial` included.
 
 ## Checked access
@@ -969,9 +974,9 @@ examples are built with it to show that utl does not depend on it.
 | Example | Flash, ram | Flash, flash | Flash, checked | RAM, ram | RAM, flash | RAM, checked |
 |---|---|---|---|---|---|---|
 | Basics | 2474 | 2474 | 2474 | 196 | 178 | 196 |
-| Commands | 4424 | 4426 | 4804 | 253 | 235 | 253 |
+| Commands | 4374 | 4374 | 4786 | 249 | 231 | 253 |
 | Keypad | 2452 | 2452 | 2764 | 212 | 194 | 212 |
-| SelfCheck | 25604 | 25606 | 28462 | 442 | 412 | 452 |
+| SelfCheck | 25696 | 25696 | 28626 | 442 | 412 | 452 |
 <!-- /sizes -->
 
 `ram` keeps the vtables in RAM, the default of avr-gcc; `flash` puts them into flash with the
@@ -1007,7 +1012,7 @@ the program takes. Where that would be a recursion that cannot happen, a rule of
 `tools/stack.toml` says what such a call never reaches, each with its reason; they are facts of
 these examples, not of every sketch. `tools/stack_cuts.txt` lists the calls each rule cuts, and
 `make stack` fails where they change, so that a changed example has the reasons read again.
-`SelfCheck` takes 215 bytes at most in `checked`, of 1622
+`SelfCheck` takes 227 bytes at most in `checked`, of 1622
 free; what it measures at run time, the paths its checks take, stays below.
 
 ## Build and check
