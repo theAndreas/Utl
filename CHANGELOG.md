@@ -4,6 +4,15 @@ What changed in each version of Utl, and what a user of the library has to do to
 What the next version brings is in `changelog.d/`, an entry for each change, until its release
 gathers them here: `make changelog`, with `VERSION=` for the first one.
 
+## v0.13.1
+
+ReadOptions() counts the digits behind a minus of an unsigned option itself, rather than by
+from_chars(), which takes less flash.
+
+- **Commands:** the answers are the same. An image that reads options takes up to some 50 bytes
+  less flash on the AVR: 86 in the SelfCheck example, none in Commands, 48 in a firmware with
+  options of uint8_t and uint16_t.
+
 ## v0.13.0
 
 A `CommandAnswer` can be made of a function, which takes each char of the answer, so that an
