@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # The tests on the host: the library against a mock of the Arduino core, on
-# GoogleTest, as built by default and with UTL_CHECK_ACCESS, as SelfCheck runs
+# GoogleTest, as built by default and with every switch on, as SelfCheck runs
 # in simavr as well. The library is built as gnu++11, as avr-gcc builds it;
 # only the tests are C++17, which GoogleTest needs. The presets cxx20 and
 # clang-cxx20 build all of it as C++20, as a newer core does.
@@ -138,7 +138,11 @@ function(add_variant name)
 endfunction()
 
 add_variant(default)
-add_variant(checked UTL_CHECK_ACCESS=1)
+# checked: every switch at 1, the checks and each type of an option of a command, so that
+# default and checked test both of each switch's values.
+add_variant(checked UTL_CHECK_ACCESS=1 UTL_COMMAND_OPTION_CHAR=1 UTL_COMMAND_OPTION_INT8=1
+            UTL_COMMAND_OPTION_INT16=1 UTL_COMMAND_OPTION_INT32=1 UTL_COMMAND_OPTION_INT64=1
+            UTL_COMMAND_OPTION_UINT32=1 UTL_COMMAND_OPTION_UINT64=1 UTL_COMMAND_OPTION_FLOAT=1)
 
 # A core that keeps its access to flash in pgmspace.h and has no avr/pgmspace.h, as
 # arduino-esp32: the library and every header Utl.h includes, compiled against the mock of such

@@ -892,6 +892,15 @@ table of the command's, in flash: a `uint8_t`, a `uint16_t`, as `from_chars()` r
 text up to the next `-`, a `string_view` into the line. It hands each option to a `function_ref`
 and answers each it cannot read itself, and the reading goes on behind it.
 
+Further types are each behind a switch of `config.h`, all 0 by default: a char,
+`UTL_COMMAND_OPTION_CHAR`, the signed integers of 8 to 64 bits, `UTL_COMMAND_OPTION_INT8` to
+`_INT64`, `uint32_t` and `uint64_t`, `UTL_COMMAND_OPTION_UINT32` and `_UINT64`, and a float,
+`UTL_COMMAND_OPTION_FLOAT`. A switch and not a template, as the reader finds the type of an option
+in its table only while it runs: each type switched on is linked, whether a table names it or not,
+and a sketch turns on only those it reads. On the Uno, `examples/Commands` grows by 74 bytes of
+flash for the char, some 250 to 550 for an integer of 8 to 32 bits or a `uint64_t`, 974 for an
+`int64_t` and 2434 for a float, which links the soft-float routines of avr-libc.
+
 `CommandAnswer` prints the answer, one line of parts apart by a space: the command's number, the
 errors of its options as they come, then a field for each value, `B=200`: a text, or an integer
 of any width, `T=-40`, and for a value that is of no option a name of its own in flash,
