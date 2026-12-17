@@ -4,6 +4,35 @@ What changed in each version of Utl, and what a user of the library has to do to
 What the next version brings is in `changelog.d/`, an entry for each change, until its release
 gathers them here: `make changelog`, with `VERSION=` for the first one.
 
+## v0.13.0
+
+A `CommandAnswer` can be made of a function, which takes each char of the answer, so that an
+answer calls no virtual function of its own: a firmware on the AVR, whose port has none, adds no
+vtable to its RAM for it.
+
+A `CommandAnswer` prints what a firmware's answers hold beyond the options of a command: a field
+of any integer, one with a name of its own, no error, and an error with the part it comes from.
+
+An option of a command takes further types, each behind a switch of `config.h` that is 0 by
+default, so that a sketch pays only for those it reads.
+
+- **An answer made of a function:** `utl::CommandAnswer answer{Put}` writes each char of the line
+  through `Put`, its end of CR LF among them, and its numbers by `to_chars()`. One made of a
+  `Print`, as `Serial`, answers as before, through its `write()`.
+- **Fields of any integer:** a field of an integer of any width, signed or not, as `T=-40`, where
+  it took a `uint16_t` before; a `char` in the place of the value does not compile.
+- **A field with a name of its own:** `PrintField(F("RpcId"), id)` prints `RpcId=22`, for a value
+  that is of no option.
+- **No error:** `CommandError::kNone`, code 0, prints `Error=0`, for a command that carries
+  something out.
+- **An error with its source:** `PrintError(utl::ErrorSource{F("Api"), 3}, code)` prints
+  `Api=3:Error=6`, for a command that calls several parts and answers which one failed.
+- **More types of an option:** a char, the signed integers of 8 to 64 bits, `uint32_t`,
+  `uint64_t` and a float, with `UTL_COMMAND_OPTION_CHAR`, `_INT8`, `_INT16`, `_INT32`, `_INT64`,
+  `_UINT32`, `_UINT64` and `_FLOAT` at 1. A signed number or a float takes a minus right behind
+  the name, `-T-40`; a minus with no digit behind it still starts the next option. A table that
+  names a type whose switch is 0 does not compile.
+
 ## v0.12.0
 
 `bitset`, `std::bitset` for the AVR: a row of N bits kept in bytes, as many as a sketch needs,
