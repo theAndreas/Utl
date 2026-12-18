@@ -4,6 +4,23 @@ What changed in each version of Utl, and what a user of the library has to do to
 What the next version brings is in `changelog.d/`, an entry for each change, until its release
 gathers them here: `make changelog`, with `VERSION=` for the first one.
 
+## v0.13.2
+
+The README is short now: what Utl brings, how to install it, a first look and the examples. The
+guide to each part lies in `docs/`, one page per area, linked from the README and published with
+the reference, the dev container's README among its pages; and the link to MaxMatrix' document
+on error handling leads where it lies now.
+
+- **Changed:** the sections of the README moved, word for word, into `docs/errors.md`,
+  `docs/containers.md`, `docs/values-and-callables.md`, `docs/text-and-numbers.md`,
+  `docs/helpers.md`, `docs/bits.md`, `docs/commands.md`, `docs/checked-access.md`,
+  `docs/vtables-in-flash.md` and `docs/development.md`.
+- **Fixed:** in the reference, the dev container's README came out as the documentation of its
+  folder, titled ".devcontainer Directory Reference" among the files, and the link to it from
+  `docs/development.md` ended there.
+- **Fixed:** the link to the variant "by its address" in `docs/errors.md` ended in a 404, as
+  MaxMatrix moved the document to `docs/error-handling.md`.
+
 ## v0.13.1
 
 ReadOptions() counts the digits behind a minus of an unsigned option itself, rather than by
