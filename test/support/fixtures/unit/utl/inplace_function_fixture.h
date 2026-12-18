@@ -14,9 +14,11 @@ using utl::inplace_function;
 
 inline int Twice(int value) { return 2 * value; }
 
-// Counts how many are alive and how each came to be, so that a test sees
-// every copy, move and destruction an inplace_function makes. Not trivially
-// copyable, so it goes through the code that manages one.
+/*
+ * Counts how many are alive and how each came to be, so that a test sees
+ * every copy, move and destruction an inplace_function makes. Not trivially
+ * copyable, so it goes through the code that manages one.
+ */
 struct CountedCallable {
   static inline int alive{0};
   static inline int copies{0};

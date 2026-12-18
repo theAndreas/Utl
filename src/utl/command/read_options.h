@@ -24,9 +24,11 @@ namespace utl {
 /*! \brief An option that was read: its short name and its argument. */
 // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): T-13, see below
 struct OptionArgument {
-  // T-13: no initializer and no constructor, which would make it no aggregate
-  // in gnu++11, and take 18 bytes more of flash on the Uno; ReadOptions()
-  // makes it with both members.
+  /*
+   * T-13: no initializer and no constructor, which would make it no aggregate
+   * in gnu++11, and take 18 bytes more of flash on the Uno; ReadOptions()
+   * makes it with both members.
+   */
   /*! \brief The short name of the option. */
   char name;
   /*!

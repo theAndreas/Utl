@@ -371,23 +371,29 @@ constexpr array<T, 1 + sizeof...(Ts)> make_array(T first, Ts... rest) {
 
 namespace internal {
 
-// Declared only: make_array<Element>() calls it for a value that does not fit,
-// and a call of a function that is not constexpr ends the evaluation when
-// compiling with an error that names it.
+/*
+ * Declared only: make_array<Element>() calls it for a value that does not fit,
+ * and a call of a function that is not constexpr ends the evaluation when
+ * compiling with an error that names it.
+ */
 template <typename Element>
 Element ValueOutOfRange();
 
-// Whether `value` is below 0, without comparing a type that has no sign with 0,
-// which -Wtype-limits reports. Not SignOf of internal/charconv.h, which would
-// bring that header's error group and its own findings into every array.
+/*
+ * Whether `value` is below 0, without comparing a type that has no sign with 0,
+ * which -Wtype-limits reports. Not SignOf of internal/charconv.h, which would
+ * bring that header's error group and its own findings into every array.
+ */
 template <typename Value>
 constexpr bool IsNegative(Value value) {
   return (value != Value{0}) && !(value > Value{0});
 }
 
-// An element of make_array<Element>() made of a value that would narrow, a
-// number, which has to come back from the element as it was, sign included: -1
-// is 255 as a uint8_t, and 255 back is no -1.
+/*
+ * An element of make_array<Element>() made of a value that would narrow, a
+ * number, which has to come back from the element as it was, sign included: -1
+ * is 255 as a uint8_t, and 255 back is no -1.
+ */
 template <typename Element, typename Value, typename = void>
 struct ArrayElement {
   static constexpr bool Fits(Value value) {
@@ -401,9 +407,11 @@ struct ArrayElement {
   }
 };
 
-// A value that becomes an Element without narrowing is taken as it is: an
-// Element already, a smaller number, or a char* for a char const*, which the
-// check above could not cast back.
+/*
+ * A value that becomes an Element without narrowing is taken as it is: an
+ * Element already, a smaller number, or a char* for a char const*, which the
+ * check above could not cast back.
+ */
 template <typename Element, typename Value>
 struct ArrayElement<Element, Value, BracedFrom<Element, Value>> {
   static constexpr Element Of(Value const& value) { return value; }

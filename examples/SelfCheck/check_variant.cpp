@@ -1,9 +1,11 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// variant, as a message that is one of several, made, read and visited as
-// avr-gcc builds it; and of an alternative that is not trivially copyable,
-// copied and destroyed through code of its own.
+
+/*
+ * `variant`, as a message that is one of several, made, read and visited as
+ * avr-gcc builds it; and of an alternative that is not trivially copyable,
+ * copied and destroyed through code of its own.
+ */
 
 #include <Utl.h>
 #include <WString.h>
@@ -24,9 +26,11 @@ struct Tick {
 
 using Event = utl::variant<KeyPress, Tick>;
 
-// kValue is whether a Variant is made of an Arg, as a sketch would make it.
-// The Arg is a null pointer dereferenced in decltype, which evaluates nothing:
-// a value of the type without a function to declare for it.
+/*
+ * kValue is whether a Variant is made of an Arg, as a sketch would make it.
+ * The Arg is a null pointer dereferenced in decltype, which evaluates nothing:
+ * a value of the type without a function to declare for it.
+ */
 template <typename Variant, typename Arg, typename = void>
 struct Makes {
   static constexpr bool kValue{false};
@@ -38,12 +42,14 @@ struct Makes<Variant, Arg,
   static constexpr bool kValue{true};
 };
 
-// avr-gcc 7.3 counts neither a pointer to bool as narrowing, as C++20 does
-// since P1957, nor a float, as C++11 does already and avr-gcc 7.3 misses, and
-// lets a class through that converts by a pointer, as String does: the
-// variant has to leave the bool out of each itself. Checked when compiling, by
-// the compiler of the board. A float is named here as a type to check, not
-// computed with (H-7).
+/*
+ * avr-gcc 7.3 counts neither a pointer to bool as narrowing, as C++20 does
+ * since P1957, nor a float, as C++11 does already and avr-gcc 7.3 misses, and
+ * lets a class through that converts by a pointer, as String does: the
+ * variant has to leave the bool out of each itself. Checked when compiling, by
+ * the compiler of the board. A float is named here as a type to check, not
+ * computed with (H-7).
+ */
 using Flagged = utl::variant<bool, KeyPress>;
 static_assert(!Makes<Flagged, String>::kValue,
               "a String makes no bool of a variant");
@@ -68,10 +74,12 @@ Event MakeEvent(bool press) {
   return Tick{static_cast<uint32_t>(codes[1]) * 1000u};
 }
 
-// Not inlined, here and below: inlined into setup(), as a function called
-// once is, their variants would stay in its frame, under every check that
-// follows, as avr-gcc 7.3 shares no slots between functions it inlines; the
-// stack of SelfCheck took 264 bytes so, against 243 without.
+/*
+ * Not inlined, here and below: inlined into setup(), as a function called
+ * once is, their variants would stay in its frame, under every check that
+ * follows, as avr-gcc 7.3 shares no slots between functions it inlines; the
+ * stack of SelfCheck took 264 bytes so, against 243 without.
+ */
 [[gnu::noinline]] void CheckMessages() {
   Event const press{MakeEvent(codes[1] == 1)};
   Event const tick{MakeEvent(codes[0] == 1)};

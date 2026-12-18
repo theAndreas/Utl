@@ -1,10 +1,12 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// array, span and inplace_vector: a braced list of an inplace_vector is
-// made with Utl's own std::initializer_list, which avr-gcc lacks. And all_of
-// and any_of over an array, which only a build of gnu++11 makes plain
-// functions.
+
+/*
+ * `array`, `span` and `inplace_vector`: a braced list of an inplace_vector is
+ * made with Utl's own std::initializer_list, which avr-gcc lacks. And all_of
+ * and any_of over an array, which only a build of gnu++11 makes plain
+ * functions.
+ */
 
 #include <Utl.h>
 #include <stddef.h>

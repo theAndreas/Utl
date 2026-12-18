@@ -1,10 +1,12 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// function_ref, as a parameter above all: the pointer to a function on the
-// AVR is a word address, which has to come back as it went in. A member
-// function given with UTL_CW() is called on its object, through a reference
-// or a pointer.
+
+/*
+ * function_ref, as a parameter above all: the pointer to a function on the
+ * AVR is a word address, which has to come back as it went in. A member
+ * function given with UTL_CW() is called on its object, through a reference
+ * or a pointer.
+ */
 
 #include <Utl.h>
 #include <stdint.h>

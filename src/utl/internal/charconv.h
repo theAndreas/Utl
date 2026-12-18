@@ -24,9 +24,11 @@
 namespace utl {
 namespace internal {
 
-// Whether T is an integer that charconv takes: not bool, as in the standard,
-// no floating point, and no enum, which converts to an integer but has none
-// of its limits.
+/*
+ * Whether T is an integer that charconv takes: not bool, as in the standard,
+ * no floating point, and no enum, which converts to an integer but has none
+ * of its limits.
+ */
 template <typename T>
 struct IsCharconvInteger {
   static constexpr bool kValue{IsIntegral<T>::kValue &&

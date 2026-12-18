@@ -37,9 +37,11 @@ struct Tick {
 
 using Event = utl::variant<KeyPress, Tick>;
 
-// An alternative that is not trivially copyable, and counts how many of it
-// live and how each came to be, so that a test sees every copy, move and
-// destruction a variant makes.
+/*
+ * An alternative that is not trivially copyable, and counts how many of it
+ * live and how each came to be, so that a test sees every copy, move and
+ * destruction a variant makes.
+ */
 struct CountedAlternative {
   static int alive;
   static int copies;
@@ -124,15 +126,19 @@ inline int CopiedOnly::alive{0};
 
 inline void DoNothing() {}
 
-// A vector of GCC and clang: an odd type, of no class and no number, which
-// the rule of a bool alternative must not stop the build at, beside a bool or
-// not.
+/*
+ * A vector of GCC and clang: an odd type, of no class and no number, which
+ * the rule of a bool alternative must not stop the build at, beside a bool or
+ * not.
+ */
 using Lanes = uint8_t __attribute__((vector_size(4)));
 
-// What an == may give, as the standard asks of an alternative: no bool, but
-// one it converts to. Of a Kind each, so that the == of two alternatives give
-// two types, neither of which converts to the other. Implicit, as the
-// conversion is what is tested (C-4).
+/*
+ * What an == may give, as the standard asks of an alternative: no bool, but
+ * one it converts to. Of a Kind each, so that the == of two alternatives give
+ * two types, neither of which converts to the other. Implicit, as the
+ * conversion is what is tested (C-4).
+ */
 template <int Kind>
 struct Verdict {
   // NOLINTNEXTLINE(google-explicit-constructor)

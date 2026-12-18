@@ -1,9 +1,11 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The command module: its table of options lies in PROGMEM only, so a read
-// from RAM at its address finds other options, and its answer prints its
-// texts from flash. What it reads and answers the host tests.
+
+/*
+ * The command module: its table of options lies in PROGMEM only, so a read
+ * from RAM at its address finds other options, and its answer prints its
+ * texts from flash. What it reads and answers the host tests.
+ */
 
 #include <Print.h>
 #include <Utl.h>

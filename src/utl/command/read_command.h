@@ -21,9 +21,11 @@ constexpr uint8_t kNoCommand{0u};
 /*! \brief A command, as ReadCommand() reads it from its line. */
 // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): T-13, see below
 struct Command {
-  // T-13: no initializer and no constructor, which would make it no aggregate
-  // in gnu++11, and take 18 bytes more of flash on the Uno; ReadCommand()
-  // makes it with both members.
+  /*
+   * T-13: no initializer and no constructor, which would make it no aggregate
+   * in gnu++11, and take 18 bytes more of flash on the Uno; ReadCommand()
+   * makes it with both members.
+   */
   /*! \brief Its number, 1 to the last, or kNoCommand. */
   uint8_t number;
   /*! \brief Its options, for ReadOptions(): a view into the line. */

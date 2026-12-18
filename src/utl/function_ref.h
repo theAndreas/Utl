@@ -127,9 +127,11 @@ class function_ref<R(Args...)> {
   // NOLINTNEXTLINE(bugprone-forwarding-reference-overload)
   constexpr function_ref(F&& f)  // NOLINT(runtime/explicit)
       : bound_{Unconst(__builtin_addressof(f))}, call_{&CallObject<T>} {
-    // The EnableIf leaves a function_ref to the copy constructor; clang-tidy
-    // sees only std::enable_if, which avr-gcc lacks.
-    // __builtin_addressof, as an object may overload unary &.
+    /*
+     * The EnableIf leaves a function_ref to the copy constructor; clang-tidy
+     * sees only std::enable_if, which avr-gcc lacks.
+     * __builtin_addressof, as an object may overload unary &.
+     */
   }
 
   /*!
@@ -238,20 +240,24 @@ class function_ref<R(Args...)> {
     void (*function)();
   };
 
-  // The address of an object of any type, const or not, as one type. The
-  // const goes in the pointer, and the Call function puts it back, T being
-  // const then.
+  /*
+   * The address of an object of any type, const or not, as one type. The
+   * const goes in the pointer, and the Call function puts it back, T being
+   * const then.
+   */
   static constexpr void* Unconst(void const* object) {
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
     return const_cast<void*>(object);
   }
 
-  // Whether the constant Function is null, by the identity of the template
-  // argument rather than by comparing it with nullptr: where address 0 is
-  // valid, as with avr-gcc or GCC under -fsanitize=null, the compiler cannot
-  // tell that the address of a member function of external linkage is not
-  // null, and the comparison is no constant. A constant that is no pointer, a
-  // reference to a function or an object as C++20 allows, is never null.
+  /*
+   * Whether the constant Function is null, by the identity of the template
+   * argument rather than by comparing it with nullptr: where address 0 is
+   * valid, as with avr-gcc or GCC under -fsanitize=null, the compiler cannot
+   * tell that the address of a member function of external linkage is not
+   * null, and the comparison is no constant. A constant that is no pointer, a
+   * reference to a function or an object as C++20 allows, is never null.
+   */
   template <typename F, F Function,
             bool = internal::IsPointer<F>::kValue ||
                    internal::IsMemberPointer<F>::kValue>

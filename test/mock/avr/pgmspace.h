@@ -1,10 +1,12 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// avr-libc's access to flash, for the tests on the host, which has no
-// separate flash: PROGMEM is nothing, and a read from flash is a read. Each
-// function is what avr-libc does, by the C function it mirrors, hence the
-// NOLINTs of bugprone-unsafe-functions (MISRA 24.5.2, 21.2.2) below.
+
+/*
+ * avr-libc's access to flash, for the tests on the host, which has no
+ * separate flash: PROGMEM is nothing, and a read from flash is a read. Each
+ * function is what avr-libc does, by the C function it mirrors, hence the
+ * NOLINTs of bugprone-unsafe-functions (MISRA 24.5.2, 21.2.2) below.
+ */
 
 #ifndef UTL_TEST_MOCK_AVR_PGMSPACE_H_
 #define UTL_TEST_MOCK_AVR_PGMSPACE_H_

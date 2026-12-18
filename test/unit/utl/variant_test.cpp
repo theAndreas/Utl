@@ -46,9 +46,11 @@ TEST_F(VariantTest, IsTriviallyCopyableWhereEveryAlternativeIs) {
  * only copied each leave their mark on the traits of the variant.
  */
 TEST_F(VariantTest, CopiesAndMovesOnlyWhereEveryAlternativeCan) {
-  // Copied only where each alternative is, and moved where each is, or else
-  // copied, so that a trait, as a container asks it, tells the truth; assigned
-  // likewise, as assigning destroys one and makes the other.
+  /*
+   * Copied only where each alternative is, and moved where each is, or else
+   * copied, so that a trait, as a container asks it, tells the truth; assigned
+   * likewise, as assigning destroys one and makes the other.
+   */
   static_assert(!std::is_copy_constructible_v<variant<uint8_t, Pinned>>);
   static_assert(!std::is_move_constructible_v<variant<uint8_t, Pinned>>);
   static_assert(!std::is_copy_assignable_v<variant<uint8_t, Pinned>>);
@@ -135,11 +137,13 @@ TEST_F(VariantTest, ChoosesTheAlternativeAsAnOverloadWould) {
  * compiled, which values make a variant and which do not.
  */
 TEST_F(VariantTest, IsMadeOnlyOfAValueThatConvertsWithoutNarrowing) {
-  // Made of a value only where one alternative takes it as an overload would,
-  // and none narrows it: an int16_t makes the int32_t of a variant of a
-  // uint8_t and an int32_t, as it would narrow to the uint8_t; an int32_t
-  // makes neither of a uint8_t and a uint16_t; and a uint8_t neither message,
-  // as neither converts from it, though either can be made of it in braces.
+  /*
+   * Made of a value only where one alternative takes it as an overload would,
+   * and none narrows it: an int16_t makes the int32_t of a variant of a
+   * uint8_t and an int32_t, as it would narrow to the uint8_t; an int32_t
+   * makes neither of a uint8_t and a uint16_t; and a uint8_t neither message,
+   * as neither converts from it, though either can be made of it in braces.
+   */
   static_assert(std::is_constructible_v<variant<uint8_t, int32_t>, int16_t>);
   static_assert(!std::is_constructible_v<variant<uint8_t, uint16_t>, int32_t>);
   static_assert(!std::is_constructible_v<Event, uint8_t>);

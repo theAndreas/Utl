@@ -51,9 +51,11 @@ size_t CountUpToOption(string_view text) {
   return (start == string_view::npos) ? text.size() : start;
 }
 
-// How many decimal digits `text` starts with: counted rather than read by
-// from_chars(), whose value is not wanted here, and by its iterators, which a
-// checked build does not check as it checks an index.
+/*
+ * How many decimal digits `text` starts with: counted rather than read by
+ * from_chars(), whose value is not wanted here, and by its iterators, which a
+ * checked build does not check as it checks an index.
+ */
 size_t CountDigits(string_view text) {
   size_t count{0u};
   for (char const character : text) {
@@ -91,9 +93,11 @@ class OptionReader {
   }
 
  private:
-  // Reads the argument of the option `name` from the front of `argument`, and
-  // returns how many chars it took: none for an unknown name, so that the
-  // char behind it is read again as any other.
+  /*
+   * Reads the argument of the option `name` from the front of `argument`, and
+   * returns how many chars it took: none for an unknown name, so that the
+   * char behind it is read again as any other.
+   */
   size_t ReadArgument(char name, string_view argument) {
     optional<Option> const option{FindOption(table_, name)};
     if (!option) {

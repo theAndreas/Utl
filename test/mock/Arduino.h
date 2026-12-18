@@ -1,12 +1,14 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The part of the Arduino core that utl uses, for the tests on the host:
-// __FlashStringHelper and F(), Print and Serial, which print into a
-// std::string the tests read, and Stream, which a test reads from. The host has
-// no separate flash, so a text "in flash" is a text in RAM here; that the
-// library reads flash with pgm_read is what SelfCheck in simavr checks, not
-// these tests.
+
+/*
+ * The part of the Arduino core that utl uses, for the tests on the host:
+ * __FlashStringHelper and F(), Print and Serial, which print into a
+ * std::string the tests read, and Stream, which a test reads from. The host has
+ * no separate flash, so a text "in flash" is a text in RAM here; that the
+ * library reads flash with pgm_read is what SelfCheck in simavr checks, not
+ * these tests.
+ */
 
 #ifndef UTL_TEST_MOCK_ARDUINO_H_
 #define UTL_TEST_MOCK_ARDUINO_H_

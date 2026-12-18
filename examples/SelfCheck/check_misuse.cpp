@@ -29,9 +29,11 @@ struct Probe {
 }  // namespace
 #endif
 
-// With UTL_CHECK_ACCESS at 1, checks that each misuse is reported once, and a
-// right access not at all. The reads beyond the end and of an empty span are
-// undefined, but harmless on the AVR, where they read a byte of RAM.
+/*
+ * With UTL_CHECK_ACCESS at 1, checks that each misuse is reported once, and a
+ * right access not at all. The reads beyond the end and of an empty span are
+ * undefined, but harmless on the AVR, where they read a byte of RAM.
+ */
 void CheckMisuse() {
 #if UTL_CHECK_ACCESS
   using utl::Result;

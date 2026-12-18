@@ -21,9 +21,11 @@ utl::Misuse LastMisuse() { return last; }
 }  // namespace self_check
 
 #if UTL_CHECK_ACCESS
-// Defined here rather than in SelfCheck.ino: arduino-cli writes a prototype
-// for every function of an .ino, and one of utl::ReportMisuse() outside its
-// namespace would not compile.
+/*
+ * Defined here rather than in SelfCheck.ino: arduino-cli writes a prototype
+ * for every function of an .ino, and one of utl::ReportMisuse() outside its
+ * namespace would not compile.
+ */
 namespace utl {
 
 void ReportMisuse(Misuse misuse) {

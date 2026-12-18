@@ -1,17 +1,19 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Commands over Serial, at 115200 baud, one a line: its number, then its
-// options; a line ends with LF or CR LF, as the Serial Monitor may send.
-// Command 1 blinks the LED on pin 13, command 2 names the board; each answers
-// with what it holds now.
-//
-//   1 -O1 -P250     blinks every 250 ms          1 O=1 P=250
-//   1 -O0           stops blinking               1 O=0 P=250
-//   2 -NKitchen     names the board              2 N=Kitchen
-//   2 -NA much too long name                     2 Error=6:N N=Kitchen
-//   1 -P70000       out of range, kept           1 Error=4:P O=0 P=250
-//   7               no such command              Error=2
+
+/*
+ * Commands over Serial, at 115200 baud, one a line: its number, then its
+ * options; a line ends with LF or CR LF, as the Serial Monitor may send.
+ * Command 1 blinks the LED on pin 13, command 2 names the board; each answers
+ * with what it holds now.
+ *
+ *   1 -O1 -P250     blinks every 250 ms          1 O=1 P=250
+ *   1 -O0           stops blinking               1 O=0 P=250
+ *   2 -NKitchen     names the board              2 N=Kitchen
+ *   2 -NA much too long name                     2 Error=6:N N=Kitchen
+ *   1 -P70000       out of range, kept           1 Error=4:P O=0 P=250
+ *   7               no such command              Error=2
+ */
 
 #include <Utl.h>
 #include <avr/pgmspace.h>

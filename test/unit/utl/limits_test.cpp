@@ -1,9 +1,11 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// numeric_limits: the limits of the arithmetic types, as the standard's. On
-// the host the standard's are there to compare with; SelfCheck sees those of
-// the AVR, where an int is 16 bits and a double a float.
+
+/*
+ * numeric_limits: the limits of the arithmetic types, as the standard's. On
+ * the host the standard's are there to compare with; SelfCheck sees those of
+ * the AVR, where an int is 16 bits and a double a float.
+ */
 
 #include <gtest/gtest.h>
 #include <utl/limits.h>
