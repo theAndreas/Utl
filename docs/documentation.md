@@ -20,9 +20,10 @@ holds for every header in `src/`.
   - What a tool reads stays `//` lines, as the tool reads it: the licence at the top of a file,
     a line such as `// clang-format off`, and the line `// Expected: ...` of a case of
     `test/compile_fail/` or `test/compile_warn/`.
-  - The reason of a suppression stays `//` lines too, whatever its length, as coding-style.md
-    S-1 puts it on the line above: above a line with a `// NOLINT` or a `// NOLINTBEGIN`, or
-    with a `// NOLINTNEXTLINE` as its last line.
+  - The reason of a suppression stays `//` lines too, whatever its length, on the line above,
+    where coding-style.md S-1 puts a `NOLINT`'s and `tools/cppcheck.sh` a `cppcheck-suppress`'s:
+    above a line with a `// NOLINT`, a `// NOLINTBEGIN` or a `// cppcheck-suppress`, but not
+    the end of a range, or with a `// NOLINTNEXTLINE` as its last line.
 
 A comment says what the code cannot say for itself. It does not repeat the code.
 
