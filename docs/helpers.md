@@ -1,0 +1,63 @@
+# Helpers
+
+## Min and Max
+
+```cpp
+uint8_t const level{utl::Min(reading, kLevelMax)};
+longest = utl::Max(longest, length);
+```
+
+`Min()` and `Max()` (`min_max.h`) are `std::min()` and `std::max()` of two values: the lesser and
+the greater, the first where the two are equal, compared by `<` alone. Two differences. The
+names: the Arduino core of the AVR defines `min()` and `max()` as macros, which would expand a
+call of `utl::min()` as well, and evaluate an argument twice. And they return a copy, where the
+standard's return a reference to an argument, which dangles once a temporary passed for it is
+gone. Both arguments are of one type, as in the standard: two of different types are converted
+by the caller, `utl::Min<uint16_t>(count, 300)`.
+
+## all_of and any_of
+
+```cpp
+bool const any_pressed{utl::any_of(keys.begin(), keys.end(), IsPressed)};
+bool const all_off{utl::all_of(levels.begin(), levels.end(),
+                               [](uint8_t level) { return level == 0u; })};
+```
+
+`all_of()` and `any_of()` (`all_any_of.h`) are the standard's: whether a property, a function, a
+lambda or an object to call, holds for every element of a range given by two iterators, or for
+one of them. Each stops at the first element that decides it. One difference: they are
+`constexpr` where the build is C++14 or later, which allows a `constexpr` loop, where the
+standard's are so from C++20; in a sketch of gnu++11, as the Arduino IDE builds it, they are
+plain functions, as Utl writes no recursion.
+
+## to_underlying
+
+```cpp
+enum class Mode : uint8_t { kOff, kOn, kBlink };
+
+uint8_t const index{utl::to_underlying(Mode::kBlink)};  // 2, to index a table by
+```
+
+`to_underlying()` (`utility.h`) is C++23's `std::to_underlying()`: the value of an enum as the type
+that holds it, `uint8_t` for one of `uint8_t`, without a cast that names that type and has to
+change when the enum's does. One difference: of a type that is no enum, the build stops with a
+message that says so, where the standard's leaves the overload set.
+
+## is_base_of
+
+```cpp
+template <typename Derived>
+class Overlay {
+ private:
+  Overlay() {
+    static_assert(utl::is_base_of<Overlay, Derived>::value, "Derived inherits Overlay");
+  }
+  friend Derived;
+};
+```
+
+`is_base_of<Base, Derived>` (`type_traits.h`) is `std::is_base_of`: whether `Base` is a base of
+`Derived`, public, private or ambiguous, or the same class, not a union. It has the member `value`
+alone, a constant expression, and no `is_base_of_v`, which needs the variable templates of C++14.
+The base above asserts in its constructor, as in its class body `Derived` is not complete yet, and
+of an incomplete class the build stops.
