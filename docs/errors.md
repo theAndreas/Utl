@@ -3,7 +3,7 @@
 An error is a code within a group, `font: unknown char` or `bus: nack`, and a group is identified
 by its address: no one hands out group ids, and a library or a sketch adds a group of its own
 without changing this one. It tries out the variant "by its address" of
-[MaxMatrix' ErrorHandling.md](https://github.com/theAndreas/MaxMatrix/blob/main/docu/ErrorHandling.md).
+[MaxMatrix' error-handling.md](https://github.com/theAndreas/MaxMatrix/blob/main/docs/error-handling.md#domains-what-makes-one-unique).
 [A first look](../README.md#a-first-look) shows them in use.
 
 ## Defining a group
