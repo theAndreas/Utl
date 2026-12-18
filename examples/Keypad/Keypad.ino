@@ -1,13 +1,15 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// A code lock of four keys: buttons on pins 8 to 11, each to ground. A press
-// is passed from the pin-change interrupt to loop() through a spsc_queue,
-// without turning interrupts off. loop() looks its char up in a table in
-// flash, keeps the last four in an inplace_vector, and when they match the
-// code, also in flash, opens the lock, the LED on pin 13, through a
-// function_ref bound to it; the next key closes it. Serial says what happens,
-// at 115200 baud.
+
+/*
+ * A code lock of four keys: buttons on pins 8 to 11, each to ground. A press
+ * is passed from the pin-change interrupt to loop() through a spsc_queue,
+ * without turning interrupts off. loop() looks its char up in a table in
+ * flash, keeps the last four in an inplace_vector, and when they match the
+ * code, also in flash, opens the lock, the LED on pin 13, through a
+ * function_ref bound to it; the next key closes it. Serial says what happens,
+ * at 115200 baud.
+ */
 
 #include <Utl.h>
 #include <avr/interrupt.h>
@@ -61,9 +63,11 @@ utl::function_ref<void()> const kOnMatch{UTL_CW(&Lock::Open), lock};
 
 // From the interrupt to loop(): the index of each key pressed.
 utl::spsc_queue<uint8_t, 8> presses;
-// Presses the queue had no room for: written by the interrupt alone, as each
-// count of the queue is by one side, and read by loop(), which keeps its own
-// count of those it reported.
+/*
+ * Presses the queue had no room for: written by the interrupt alone, as each
+ * count of the queue is by one side, and read by loop(), which keeps its own
+ * count of those it reported.
+ */
 uint8_t volatile dropped{0};
 uint8_t reported{0};
 

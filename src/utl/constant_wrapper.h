@@ -10,9 +10,11 @@
 #ifndef UTL_SRC_UTL_CONSTANT_WRAPPER_H_
 #define UTL_SRC_UTL_CONSTANT_WRAPPER_H_
 
-// UTL_CW() expands to internal::TemplateArgument, in the sketch that calls it;
-// misc-include-cleaner looks at this header alone, where the macro is not
-// called, and takes the include for unused (S-5).
+/*
+ * UTL_CW() expands to internal::TemplateArgument, in the sketch that calls it;
+ * misc-include-cleaner looks at this header alone, where the macro is not
+ * called, and takes the include for unused (S-5).
+ */
 #include "utl/internal/type_traits.h"  // IWYU pragma: keep
 
 namespace utl {
@@ -55,9 +57,11 @@ constexpr T constant_wrapper<T, Value>::value;
 
 }  // namespace utl
 
-// Braces, not parentheses, which would make
-// `function_ref<void()> f(UTL_CW(Blink));` the declaration of a function;
-// clang-format would break them apart.
+/*
+ * Braces, not parentheses, which would make
+ * `function_ref<void()> f(UTL_CW(Blink));` the declaration of a function;
+ * clang-format would break them apart.
+ */
 // clang-format off
 /*!
  * \brief A utl::constant_wrapper of the value given, as `std::cw<value>` is.

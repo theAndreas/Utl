@@ -26,10 +26,12 @@ namespace internal {
 // The bits of a byte, on every target GCC builds for.
 constexpr int kBitsPerByte{__CHAR_BIT__};
 
-// log10(2) is 0.30103, and so is 643 / 2136, close enough that
-// bits * 643 / 2136 rounds down to the decimal digits of every integer up to
-// 64 bits, as libstdc++ computes them. In 32 bits, as 64 * 643 is more than
-// the 16 bits of an int on the AVR hold.
+/*
+ * log10(2) is 0.30103, and so is 643 / 2136, close enough that
+ * bits * 643 / 2136 rounds down to the decimal digits of every integer up to
+ * 64 bits, as libstdc++ computes them. In 32 bits, as 64 * 643 is more than
+ * the 16 bits of an int on the AVR hold.
+ */
 constexpr int32_t kLog10Of2Numerator{643};
 constexpr int32_t kLog10Of2Denominator{2136};
 constexpr int DecimalDigits(int bits) {
@@ -54,9 +56,11 @@ constexpr uint8_t BitsAboveValue() {
   return static_cast<uint8_t>(kWidestBits - ValueBits<Integer>());
 }
 
-// Whether Number is an integer numeric_limits takes: not bool, and none wider
-// than uint64_t, as __int128 of a 64-bit host, whose Max() would shift
-// uint64_t by more than its bits.
+/*
+ * Whether Number is an integer numeric_limits takes: not bool, and none wider
+ * than uint64_t, as __int128 of a 64-bit host, whose Max() would shift
+ * uint64_t by more than its bits.
+ */
 template <typename Number>
 struct IsLimitedInteger {
   static constexpr bool kValue{IsIntegral<Number>::kValue &&
@@ -87,10 +91,12 @@ struct LeastInteger<Integer, false> {
   }
 };
 
-// The limits of Number, which numeric_limits gives a sketch. None of a type
-// that has none, so that numeric_limits' own assertion is what it reports
-// first. Only read in constant expressions, never bound to a reference, so
-// that the members need no definition outside the class before C++17.
+/*
+ * The limits of Number, which numeric_limits gives a sketch. None of a type
+ * that has none, so that numeric_limits' own assertion is what it reports
+ * first. Only read in constant expressions, never bound to a reference, so
+ * that the members need no definition outside the class before C++17.
+ */
 template <typename Number, bool = IsLimitedInteger<Number>::kValue>
 struct LimitsOf {};
 
@@ -109,9 +115,11 @@ struct LimitsOf<Integer, true> {
   static constexpr Integer Lowest() { return Min(); }
 };
 
-// H-7: a float or double is named here for its limits only, none computed.
-// Those are the compiler's, so that a build with -mdouble=64 gets the ones of
-// the double it has.
+/*
+ * H-7: a float or double is named here for its limits only, none computed.
+ * Those are the compiler's, so that a build with -mdouble=64 gets the ones of
+ * the double it has.
+ */
 template <>
 struct LimitsOf<float, false> {
   static constexpr bool kSigned{true};
@@ -207,9 +215,11 @@ class numeric_limits {
 };
 
 /*! \cond */
-// Before C++17 a static constexpr member that is bound to a reference, as by
-// Min(), wants a definition outside its class; of a template it stands in the
-// header, once in every program.
+/*
+ * Before C++17 a static constexpr member that is bound to a reference, as by
+ * Min(), wants a definition outside its class; of a template it stands in the
+ * header, once in every program.
+ */
 #if __cplusplus < 201703L
 template <typename Number>
 constexpr bool numeric_limits<Number>::is_signed;

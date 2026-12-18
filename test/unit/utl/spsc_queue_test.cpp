@@ -1,9 +1,11 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// spsc_queue: a queue from one producer to one consumer. On the host these
-// tests see its order and its bounds on one thread; SelfCheck in simavr sees
-// it between an interrupt and the code it interrupts.
+
+/*
+ * spsc_queue: a queue from one producer to one consumer. On the host these
+ * tests see its order and its bounds on one thread; SelfCheck in simavr sees
+ * it between an interrupt and the code it interrupts.
+ */
 
 #include <gtest/gtest.h>
 #include <utl/optional.h>

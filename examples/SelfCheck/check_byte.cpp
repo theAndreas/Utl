@@ -1,9 +1,11 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// byte, as avr-gcc 7 builds it in gnu++11, where the tests on the host do not
-// reach: its operators with an int of 16 bits, which a shift by 8 to 15 stays
-// inside, and its aliasing of another object under -Os.
+
+/*
+ * `byte`, as avr-gcc 7 builds it in gnu++11, where the tests on the host do not
+ * reach: its operators with an int of 16 bits, which a shift by 8 to 15 stays
+ * inside, and its aliasing of another object under -Os.
+ */
 
 #include <Utl.h>
 #include <stdint.h>

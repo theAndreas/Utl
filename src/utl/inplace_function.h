@@ -52,9 +52,11 @@ struct StoredImpl<R (&)(Args...)> {
 template <typename F>
 using Stored = typename StoredImpl<F>::Type;
 
-// kValue is whether R() is an expression: R is void, or has a default
-// constructor, so that an empty inplace_function has something to return.
-// Parentheses, not braces: void() is an expression, void{} only from C++23.
+/*
+ * kValue is whether R() is an expression: R is void, or has a default
+ * constructor, so that an empty inplace_function has something to return.
+ * Parentheses, not braces: void() is an expression, void{} only from C++23.
+ */
 template <typename R, typename = void>
 struct IsValueInitializable {
   static constexpr bool kValue{false};
@@ -355,9 +357,11 @@ class inplace_function<R(Args...), Capacity> {
     }
   }
 
-  // Mutable, as operator() is const, as in std::function, and the callable
-  // may change itself. Value-initialized, so that an empty one copies bytes
-  // that are set.
+  /*
+   * Mutable, as operator() is const, as in std::function, and the callable
+   * may change itself. Value-initialized, so that an empty one copies bytes
+   * that are set.
+   */
   alignas(internal::MaxAlign) mutable array<uint8_t, Capacity> storage_;
   R (*call_)(void*, Args...);
   void (*manage_)(Operation, void*, void*);

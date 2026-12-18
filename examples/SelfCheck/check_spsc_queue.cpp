@@ -1,10 +1,12 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// spsc_queue between an interrupt and the code it interrupts: Timer2, which
-// nothing else here uses, pushes counted ticks, and the check pops them,
-// without turning interrupts off. A tick that finds the queue full is pushed
-// again at the next interrupt, so none is lost, and they come in order.
+
+/*
+ * spsc_queue between an interrupt and the code it interrupts: Timer2, which
+ * nothing else here uses, pushes counted ticks, and the check pops them,
+ * without turning interrupts off. A tick that finds the queue full is pushed
+ * again at the next interrupt, so none is lost, and they come in order.
+ */
 
 #include <Utl.h>
 #include <avr/interrupt.h>

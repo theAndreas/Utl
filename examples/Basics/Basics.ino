@@ -1,10 +1,12 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Two groups that the library does not know, errors from both, and how a
-// sketch checks, chains and prints them. The bus says what went wrong in
-// words; the font gives its code, as its texts are not turned on and not
-// linked.
+
+/*
+ * Two groups that the library does not know, errors from both, and how a
+ * sketch checks, chains and prints them. The bus says what went wrong in
+ * words; the font gives its code, as its texts are not turned on and not
+ * linked.
+ */
 
 #include <Utl.h>
 

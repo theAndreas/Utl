@@ -34,10 +34,12 @@ struct VoidImpl {
 template <typename... Ts>
 using Void = typename VoidImpl<Ts...>::Type;
 
-// void, if a T is initialized from each of Ts in braces, which refuse
-// narrowing. An alias of its own, as cppcheck (2.19 to 2.22) reads the pack
-// expansion `internal::Void<decltype(...)...>>` in a default template argument
-// as a syntax error.
+/*
+ * void, if a T is initialized from each of Ts in braces, which refuse
+ * narrowing. An alias of its own, as cppcheck (2.19 to 2.22) reads the pack
+ * expansion `internal::Void<decltype(...)...>>` in a default template argument
+ * as a syntax error.
+ */
 template <typename T, typename... Ts>
 using BracedFrom = Void<decltype(T{DeclVal<Ts>()})...>;
 
@@ -109,9 +111,11 @@ struct IsVoid {
 template <bool... Bs>
 struct Bools {};
 
-// std::conjunction of values: kValue is whether each of Bs is true, as a fold
-// `(Bs && ...)` of C++17. The list with a true put first is the list with a
-// true put last only if every one is true.
+/*
+ * std::conjunction of values: kValue is whether each of Bs is true, as a fold
+ * `(Bs && ...)` of C++17. The list with a true put first is the list with a
+ * true put last only if every one is true.
+ */
 template <bool... Bs>
 struct AllOf {
   static constexpr bool kValue{
@@ -160,28 +164,34 @@ struct IsPointer<T* const> {
   static constexpr bool kValue{true};
 };
 
-// kValue is whether T, an arithmetic type, is an integer: 1 / 2 is 0 there
-// and not in floating point. bool is none, as 1 / 1 is not 0. The compiler
-// computes the division alone; no float is computed when running (H-7). Meant
-// for arithmetic types, which a caller has to ensure: of any other it may not
-// compile, or say what the type's own division says.
+/*
+ * kValue is whether T, an arithmetic type, is an integer: 1 / 2 is 0 there
+ * and not in floating point. bool is none, as 1 / 1 is not 0. The compiler
+ * computes the division alone; no float is computed when running (H-7). Meant
+ * for arithmetic types, which a caller has to ensure: of any other it may not
+ * compile, or say what the type's own division says.
+ */
 template <typename T>
 struct IsInteger {
   static constexpr bool kValue{(static_cast<T>(1) / static_cast<T>(2)) ==
                                static_cast<T>(0)};
 };
 
-// std::is_signed for an arithmetic type: kValue is whether T holds values
-// below 0. -1 < 1 rather than -1 < 0, which GCC takes for an unsigned compared
-// with 0 and warns about.
+/*
+ * std::is_signed for an arithmetic type: kValue is whether T holds values
+ * below 0. -1 < 1 rather than -1 < 0, which GCC takes for an unsigned compared
+ * with 0 and warns about.
+ */
 template <typename T>
 struct IsSigned {
   static constexpr bool kValue{static_cast<T>(-1) < static_cast<T>(1)};
 };
 
-// std::is_array: kValue is whether T is an array, of known size or not. The
-// arrays are the types asked about, not ones the code keeps, which T-20 is
-// about.
+/*
+ * std::is_array: kValue is whether T is an array, of known size or not. The
+ * arrays are the types asked about, not ones the code keeps, which T-20 is
+ * about.
+ */
 template <typename T>
 struct IsArray {
   static constexpr bool kValue{false};
@@ -215,9 +225,11 @@ struct IsVolatile<T volatile> {
   static constexpr bool kValue{true};
 };
 
-// std::is_function: kValue is whether T is a function type, such as
-// void(int). A const on a function type or a reference is dropped, so those
-// two alone are not const with one added.
+/*
+ * std::is_function: kValue is whether T is a function type, such as
+ * void(int). A const on a function type or a reference is dropped, so those
+ * two alone are not const with one added.
+ */
 template <typename T>
 struct IsFunction {
   static constexpr bool kValue{!IsConst<T const>::kValue &&
@@ -252,9 +264,11 @@ struct IsPointerLike {
       IsFunction<Bare>::kValue};
 };
 
-// kValue is whether Bare is an integer, as IsInteger tells it from floating
-// point; asked of what is neither IsClassUnionOrEnum nor IsPointerLike, which
-// of the standard types leaves the arithmetic ones.
+/*
+ * kValue is whether Bare is an integer, as IsInteger tells it from floating
+ * point; asked of what is neither IsClassUnionOrEnum nor IsPointerLike, which
+ * of the standard types leaves the arithmetic ones.
+ */
 template <typename Bare, bool = !IsClassUnionOrEnum<Bare>::kValue &&
                                 !IsPointerLike<Bare>::kValue>
 struct IsIntegerSource {
@@ -273,9 +287,11 @@ struct IsIntegral {
                                IsIntegerSource<RemoveCv<T>>::kValue};
 };
 
-// The type of a template parameter that takes a value of type T: a pointer
-// to the function for a function type, which a parameter cannot have, and T
-// without its const otherwise, as a parameter drops it.
+/*
+ * The type of a template parameter that takes a value of type T: a pointer
+ * to the function for a function type, which a parameter cannot have, and T
+ * without its const otherwise, as a parameter drops it.
+ */
 template <typename T, bool = IsFunction<T>::kValue>
 struct TemplateArgumentImpl {
   using Type = RemoveCv<T>;
@@ -323,9 +339,11 @@ template <typename From, typename To>
 using ArrayConvertible =
     decltype(ConvertTo<ArrayPointer<To>>(DeclVal<ArrayPointer<From>>()));
 
-// std::index_sequence and std::make_index_sequence: 0, 1, ..., N - 1 as a
-// pack, to make an element per index in a constexpr constructor. Up to N
-// levels of templates, enough for the 255 codes of a group.
+/*
+ * std::index_sequence and std::make_index_sequence: 0, 1, ..., N - 1 as a
+ * pack, to make an element per index in a constexpr constructor. Up to N
+ * levels of templates, enough for the 255 codes of a group.
+ */
 template <size_t... Indices>
 struct IndexSequence {};
 template <size_t N, size_t... Indices>

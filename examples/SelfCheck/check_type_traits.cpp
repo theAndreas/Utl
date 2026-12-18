@@ -1,9 +1,11 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// is_base_of in gnu++11, where its value wants a definition outside the class
-// once its address is taken, or SelfCheck does not link; and as a base of the
-// curiously recurring template pattern asserts with it.
+
+/*
+ * is_base_of in gnu++11, where its value wants a definition outside the class
+ * once its address is taken, or SelfCheck does not link; and as a base of the
+ * curiously recurring template pattern asserts with it.
+ */
 
 #include <Utl.h>
 
@@ -34,9 +36,11 @@ bool const* const volatile kSensorIsCounted{
 }  // namespace
 
 void CheckTypeTraits() {
-  // The one object, which instantiates Counted() and its assertion. Without
-  // braces: from C++17 Sensor is an aggregate, and {} would make its base in
-  // this function, which is no friend of it.
+  /*
+   * The one object, which instantiates Counted() and its assertion. Without
+   * braces: from C++17 Sensor is an aggregate, and {} would make its base in
+   * this function, which is no friend of it.
+   */
   Sensor const sensor;
   static_cast<void>(sensor);
   Check(*kSensorIsCounted, F("is_base_of's value links by its address"));

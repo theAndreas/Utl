@@ -1,9 +1,11 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// byte: it aliases an object of another type, as std::byte does. Built with
-// -O2 (CMakeLists.txt), as only an optimizer that tells objects apart by their
-// types shows it; without optimization, the case passes for any type.
+
+/*
+ * `byte`: it aliases an object of another type, as std::byte does. Built with
+ * -O2 (CMakeLists.txt), as only an optimizer that tells objects apart by their
+ * types shows it; without optimization, the case passes for any type.
+ */
 
 #include <gtest/gtest.h>
 #include <utl/byte.h>

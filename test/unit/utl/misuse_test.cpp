@@ -1,9 +1,11 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The report of a misuse, with UTL_CHECK_ACCESS at 1: the default report,
-// which prints on Serial, and PrintMisuse(). Without the switch only
-// PrintMisuse() is tested, as nothing is reported.
+
+/*
+ * The report of a misuse, with UTL_CHECK_ACCESS at 1: the default report,
+ * which prints on Serial, and PrintMisuse(). Without the switch only
+ * PrintMisuse() is tested, as nothing is reported.
+ */
 
 #include <gtest/gtest.h>
 // For UTL_CHECK_ACCESS, which only #if reads: include-cleaner takes that for
@@ -64,9 +66,11 @@ TEST(MisuseTest, PrintsEachKind) {
  * that checks it, on Serial, a line each.
  */
 TEST(MisuseTest, ReportsEachMisuseOnSerial) {
-  // The tests form each wrong access but never read it: static_cast<void> of a
-  // reference reads nothing, so the sanitizers have nothing to stop. The views
-  // point at memory that is there all the same, the array of three below.
+  /*
+   * The tests form each wrong access but never read it: static_cast<void> of a
+   * reference reads nothing, so the sanitizers have nothing to stop. The views
+   * point at memory that is there all the same, the array of three below.
+   */
   utl::array<int, 3> storage{{1, 2, 3}};
   utl::span<int> const two{storage.data(), 2};
   utl::span<int> const none{storage.data() + 1, 0};
@@ -86,9 +90,11 @@ TEST(MisuseTest, ReportsEachMisuseOnSerial) {
             }),
             "utl: * or -> of an empty optional\r\n"
             "utl: * or -> of an empty optional\r\n");
-  // Of an optional<T&> only ->, which gives the null pointer and reads
-  // nothing: * would bind a reference to it, which UBSan stops, and so would
-  // value() of a Result<T&> with an error. SelfCheck checks both on the AVR.
+  /*
+   * Of an optional<T&> only ->, which gives the null pointer and reads
+   * nothing: * would bind a reference to it, which UBSan stops, and so would
+   * value() of a Result<T&> with an error. SelfCheck checks both on the AVR.
+   */
   EXPECT_EQ(Reported([] {
               utl::optional<int&> const empty;
               static_cast<void>(empty.operator->());

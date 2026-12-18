@@ -1,9 +1,11 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// What the checks of SelfCheck share: the report of each check, and the
-// codes and lookups that several areas check against. One file per area,
-// check_*.cpp, holds its checks and an entry that setup() calls in order.
+
+/*
+ * What the checks of SelfCheck share: the report of each check, and the
+ * codes and lookups that several areas check against. One file per area,
+ * check_*.cpp, holds its checks and an entry that setup() calls in order.
+ */
 
 #ifndef UTL_EXAMPLES_SELFCHECK_SELF_CHECK_H_
 #define UTL_EXAMPLES_SELFCHECK_SELF_CHECK_H_
@@ -31,14 +33,16 @@ utl::Result<uint8_t> GetCode(uint8_t index);
 // Returns the index of the first code equal to `wanted`, or none.
 utl::optional<uint8_t> FindCode(uint8_t wanted);
 
-// The areas, in the order setup() calls them, which is the order of
-// SelfCheck.expected.
-//
-// Never inlined, so that each area has a frame of its own and only one of them
-// is on the stack at a time: with -flto, avr-gcc 7.3 inlined some of them into
-// setup(), which then held all their locals at once, under every other area.
-// CheckStack() measured how the compiler merged SelfCheck, not what the
-// library takes, and moved by 30 bytes when an area shrank.
+/*
+ * The areas, in the order setup() calls them, which is the order of
+ * SelfCheck.expected.
+ *
+ * Never inlined, so that each area has a frame of its own and only one of them
+ * is on the stack at a time: with -flto, avr-gcc 7.3 inlined some of them into
+ * setup(), which then held all their locals at once, under every other area.
+ * CheckStack() measured how the compiler merged SelfCheck, not what the
+ * library takes, and moved by 30 bytes when an area shrank.
+ */
 [[gnu::noinline]] void CheckErrors();            // check_error.cpp
 [[gnu::noinline]] void CheckResults();           // check_result.cpp
 [[gnu::noinline]] void CheckContainers();        // check_container.cpp

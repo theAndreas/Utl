@@ -1,9 +1,11 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// numeric_limits in gnu++11, where a member whose address is taken wants a
-// definition outside its class, or SelfCheck does not link. Its values on the
-// AVR are checked when compiled, in check_sizes.cpp.
+
+/*
+ * numeric_limits in gnu++11, where a member whose address is taken wants a
+ * definition outside its class, or SelfCheck does not link. Its values on the
+ * AVR are checked when compiled, in check_sizes.cpp.
+ */
 
 #include <Utl.h>
 

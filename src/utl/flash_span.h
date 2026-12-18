@@ -27,11 +27,13 @@ namespace utl {
 // What a sketch does not see: how an element is read from flash.
 namespace internal {
 
-// Reads the T at `from`, in flash, into `to`, in RAM: one of 1, 2 or 4 bytes
-// with one read of its width, any other with memcpy_P(). The bytes go through
-// __builtin_memcpy, as T is trivially copyable and needs no constructor; to it
-// as a void*, as GCC's -Wclass-memaccess otherwise refuses a T that is not
-// trivial or has private members, which trivially copyable allows.
+/*
+ * Reads the T at `from`, in flash, into `to`, in RAM: one of 1, 2 or 4 bytes
+ * with one read of its width, any other with memcpy_P(). The bytes go through
+ * __builtin_memcpy, as T is trivially copyable and needs no constructor; to it
+ * as a void*, as GCC's -Wclass-memaccess otherwise refuses a T that is not
+ * trivial or has private members, which trivially copyable allows.
+ */
 template <typename T, size_t Size = sizeof(T)>
 struct FlashRead {
   static void Into(T& to, T const* from) {

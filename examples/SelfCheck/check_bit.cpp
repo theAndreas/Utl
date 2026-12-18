@@ -1,10 +1,12 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Bit, where the AVR differs from the host: an int of 16 bits, which a mask of
-// a uint16_t must not be shifted in, and a register as the target of SetBits(),
-// ClearBits() and WriteBitGroup(). And bitset, whose constant avr-gcc makes in
-// gnu++11, and whose integer of 64 bits the AVR shifts by its library.
+
+/*
+ * Bit, where the AVR differs from the host: an int of 16 bits, which a mask of
+ * a uint16_t must not be shifted in, and a register as the target of SetBits(),
+ * ClearBits() and WriteBitGroup(). And bitset, whose constant avr-gcc makes in
+ * gnu++11, and whose integer of 64 bits the AVR shifts by its library.
+ */
 
 #include <Utl.h>
 #include <avr/io.h>

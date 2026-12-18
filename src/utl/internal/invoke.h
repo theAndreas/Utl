@@ -44,9 +44,11 @@ struct Invoker<M C::*> {
   }
 };
 
-// The test of std::is_invocable_r for what Invoker calls: void if f of type
-// F can be invoked with arguments of Args and its result converts to R, or R
-// is void; no type if not.
+/*
+ * The test of std::is_invocable_r for what Invoker calls: void if f of type
+ * F can be invoked with arguments of Args and its result converts to R, or R
+ * is void; no type if not.
+ */
 template <typename R, typename F, typename... Args>
 using InvocableAs =
     typename ResultConvertsTo<R>::template Type<decltype(Invoker<F>::Call(

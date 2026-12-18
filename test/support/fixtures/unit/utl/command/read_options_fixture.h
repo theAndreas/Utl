@@ -95,9 +95,11 @@ inline std::string Describe(utl::OptionArgument const& argument) {
   return name + "text:" + std::string(text.data(), text.size());
 }
 
-// What ReadOptions() makes of `options`: the options it hands on, and what
-// it answers. Named apart from the Read of the charconv tests, as the
-// fixtures of all tests share one program.
+/*
+ * What ReadOptions() makes of `options`: the options it hands on, and what
+ * it answers. Named apart from the Read of the charconv tests, as the
+ * fixtures of all tests share one program.
+ */
 struct OptionsRead {
   std::vector<std::string> handed;
   std::string answer;

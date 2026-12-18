@@ -41,9 +41,11 @@ struct CountOf<Wanted, First, Rest...> {
                                  CountOf<Wanted, Rest...>::kValue};
 };
 
-// kValue is the index of Wanted among Types. The first is reached only once
-// none is left, so that a type that is none of them stops the build with its
-// own message rather than with one about a template no specialization fits.
+/*
+ * kValue is the index of Wanted among Types. The first is reached only once
+ * none is left, so that a type that is none of them stops the build with its
+ * own message rather than with one about a template no specialization fits.
+ */
 template <typename Wanted, typename... Types>
 struct IndexOf {
   static_assert(sizeof...(Types) > 0,
@@ -98,9 +100,11 @@ union VariantStorage {
 template <typename First, typename... Rest>
 union VariantStorage<true, First, Rest...> {
   constexpr VariantStorage() : rest{} {}
-  // Parentheses, not braces, as the standard forwards arguments to a
-  // constructor: braces would choose a constructor of First that takes an
-  // initializer_list, which a copy or a move does not mean.
+  /*
+   * Parentheses, not braces, as the standard forwards arguments to a
+   * constructor: braces would choose a constructor of First that takes an
+   * initializer_list, which a copy or a move does not mean.
+   */
   template <typename... Args>
   constexpr explicit VariantStorage(InPlaceIndex<0> /*index*/, Args&&... args)
       // NOLINTNEXTLINE(house-braced-member-init): T-3, forwarded, see above
@@ -186,9 +190,11 @@ struct Dispatch<Last, Last> {
 
 // What Dispatch does with the alternative at Index.
 
-// Makes a copy of the alternative of `from` in `to`, where none is made. In
-// parentheses here and below, as the standard makes an object of an object
-// (T-3): braces would choose a constructor of an initializer_list.
+/*
+ * Makes a copy of the alternative of `from` in `to`, where none is made. In
+ * parentheses here and below, as the standard makes an object of an object
+ * (T-3): braces would choose a constructor of an initializer_list.
+ */
 struct CopyAlternative {
   template <size_t Index, typename Storage>
   static void At(Storage& to, Storage const& from) {
@@ -296,12 +302,14 @@ struct VariantBase {
   uint8_t active;
 };
 
-// For alternatives that are not: the one it holds is copied, moved and
-// destroyed itself, and assigned by destroying it and making the other's, so
-// that an alternative that cannot be assigned, as one with a const member,
-// can still be held. A struct, all public, as a variant holds it privately
-// and a sketch sees nothing of it. Whether it may be copied and moved at all,
-// VariantBase decides below.
+/*
+ * For alternatives that are not: the one it holds is copied, moved and
+ * destroyed itself, and assigned by destroying it and making the other's, so
+ * that an alternative that cannot be assigned, as one with a const member,
+ * can still be held. A struct, all public, as a variant holds it privately
+ * and a sketch sees nothing of it. Whether it may be copied and moved at all,
+ * VariantBase decides below.
+ */
 template <typename... Types>
 struct VariantOwner {
   using OnActive = Dispatch<0, sizeof...(Types) - 1>;
@@ -394,12 +402,14 @@ struct MoveGate<false> {
   ~MoveGate() = default;
 };
 
-// The owner, copied only where each alternative is, and moved where each
-// is, or else copied; an alternative is copied from a const one and moved
-// from one that is not, both kept without their const. Derived from the
-// owner rather than holding it (C-8), as only the compiler's copying of a
-// class with the gates among its bases is deleted with them, and a gate held
-// as a member would take a byte.
+/*
+ * The owner, copied only where each alternative is, and moved where each
+ * is, or else copied; an alternative is copied from a const one and moved
+ * from one that is not, both kept without their const. Derived from the
+ * owner rather than holding it (C-8), as only the compiler's copying of a
+ * class with the gates among its bases is deleted with them, and a gate held
+ * as a member would take a byte.
+ */
 template <typename... Types>
 struct VariantBase<false, Types...>
     : VariantOwner<Types...>,
@@ -440,15 +450,17 @@ struct IsBracedFrom<Alternative, Arg, BracedFrom<Alternative, Arg>> {
   static constexpr bool kValue{true};
 };
 
-// kValue is whether a bool alternative takes an Arg: a bool, an integer or an
-// enum, never a class, a pointer, an array, a function or floating point.
-// C++20 lets each of them make a bool as long as the conversion does not
-// narrow. A pointer to bool narrows only since P1957, which GCC 10 and clang
-// apply in every mode and avr-gcc 7.3 not at all; a floating point to bool
-// narrows since C++11, which avr-gcc 7.3 does not see, a bug of GCC fixed in
-// GCC 10; and a class converts to a bool through a pointer of its own, as
-// Arduino's String does. Leaving them all out makes the choice the same on
-// every target.
+/*
+ * kValue is whether a bool alternative takes an Arg: a bool, an integer or an
+ * enum, never a class, a pointer, an array, a function or floating point.
+ * C++20 lets each of them make a bool as long as the conversion does not
+ * narrow. A pointer to bool narrows only since P1957, which GCC 10 and clang
+ * apply in every mode and avr-gcc 7.3 not at all; a floating point to bool
+ * narrows since C++11, which avr-gcc 7.3 does not see, a bug of GCC fixed in
+ * GCC 10; and a class converts to a bool through a pointer of its own, as
+ * Arduino's String does. Leaving them all out makes the choice the same on
+ * every target.
+ */
 template <typename Arg>
 struct IsBoolSource {
   using Bare = RemoveCvRef<Arg>;
@@ -456,12 +468,14 @@ struct IsBoolSource {
                                IsIntegerSource<Bare>::kValue};
 };
 
-// kValue is whether an Arg that braces take may make the alternative, as
-// IsBoolSource says where Asked, true otherwise. Asked only of a bool that
-// braces take the Arg for, so that a type braces do not take for a bool, as a
-// vector of GCC and clang, never meets IsBoolSource. A type they do take that
-// is no number but an extension of a compiler, as clang's _Atomic(bool), may
-// still stop the build there; no standard type does.
+/*
+ * kValue is whether an Arg that braces take may make the alternative, as
+ * IsBoolSource says where Asked, true otherwise. Asked only of a bool that
+ * braces take the Arg for, so that a type braces do not take for a bool, as a
+ * vector of GCC and clang, never meets IsBoolSource. A type they do take that
+ * is no number but an extension of a compiler, as clang's _Atomic(bool), may
+ * still stop the build there; no standard type does.
+ */
 template <bool Asked, typename Arg>
 struct TakesAsBool {
   static constexpr bool kValue{true};
@@ -512,11 +526,13 @@ struct IsCopyAssignable<
   static constexpr bool kValue{true};
 };
 
-// kValue is whether the compiler copies, moves and assigns an Alternative
-// for the variant: it is trivially copyable, and can be assigned. Assigning
-// is asked only of a type that is trivially copyable: naming the compiler's
-// assignment of one with a copy constructor of its own warns in GCC
-// (-Wdeprecated-copy), and such a type is no trivial one anyway.
+/*
+ * kValue is whether the compiler copies, moves and assigns an Alternative
+ * for the variant: it is trivially copyable, and can be assigned. Assigning
+ * is asked only of a type that is trivially copyable: naming the compiler's
+ * assignment of one with a copy constructor of its own warns in GCC
+ * (-Wdeprecated-copy), and such a type is no trivial one anyway.
+ */
 template <typename Alternative, bool = __is_trivially_copyable(Alternative)>
 struct IsTrivialAlternative {
   static constexpr bool kValue{false};
@@ -548,11 +564,13 @@ struct CallResult<Visitor, Arg,
   using Type = decltype(DeclVal<Visitor&>()(DeclVal<Arg>()));
 };
 
-// What a Visitor& returns for the first of the alternatives, as visit()
-// passes them: the type each overload of visit() returns. Without a check of
-// its own, as the compiler forms it for every overload it weighs.
-// Through a struct, as an alias template takes no pack for a parameter that
-// is none (CWG 1430).
+/*
+ * What a Visitor& returns for the first of the alternatives, as visit()
+ * passes them: the type each overload of visit() returns. Without a check of
+ * its own, as the compiler forms it for every overload it weighs.
+ * Through a struct, as an alias template takes no pack for a parameter that
+ * is none (CWG 1430).
+ */
 template <typename Visitor, typename First, typename... Rest>
 struct VisitResultImpl {
   using Type = typename CallResult<Visitor, First>::Type;
@@ -560,9 +578,11 @@ struct VisitResultImpl {
 template <typename Visitor, typename... Args>
 using VisitResult = typename VisitResultImpl<Visitor, Args...>::Type;
 
-// Stops the build where a Visitor& does not take each of Args, or returns
-// another type for one; kValue, true, is what visit() names to have it
-// checked, in the body of the overload it calls alone.
+/*
+ * Stops the build where a Visitor& does not take each of Args, or returns
+ * another type for one; kValue, true, is what visit() names to have it
+ * checked, in the body of the overload it calls alone.
+ */
 template <typename Visitor, typename First, typename... Rest>
 struct VisitsEach {
   static_assert(AllOf<CallResult<Visitor, First>::kCallable,

@@ -10,9 +10,11 @@
 
 namespace utl_test {
 
-// A type that compares by operator< alone, as the standard asks of T, with a
-// name that the comparison leaves out, so that two equal ranks can be told
-// apart.
+/*
+ * A type that compares by operator< alone, as the standard asks of T, with a
+ * name that the comparison leaves out, so that two equal ranks can be told
+ * apart.
+ */
 struct Rank {
   uint8_t value;
   char name;

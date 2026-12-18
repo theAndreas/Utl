@@ -1,10 +1,12 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// visit() of a const temporary variant with a visitor that returns a
-// reference into the alternative: it would dangle at the end of the statement
-// (coding-style.md C-16), as of one that is not const.
-//
+
+/*
+ * visit() of a const temporary variant with a visitor that returns a
+ * reference into the alternative: it would dangle at the end of the statement
+ * (coding-style.md C-16), as of one that is not const.
+ */
+
 // Expected: variant: visit of a temporary returns no reference
 
 #include <stdint.h>

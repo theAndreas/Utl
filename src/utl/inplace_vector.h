@@ -17,9 +17,11 @@
 
 #include "utl/index_error.h"
 #include "utl/internal/in_place.h"
-// std::initializer_list, of its own where avr-gcc has none;
-// misc-include-cleaner takes any std::initializer_list for one of
-// <initializer_list> (S-5).
+/*
+ * std::initializer_list, of its own where avr-gcc has none;
+ * misc-include-cleaner takes any std::initializer_list for one of
+ * <initializer_list> (S-5).
+ */
 #include "utl/internal/initializer_list.h"  // IWYU pragma: keep
 #include "utl/internal/type_traits.h"
 #include "utl/misuse.h"
@@ -32,9 +34,11 @@ namespace utl {
 // What a sketch does not see: how the elements are kept.
 namespace internal {
 
-// The smallest unsigned type that counts from 0 to N. Whether N fits a uint8_t
-// as messages.h asks it, not against UINT8_MAX, which avr-libc defines for C++
-// only with __STDC_LIMIT_MACROS.
+/*
+ * The smallest unsigned type that counts from 0 to N. Whether N fits a uint8_t
+ * as messages.h asks it, not against UINT8_MAX, which avr-libc defines for C++
+ * only with __STDC_LIMIT_MACROS.
+ */
 template <size_t N, bool = (static_cast<uint8_t>(N) == N)>
 struct CountForImpl {
   using Type = size_t;
@@ -89,9 +93,11 @@ struct VectorBase {
   CountFor<N> length{0};
 };
 
-// For elements that are not: each is copied, moved and destroyed itself.
-// A struct, all public, as an inplace_vector derives from it privately and
-// a sketch sees nothing of it.
+/*
+ * For elements that are not: each is copied, moved and destroyed itself.
+ * A struct, all public, as an inplace_vector derives from it privately and
+ * a sketch sees nothing of it.
+ */
 template <typename T, size_t N>
 struct VectorBase<T, N, false> {
   constexpr VectorBase() {}  // NOLINT(modernize-use-equals-default)

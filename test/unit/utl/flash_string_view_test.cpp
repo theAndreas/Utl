@@ -1,9 +1,11 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// flash_string_view, and how it meets a string_view. On the host flash is
-// RAM, so these tests check the logic; that flash is read with pgm_read is
-// what SelfCheck checks in simavr.
+
+/*
+ * flash_string_view, and how it meets a string_view. On the host flash is
+ * RAM, so these tests check the logic; that flash is read with pgm_read is
+ * what SelfCheck checks in simavr.
+ */
 
 #include <Arduino.h>
 #include <gtest/gtest.h>

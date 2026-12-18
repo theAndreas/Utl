@@ -57,9 +57,11 @@ template <typename T>
 inline constexpr bool kOptionalRefValueOrTakes{
     OptionalRefValueOrTakesImpl<T>::value};
 
-// An object with static storage, whose address the compiler knows. Static, not
-// inline nor local to its test: under UBSan GCC does not take the address of
-// either as a constant that is not null.
+/*
+ * An object with static storage, whose address the compiler knows. Static, not
+ * inline nor local to its test: under UBSan GCC does not take the address of
+ * either as a constant that is not null.
+ */
 static int constant_target{0};
 
 }  // namespace utl_test

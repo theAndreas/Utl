@@ -1,10 +1,12 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// How deep the stack went in this run: PaintStack() fills the free RAM below
-// the stack with a pattern as setup() begins, and CheckStack() finds at the end
-// the lowest byte the stack wrote over. It sees what this run calls and the
-// interrupts that came, not every path there is.
+
+/*
+ * How deep the stack went in this run: PaintStack() fills the free RAM below
+ * the stack with a pattern as setup() begins, and CheckStack() finds at the end
+ * the lowest byte the stack wrote over. It sees what this run calls and the
+ * interrupts that came, not every path there is.
+ */
 
 #include <Arduino.h>
 #include <avr/io.h>
@@ -17,15 +19,19 @@
 namespace self_check {
 namespace {
 
-// A byte the stack wrote with this very value is missed, and the depth found
-// is that much less; 0xC5 is no 0, 0xFF or small number, which it writes most.
-// A char, as avr-libc gives the free RAM as one.
+/*
+ * A byte the stack wrote with this very value is missed, and the depth found
+ * is that much less; 0xC5 is no 0, 0xFF or small number, which it writes most.
+ * A char, as avr-libc gives the free RAM as one.
+ */
 constexpr char kPaint{static_cast<char>(0xC5)};
 
-// SelfCheck took 202 bytes on the board when this was written, and from_chars()
-// of a float some 50 more, through avr-libc's strtod(); an interrupt that comes
-// at the deepest call adds up to some 30 in one run and not in the next. The
-// rest is room to grow.
+/*
+ * SelfCheck took 202 bytes on the board when this was written, and from_chars()
+ * of a float some 50 more, through avr-libc's strtod(); an interrupt that comes
+ * at the deepest call adds up to some 30 in one run and not in the next. The
+ * rest is room to grow.
+ */
 constexpr uint16_t kStackBudget{320};
 
 // The byte of RAM at `address`: SP and RAMEND are numbers.

@@ -1,10 +1,12 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Checks the library on the board, or in simavr through tools/self_check.sh,
-// and prints one line per check and the number of checks that failed.
-// SelfCheck.expected is what a correct run prints. The checks lie in one file
-// per area, check_*.cpp; what they share in self_check.h.
+
+/*
+ * Checks the library on the board, or in simavr through tools/self_check.sh,
+ * and prints one line per check and the number of checks that failed.
+ * SelfCheck.expected is what a correct run prints. The checks lie in one file
+ * per area, check_*.cpp; what they share in self_check.h.
+ */
 
 #include <Utl.h>
 #include <avr/interrupt.h>

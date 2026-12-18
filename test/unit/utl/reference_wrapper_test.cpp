@@ -169,9 +169,11 @@ TEST(ReferenceWrapperTest, RefAndCref) {
   EXPECT_EQ(&utl::ref(wrapper).get(), &value);
   EXPECT_EQ(&utl::cref(wrapper).get(), &value);
 
-  // ref() and cref() take the type from the argument, and of a
-  // reference_wrapper give one of the same object, not one of a
-  // reference_wrapper.
+  /*
+   * ref() and cref() take the type from the argument, and of a
+   * reference_wrapper give one of the same object, not one of a
+   * reference_wrapper.
+   */
   static_assert(std::is_same_v<decltype(utl::ref(std::declval<int&>())),
                                reference_wrapper<int>>);
   static_assert(std::is_same_v<decltype(utl::cref(std::declval<int&>())),
