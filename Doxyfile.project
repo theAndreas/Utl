@@ -17,3 +17,8 @@ INPUT                  += docs/errors.md \
                           docs/checked-access.md \
                           docs/vtables-in-flash.md \
                           docs/development.md
+
+# A README.md in a folder is a page of its own, as the guides link it. Doxygen takes it for the
+# documentation of its folder by default, so .devcontainer/README.md was titled ".devcontainer
+# Directory Reference", among the files rather than the pages.
+IMPLICIT_DIR_DOCS      = NO
