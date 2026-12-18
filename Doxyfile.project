@@ -5,3 +5,15 @@
 #   INPUT                  += docs/Wiring.md
 #   IMAGE_PATH             = docs
 #   PREDEFINED             += PREFIX_CHECK_ACCESS=1
+
+# The guides of docs/, which the README links, in the order it names them.
+INPUT                  += docs/errors.md \
+                          docs/containers.md \
+                          docs/values-and-callables.md \
+                          docs/text-and-numbers.md \
+                          docs/helpers.md \
+                          docs/bits.md \
+                          docs/commands.md \
+                          docs/checked-access.md \
+                          docs/vtables-in-flash.md \
+                          docs/development.md

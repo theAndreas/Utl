@@ -8,22 +8,8 @@ PROJECT_BRIEF          = "A small standard library for Arduino on the AVR."
 OUTPUT_DIRECTORY       = build/docs
 
 # The examples are not read: they are sketches, not reference, and the README links them. The
-# guides of docs/, the style guide of the comments and the dev container's README are pages, as
-# the README and the guides link them, in the order the README names them.
-INPUT                  = README.md \
-                         docs/errors.md \
-                         docs/containers.md \
-                         docs/values-and-callables.md \
-                         docs/text-and-numbers.md \
-                         docs/helpers.md \
-                         docs/bits.md \
-                         docs/commands.md \
-                         docs/checked-access.md \
-                         docs/vtables-in-flash.md \
-                         docs/development.md \
-                         docs/documentation.md \
-                         .devcontainer/README.md \
-                         src
+# style guide and the dev container's README are pages, as the README links them too.
+INPUT                  = README.md docs/documentation.md .devcontainer/README.md src
 RECURSIVE              = YES
 FILE_PATTERNS          = *.h *.md
 USE_MDFILE_AS_MAINPAGE = README.md
