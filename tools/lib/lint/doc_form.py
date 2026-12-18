@@ -56,9 +56,9 @@ DIRECTIVE = re.compile(r'\s*(clang-format (on|off)|cppcheck-suppress|NOLINT(BEGI
                        r'IWYU pragma|Expected: )', re.ASCII)
 # A line of the licence at the top of a file, as REUSE reads it: a copyright or a tag of SPDX.
 LICENCE = re.compile(r'\s*(Copyright\b|SPDX-[A-Za-z-]+:)', re.ASCII)
-# A suppression of clang-tidy or cpplint, whose reason coding-style.md S-1 puts on the line above;
-# not a NOLINTEND, which suppresses nothing.
-SUPPRESSION = re.compile(r'\s*NOLINT(?!END\b)', re.ASCII)
+# A suppression of clang-tidy, cpplint or cppcheck, whose reason coding-style.md S-1 puts on the
+# line above; not the end of a range, which suppresses nothing.
+SUPPRESSION = re.compile(r'\s*(NOLINT(?!END\b)|cppcheck-suppress(?!-end\b))', re.ASCII)
 # A suppression of the line below: the last line of a run of // lines that is its reason.
 NEXT_LINE = re.compile(r'\s*NOLINTNEXTLINE(\(|\s*$)', re.ASCII)
 # The least number of // lines that documentation.md writes as a block.
@@ -112,8 +112,8 @@ def run_problem(run, suppressing):
     """The problem of a run of // comments, a list of (offset, text, line), if it is a block.
 
     suppressing holds the lines with a // comment that suppresses a check: one of them right
-    below the run, behind code or a NOLINTBEGIN, makes the run its reason, as a NOLINTNEXTLINE
-    as its last line does.
+    below the run, behind code, a NOLINTBEGIN or a cppcheck-suppress, makes the run its reason,
+    as a NOLINTNEXTLINE as its last line does.
     """
     if not run or NEXT_LINE.match(run[-1][1]) or run[-1][2] + 1 in suppressing:
         return []
