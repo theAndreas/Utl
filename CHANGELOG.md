@@ -4,6 +4,14 @@ What changed in each version of Utl, and what a user of the library has to do to
 What the next version brings is in `changelog.d/`, an entry for each change, until its release
 gathers them here: `make changelog`, with `VERSION=` for the first one.
 
+## v0.13.3
+
+The .zip of a release holds the guides in `docs/` as well, so that the README's links to them
+lead somewhere after "Add .ZIP Library".
+
+- **Fixed:** the .zip of v0.13.2 left out `docs/`, and each of the README's links to a guide
+  ended at a file that was not there.
+
 ## v0.13.2
 
 The README is short now: what Utl brings, how to install it, a first look and the examples. The
