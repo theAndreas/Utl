@@ -68,21 +68,29 @@ jobs:
       # Each target's flags come from its build system's compilation database.
       - uses: ./.github/actions/target-setup
 
+      # The prefix of the key, computed once for the restore and the save: the version of
+      # clang-tidy, the configurations and the checks of our own, a change of which no stamp
+      # outlives. Of the files the repository tracks alone: the tests `make tidy` configures may
+      # fetch a library by FetchContent, which lays its own .clang-tidy into build/, and PlatformIO
+      # lays one into .pio/; a prefix that read them would differ after the build.
+      - name: Compute the key of the passes
+        id: tidy-key
+        run: |
+          echo "prefix=tidy-${{ hashFiles('uv.lock', '**/.clang-tidy', 'tools/lib/tidy/**', '!build/**', '!**/.pio/**') }}-" >> "$GITHUB_OUTPUT"
+
       # The stamps of the files that passed in earlier runs, so that a pull request reads only
       # what its change reaches, as a second run in the dev container does: a stamp holds the hash
       # of the input, a finding none. Main and a release read every file, as the key is computed
       # by the compiler of the database, not by clang-tidy's own clang, and misses a header that
       # only the latter includes, as under `#ifdef __clang__`: what a pull request so passed is
-      # found on main. A new key every run, the newest one restored; its prefix the version of
-      # clang-tidy, the configurations and the checks of our own, a change of which no stamp
-      # outlives.
+      # found on main. A new key every run, the newest one restored.
       - name: Restore the passes of clang-tidy
         if: github.event_name == 'pull_request'
         uses: actions/cache/restore@v6
         with:
           path: ~/.cache/embedded-cpp-template/tidy
-          key: tidy-${{ hashFiles('uv.lock', '**/.clang-tidy', 'tools/lib/tidy/**') }}-${{ github.run_id }}
-          restore-keys: tidy-${{ hashFiles('uv.lock', '**/.clang-tidy', 'tools/lib/tidy/**') }}-
+          key: ${{ steps.tidy-key.outputs.prefix }}${{ github.run_id }}
+          restore-keys: ${{ steps.tidy-key.outputs.prefix }}
 
       # A hit touches its stamp: the stamps older than this file are those no file reached.
       - name: Mark the start
@@ -101,7 +109,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ~/.cache/embedded-cpp-template/tidy
-          key: tidy-${{ hashFiles('uv.lock', '**/.clang-tidy', 'tools/lib/tidy/**') }}-${{ github.run_id }}
+          key: ${{ steps.tidy-key.outputs.prefix }}${{ github.run_id }}
 
   cppcheck:
     name: cppcheck
