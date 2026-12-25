@@ -23,7 +23,6 @@ void ReportMisuse(Misuse) {
 ```
 
 At 0, the default, nothing of it is compiled: every example is the same to the byte as without
-it. The default report lies in a file of its own and the library is linked as an archive
-(`dot_a_linkage`), as in MaxMatrix: a sketch with a report of its own pulls in no `Serial`, 13
-bytes of RAM against 190 with the default. A report of your own belongs in a `.cpp` of the
-sketch, not the `.ino`, for which arduino-cli writes prototypes outside the namespace.
+it. At 1, `Serial` is linked with a report of your own as well, 175 bytes of RAM on the Uno, as the
+default names it. A report of your own belongs in a `.cpp` of the sketch, not the `.ino`, for which
+arduino-cli writes prototypes outside the namespace.
