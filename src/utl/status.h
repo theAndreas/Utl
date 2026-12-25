@@ -51,7 +51,7 @@ namespace utl {
  * \note Not `[[nodiscard]]`, unlike Result and Error: a sketch drops the Status
  *       of a call that draws or sets, `SetText("Hi!")`, as a matter of course.
  *       A library marks a function whose Status must be looked at itself:
- *       `[[nodiscard]] utl::Status Begin();`.
+ *       `UTL_NODISCARD utl::Status Begin();`, of `<utl/attributes.h>`.
  */
 class Status : public internal::ErrorFluent<Status> {
  public:

@@ -101,3 +101,16 @@ template that says in words what it asks of its types:
   array, where the standard's asks the element.
 - `conjunction<Traits...>`: whether each trait holds, true of none, as in C++17. It stops at the
   first that fails and does not instantiate those after it.
+
+## UTL_NODISCARD and Discard
+
+```cpp
+UTL_NODISCARD utl::Status Begin();
+
+utl::Discard(Send(frame));  // sent again on the next tick
+```
+
+`UTL_NODISCARD` (`attributes.h`) marks a function whose result must not be ignored:
+`[[nodiscard]]`, which avr-gcc 7.3 takes in C++11 already, and GCC's `warn_unused_result` where a
+compiler does not. `Discard()` drops such a result on purpose, with no warning on any compiler,
+where a cast to `void` still warns through `warn_unused_result`.

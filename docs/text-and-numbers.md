@@ -34,6 +34,20 @@ standard does; `compare()` gives an `int8_t`, -1, 0 or 1, not an `int`. `starts_
 `kNullCharacter` (`null_character.h`) is the char that ends a string, `'\0'`, by a name: the
 literal is one character away from `'0'`, the digit, which compiles as well and ends nothing.
 
+## DecodeUtf8
+
+```cpp
+size_t position{0u};
+while (position < text.size()) {
+  DrawGlyph(utl::DecodeUtf8(text, position));  // moves position on
+}
+```
+
+`DecodeUtf8()` (`utf8.h`) reads one code point of a UTF-8 text, a `flash_string_view` or a
+`string_view`, and moves the position past it, for a font that knows more than ASCII. Bytes that
+are no UTF-8, an overlong form or a surrogate among them, give `kReplacementCharacter`, U+FFFD,
+and move on by one byte, so that the loop ends whatever the text holds.
+
 ## Numbers: to_chars and from_chars
 
 ```cpp

@@ -26,6 +26,7 @@ standard where it has an answer, and checked where the standard leaves a call un
 - **[Text](docs/text-and-numbers.md#text-string_view-and-flash_string_view)**: `string_view` for text in RAM, as in the standard, and `flash_string_view` for text in
   flash, `PROGMEM` or `F("...")`, which the standard does not know; the two compare with each
   other. `kNullCharacter` names the char that ends a string, which `'0'` does not.
+- **[`DecodeUtf8`](docs/text-and-numbers.md#decodeutf8)**, a code point of a UTF-8 text in flash or in RAM.
 - **[Numbers](docs/text-and-numbers.md#numbers-to_chars-and-from_chars)**: `to_chars` and `from_chars`, integers to text and back and a `float` from text, as
   in the standard, with a `Result` in place of `std::errc`, and each in the width of its type.
 - **[`numeric_limits`](docs/text-and-numbers.md#numeric_limits)**, the least and the greatest value of an arithmetic type and its digits, as
@@ -45,6 +46,8 @@ standard where it has an answer, and checked where the standard leaves a call un
   curiously recurring template pattern that asserts it is given the class that inherits it.
 - **[`is_same`, `is_default_constructible` and `conjunction`](docs/helpers.md#is_same-is_default_constructible-and-conjunction)**,
   as in the standard, for a template that asserts what it asks of its types.
+- **[`UTL_NODISCARD` and `Discard`](docs/helpers.md#utl_nodiscard-and-discard)**, a result that must not be ignored, and one that is
+  dropped on purpose.
 - **[`byte`](docs/bits.md#byte)**, a byte of raw data, as `std::byte` of C++17: the bitwise operators and no
   arithmetic, and a number only through `to_integer()`, for a register or a frame that is bits
   and not a count.

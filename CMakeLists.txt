@@ -161,5 +161,9 @@ target_compile_options(utl_esp32 PRIVATE -std=${library_standard} ${CHECK_WARNIN
 add_compile_fail_tests(DIRECTORY ${CMAKE_SOURCE_DIR}/test/compile_fail STANDARDS ${check_standards}
                        INCLUDES ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/test/mock)
 
+# What must compile with a warning: each file in test/compile_warn/, by the same line.
+add_compile_warn_tests(DIRECTORY ${CMAKE_SOURCE_DIR}/test/compile_warn STANDARDS ${check_standards}
+                       INCLUDES ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/test/mock)
+
 # The fuzzers of test/fuzz/, against the library as the tests take it, with the preset fuzz.
 add_fuzzers(DIRECTORY ${CMAKE_SOURCE_DIR}/test/fuzz LIBRARY utl_default)

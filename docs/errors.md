@@ -155,8 +155,8 @@ An `Error` and a `Result<T>` are `[[nodiscard]]`: a call that returns a value an
 warns, as `[[nodiscard]]` on a type, from C++17, which avr-gcc 7 takes under gnu++11 as well. A
 `Status` is not, nor `Result<void>`: a sketch drops the status of `SetText("Hi!")` as a matter of
 course, and with the attribute every such call warned. A library marks a function whose status
-must be looked at itself, `[[nodiscard]] utl::Status Begin();`. `static_cast<void>(Get())` drops
-a value on purpose. The Arduino IDE shows the warning once "Compiler warnings" is set above "None".
+must be looked at itself, `UTL_NODISCARD utl::Status Begin();`. `utl::Discard(Get())` drops a
+value on purpose ([Helpers](helpers.md#utl_nodiscard-and-discard)). The Arduino IDE shows the warning once "Compiler warnings" is set above "None".
 
 ## Texts
 
