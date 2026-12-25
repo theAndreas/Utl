@@ -144,6 +144,7 @@ pass == between RAM and flash
 pass flash_string_view::substr
 pass flash_string_view::find, at
 pass flash_string_view in a range-based for
+pass DecodeUtf8 reads flash
 pass string_view::remove_prefix
 pass string_view::remove_suffix
 pass string_view::compare and <

@@ -95,6 +95,15 @@ void CheckTrimAndCompare() {
         F("flash_string_view::find of a text"));
 }
 
+void CheckDecodeUtf8() {
+  utl::flash_string_view const text{F("\xE2\x82\xAC!")};
+  size_t position{0u};
+  uint32_t const euro{utl::DecodeUtf8(text, position)};
+  Check((euro == 0x20ACu) && (position == 3u) &&
+            (utl::DecodeUtf8(text, position) == 0x21u) && (position == 4u),
+        F("DecodeUtf8 reads flash"));
+}
+
 // A float, read on the AVR by avr-libc's strtod() and its own range, where
 // the host reads it by strtof(): 1e-40 is subnormal, 1e-46 rounds to 0.
 void CheckFromCharsFloat() {
@@ -148,6 +157,7 @@ void CheckCharconv() {
 void CheckText() {
   CheckStringView();
   CheckFlashStringView();
+  CheckDecodeUtf8();
   CheckTrimAndCompare();
   CheckCharconv();
 }
