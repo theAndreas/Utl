@@ -4,6 +4,26 @@ What changed in each version of Utl, and what a user of the library has to do to
 What the next version brings is in `changelog.d/`, an entry for each change, until its release
 gathers them here: `make changelog`, with `VERSION=` for the first one.
 
+## v0.14.0
+
+Helpers that LedCube wrote first and others can use: a value kept within two bounds, the sine and
+pseudo-random numbers in whole numbers, a division that rounds up, a UTF-8 text read code point by
+code point, three more of the standard's traits, and a mark for a result that must not be ignored.
+
+- **`Clamp()`:** `utl::Clamp(value, least, most)`, `std::clamp()` of C++17, named and returning a
+  copy as `Min()` and `Max()` do.
+- **Traits:** `is_same`, `is_default_constructible` and `conjunction` in `<utl/type_traits.h>`,
+  each with the member `value`, as `is_base_of`.
+- **`Sine()` and `Cosine()`:** an angle of 256 steps a turn, a result of -127 to 127, by a table
+  of 65 bytes in flash; `kQuarterTurn` and `kHalfTurn` name the angles.
+- **`Xorshift32`:** a generator of 4 bytes of RAM, the same numbers for a seed on every target, and
+  `Below()` for those below a bound.
+- **`DivideUp()`:** the quotient of two unsigned integers of one type, rounded up, with no overflow.
+- **`DecodeUtf8()`:** the code point at a position of a text in flash or in RAM, which it moves
+  past; what is no UTF-8 gives `kReplacementCharacter` and moves on by one byte.
+- **`UTL_NODISCARD` and `Discard()`:** `[[nodiscard]]` for a function in C++11, and the call that
+  drops such a result on purpose.
+
 ## v0.13.3
 
 The .zip of a release holds the guides in `docs/` as well, so that the README's links to them
