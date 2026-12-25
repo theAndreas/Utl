@@ -32,12 +32,15 @@ standard where it has an answer, and checked where the standard leaves a call un
   in the standard, for a bound that each target works out for its own widths.
 - **[`Min` and `Max`](docs/helpers.md#min-and-max)**, the lesser and the greater of two values, as `std::min()` and `std::max()`,
   in place of the AVR core's macros `min()` and `max()`, which evaluate an argument twice.
+- **[`Clamp`](docs/helpers.md#clamp)**, a value kept within two bounds, as `std::clamp()` of C++17.
 - **[`all_of` and `any_of`](docs/helpers.md#all_of-and-any_of)**, whether every element of a range, or one of them, has a property, as
   in the standard, for the loop that returns at the first element it finds.
 - **[`to_underlying`](docs/helpers.md#to_underlying)**, the value of an enum as the type that holds it, as in C++23, for the number
   of an `enum class` without a cast that names the type.
 - **[`is_base_of`](docs/helpers.md#is_base_of)**, whether a class is a base of another, as in the standard, for a base of the
   curiously recurring template pattern that asserts it is given the class that inherits it.
+- **[`is_same`, `is_default_constructible` and `conjunction`](docs/helpers.md#is_same-is_default_constructible-and-conjunction)**,
+  as in the standard, for a template that asserts what it asks of its types.
 - **[`byte`](docs/bits.md#byte)**, a byte of raw data, as `std::byte` of C++17: the bitwise operators and no
   arithmetic, and a number only through `to_integer()`, for a register or a frame that is bits
   and not a count.

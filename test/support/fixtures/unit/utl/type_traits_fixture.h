@@ -16,6 +16,9 @@ namespace utl_test {
 struct Parent {};
 struct Child : Parent {};
 
+// Declared and never defined, so that it is not complete.
+struct Incomplete;
+
 // Ours, and that the standard's says the same.
 template <typename BaseType, typename DerivedType>
 bool IsBaseOf() {
@@ -23,6 +26,37 @@ bool IsBaseOf() {
   EXPECT_EQ(ours, (std::is_base_of_v<BaseType, DerivedType>));
   return ours;
 }
+
+template <typename First, typename Second>
+bool IsSame() {
+  bool const ours{utl::is_same<First, Second>::value};
+  EXPECT_EQ(ours, (std::is_same_v<First, Second>));
+  return ours;
+}
+
+template <typename Type>
+bool IsDefaultConstructible() {
+  bool const ours{utl::is_default_constructible<Type>::value};
+  EXPECT_EQ(ours, std::is_default_constructible_v<Type>);
+  return ours;
+}
+
+template <typename... Traits>
+bool Conjunction() {
+  bool const ours{utl::conjunction<Traits...>::value};
+  EXPECT_EQ(ours, std::conjunction_v<Traits...>);
+  return ours;
+}
+
+struct Holds {
+  static constexpr bool value{true};
+};
+struct Fails {
+  static constexpr bool value{false};
+};
+
+// A trait without a value, which does not compile once it is looked at.
+struct NoTrait {};
 
 }  // namespace utl_test
 

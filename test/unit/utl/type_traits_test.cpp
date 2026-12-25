@@ -1,11 +1,13 @@
 // Copyright 2026 Andreas Burnickl
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// is_base_of: whether a class is a base of another, as std::is_base_of, with
-// which each case is compared.
+// is_base_of, is_same, is_default_constructible and conjunction, each case
+// compared with the standard's trait of that name.
 
 #include <gtest/gtest.h>
 #include <utl/type_traits.h>
+
+#include <cstdint>
 
 #include "test/support/fixtures/unit/utl/type_traits_fixture.h"
 
@@ -110,6 +112,187 @@ TEST(IsBaseOfTest, IsFalseOfTheSameTypeThatIsNoClass) {
 TEST(IsBaseOfTest, IsAConstantExpression) {
   static_assert(utl::is_base_of<Parent, Child>::value, "a constant");
   static_assert(!utl::is_base_of<Child, Parent>::value, "a constant");
+}
+
+/*!
+ * Test that a type is the same as itself.
+ */
+TEST(IsSameTest, IsTrueOfATypeAndItself) {
+  EXPECT_TRUE((IsSame<uint16_t, uint16_t>()));
+}
+
+/*!
+ * Test that two integers of one width, one of them signed, are two types.
+ */
+TEST(IsSameTest, IsFalseOfTwoTypes) {
+  EXPECT_FALSE((IsSame<uint16_t, int16_t>()));
+}
+
+/*!
+ * Test that const alone and a reference alone make another type.
+ */
+TEST(IsSameTest, CountsAConstAndAReference) {
+  EXPECT_FALSE((IsSame<int, int const>()));
+  EXPECT_FALSE((IsSame<int, int&>()));
+}
+
+/*!
+ * Test that the compiler computes the value, both true and false.
+ */
+TEST(IsSameTest, IsAConstantExpression) {
+  static_assert(utl::is_same<int, int>::value, "a constant");
+  static_assert(!utl::is_same<int, char>::value, "a constant");
+}
+
+/*!
+ * Test that a class without a constructor of its own, and a number, are made of
+ * nothing.
+ */
+TEST(IsDefaultConstructibleTest, IsTrueOfATypeMadeOfNothing) {
+  EXPECT_TRUE(IsDefaultConstructible<Parent>());
+  EXPECT_TRUE(IsDefaultConstructible<int>());
+}
+
+/*!
+ * Test that an explicit default constructor counts, as `T()` calls it.
+ */
+TEST(IsDefaultConstructibleTest, IsTrueOfAnExplicitConstructor) {
+  struct Careful {
+    explicit Careful() = default;
+  };
+
+  EXPECT_TRUE(IsDefaultConstructible<Careful>());
+}
+
+/*!
+ * Test that a class whose one constructor takes an argument is not made of
+ * nothing.
+ */
+TEST(IsDefaultConstructibleTest, IsFalseOfATypeThatNeedsAnArgument) {
+  struct Sized {
+    explicit Sized(int /*size*/) {}
+  };
+
+  EXPECT_FALSE(IsDefaultConstructible<Sized>());
+}
+
+/*!
+ * Test that a deleted and a private default constructor, which the caller
+ * cannot use, do not count.
+ */
+TEST(IsDefaultConstructibleTest, IsFalseOfAConstructorOutOfReach) {
+  struct Deleted {
+    Deleted() = delete;
+  };
+  class Private {
+    Private() = default;
+  };
+
+  EXPECT_FALSE(IsDefaultConstructible<Deleted>());
+  EXPECT_FALSE(IsDefaultConstructible<Private>());
+}
+
+/*!
+ * Test that a class that cannot be destroyed, its destructor deleted or
+ * private, is not made, as the standard has it.
+ */
+TEST(IsDefaultConstructibleTest, IsFalseOfADestructorOutOfReach) {
+  struct Deleted {
+    ~Deleted() = delete;
+  };
+  class Private {
+    ~Private() = default;
+  };
+
+  EXPECT_FALSE(IsDefaultConstructible<Deleted>());
+  EXPECT_FALSE(IsDefaultConstructible<Private>());
+}
+
+/*!
+ * Test that a class that is not complete, against the contract, gives false,
+ * where the standard leaves the question undefined.
+ */
+TEST(IsDefaultConstructibleTest, IsFalseOfAnIncompleteClass) {
+  EXPECT_FALSE(utl::is_default_constructible<Incomplete>::value);
+}
+
+/*!
+ * Test that a class with a pure virtual function, of which there is no object,
+ * is not made.
+ */
+TEST(IsDefaultConstructibleTest, IsFalseOfAnAbstractClass) {
+  struct Abstract {
+    virtual void Do() = 0;
+
+   protected:
+    ~Abstract() = default;
+  };
+
+  EXPECT_FALSE(IsDefaultConstructible<Abstract>());
+}
+
+/*!
+ * Test that a reference, which has to refer to something, is not made of
+ * nothing, nor is void, though `void()` is an expression.
+ */
+TEST(IsDefaultConstructibleTest, IsFalseOfAReferenceAndOfVoid) {
+  EXPECT_FALSE(IsDefaultConstructible<int&>());
+  EXPECT_FALSE(IsDefaultConstructible<void>());
+}
+
+/*!
+ * Test that an array is not made, as documented, where the standard would ask
+ * its element.
+ */
+TEST(IsDefaultConstructibleTest, IsFalseOfAnArray) {
+  // NOLINTNEXTLINE(modernize-avoid-c-arrays): T-20, asked about
+  EXPECT_FALSE(utl::is_default_constructible<int[2]>::value);
+}
+
+/*!
+ * Test that the compiler computes the value, both true and false.
+ */
+TEST(IsDefaultConstructibleTest, IsAConstantExpression) {
+  static_assert(utl::is_default_constructible<int>::value, "a constant");
+  static_assert(!utl::is_default_constructible<int&>::value, "a constant");
+}
+
+/*!
+ * Test that it holds of no trait, as the standard's does.
+ */
+TEST(ConjunctionTest, IsTrueOfNone) { EXPECT_TRUE(Conjunction<>()); }
+
+/*!
+ * Test that it holds where each of three traits holds.
+ */
+TEST(ConjunctionTest, IsTrueWhereEachHolds) {
+  EXPECT_TRUE((Conjunction<Holds, Holds, Holds>()));
+}
+
+/*!
+ * Test that one trait that fails, the first, one between or the last, is
+ * enough.
+ */
+TEST(ConjunctionTest, IsFalseWhereOneFails) {
+  EXPECT_FALSE((Conjunction<Fails, Holds, Holds>()));
+  EXPECT_FALSE((Conjunction<Holds, Fails, Holds>()));
+  EXPECT_FALSE((Conjunction<Holds, Holds, Fails>()));
+}
+
+/*!
+ * Test that a trait after one that fails is not looked at: one without a value
+ * compiles there.
+ */
+TEST(ConjunctionTest, StopsAtTheFirstThatFails) {
+  EXPECT_FALSE((Conjunction<Holds, Fails, NoTrait>()));
+}
+
+/*!
+ * Test that the compiler computes the value, both true and false.
+ */
+TEST(ConjunctionTest, IsAConstantExpression) {
+  static_assert(utl::conjunction<Holds, Holds>::value, "a constant");
+  static_assert(!utl::conjunction<Holds, Fails>::value, "a constant");
 }
 
 }  // namespace

@@ -15,6 +15,17 @@ standard's return a reference to an argument, which dangles once a temporary pas
 gone. Both arguments are of one type, as in the standard: two of different types are converted
 by the caller, `utl::Min<uint16_t>(count, 300)`.
 
+## Clamp
+
+```cpp
+int8_t const speed{utl::Clamp(wanted, kSlowest, kFastest)};
+```
+
+`Clamp()` (`clamp.h`) is `std::clamp()` of C++17: a value kept within two bounds, the bound where
+it lies beyond one, compared by `<` alone. It is named as `Min()` and `Max()` are and returns a
+copy as they do, and takes one type for all three: `utl::Clamp<int16_t>(offset, 0, 300)`. The
+lower bound comes first; the wrong way round, the result of integers is the second.
+
 ## all_of and any_of
 
 ```cpp
@@ -61,3 +72,22 @@ class Overlay {
 alone, a constant expression, and no `is_base_of_v`, which needs the variable templates of C++14.
 The base above asserts in its constructor, as in its class body `Derived` is not complete yet, and
 of an incomplete class the build stops.
+
+## is_same, is_default_constructible and conjunction
+
+```cpp
+template <typename... States>
+class Machine {
+  static_assert(utl::conjunction<utl::is_default_constructible<States>...>::value,
+                "each state has a default constructor");
+};
+```
+
+Three more of the standard's traits (`type_traits.h`), each with the member `value` alone, for a
+template that says in words what it asks of its types:
+
+- `is_same<A, B>`: whether the two are one type; `const` counts.
+- `is_default_constructible<T>`: whether `T()` makes a `T`. One difference: it is false of an
+  array, where the standard's asks the element.
+- `conjunction<Traits...>`: whether each trait holds, true of none, as in C++17. It stops at the
+  first that fails and does not instantiate those after it.
