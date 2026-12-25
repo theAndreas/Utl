@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 /*
- * is_base_of in gnu++11, where its value wants a definition outside the class
- * once its address is taken, or SelfCheck does not link; and as a base of the
- * curiously recurring template pattern asserts with it.
+ * The traits in gnu++11, where the value of one wants a definition outside the
+ * class once its address is taken, or SelfCheck does not link; and is_base_of
+ * as a base of the curiously recurring template pattern asserts with it.
  */
 
 #include <Utl.h>
@@ -32,6 +32,13 @@ class Sensor : public Counted<Sensor> {};
 // value is odr-used for certain, and the linker has to find it.
 bool const* const volatile kSensorIsCounted{
     &utl::is_base_of<Counted<Sensor>, Sensor>::value};
+bool const* const volatile kIntIsInt{&utl::is_same<int, int>::value};
+bool const* const volatile kIntIsMade{
+    &utl::is_default_constructible<int>::value};
+bool const* const volatile kBothHold{
+    &utl::conjunction<utl::is_same<int, int>,
+                      utl::is_default_constructible<int>>::value};
+bool const* const volatile kNoneHolds{&utl::conjunction<>::value};
 
 }  // namespace
 
@@ -44,6 +51,8 @@ void CheckTypeTraits() {
   Sensor const sensor;
   static_cast<void>(sensor);
   Check(*kSensorIsCounted, F("is_base_of's value links by its address"));
+  bool const others{*kIntIsInt && *kIntIsMade && *kBothHold && *kNoneHolds};
+  Check(others, F("the other traits' values link by their address"));
 }
 
 }  // namespace self_check

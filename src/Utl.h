@@ -49,6 +49,7 @@
 #include "utl/byte.h"                    // IWYU pragma: export
 #include "utl/charconv.h"                // IWYU pragma: export
 #include "utl/charconv_error.h"          // IWYU pragma: export
+#include "utl/clamp.h"                   // IWYU pragma: export
 #include "utl/command/command_answer.h"  // IWYU pragma: export
 #include "utl/command/command_error.h"   // IWYU pragma: export
 #include "utl/command/command_reader.h"  // IWYU pragma: export
