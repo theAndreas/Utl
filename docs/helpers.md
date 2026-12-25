@@ -26,6 +26,16 @@ it lies beyond one, compared by `<` alone. It is named as `Min()` and `Max()` ar
 copy as they do, and takes one type for all three: `utl::Clamp<int16_t>(offset, 0, 300)`. The
 lower bound comes first; the wrong way round, the result of integers is the second.
 
+## DivideUp
+
+```cpp
+constexpr uint16_t kBytes{utl::DivideUp<uint16_t>(kLeds, 8u)};  // 9 for 65 LEDs
+```
+
+`DivideUp()` (`divide_up.h`) divides one unsigned integer by another and rounds up, for how many
+it takes to hold something. The usual `(a + b - 1) / b` overflows near the end of the type, this
+does not, and it divides in the width of the type it is given.
+
 ## all_of and any_of
 
 ```cpp

@@ -175,6 +175,9 @@ pass Bit<uint32_t> makes the mask of its top bit
 pass SetBits, ClearBits and WriteBitGroup on a register
 pass bitset<72> keeps bit 63 of its integer, and no bit past it
 pass numeric_limits: its members by their address
+pass Sine and Cosine read their table from flash
+pass Xorshift32 gives the numbers of its seed
+pass DivideUp rounds up in 16 bits
 pass byte flips, shifts and converts its eight bits
 pass byte changes in place by each assignment
 pass byte aliases the word it is written into

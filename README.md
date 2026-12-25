@@ -33,6 +33,10 @@ standard where it has an answer, and checked where the standard leaves a call un
 - **[`Min` and `Max`](docs/helpers.md#min-and-max)**, the lesser and the greater of two values, as `std::min()` and `std::max()`,
   in place of the AVR core's macros `min()` and `max()`, which evaluate an argument twice.
 - **[`Clamp`](docs/helpers.md#clamp)**, a value kept within two bounds, as `std::clamp()` of C++17.
+- **[`DivideUp`](docs/helpers.md#divideup)**, a division that rounds up and never overflows.
+- **[`Sine` and `Cosine`](docs/text-and-numbers.md#sine-and-cosine)** in whole numbers, 256 steps a turn, by a table of 65
+  bytes in flash.
+- **[`Xorshift32`](docs/text-and-numbers.md#xorshift32)**, pseudo-random numbers from a seed, in 4 bytes of RAM.
 - **[`all_of` and `any_of`](docs/helpers.md#all_of-and-any_of)**, whether every element of a range, or one of them, has a property, as
   in the standard, for the loop that returns at the first element it finds.
 - **[`to_underlying`](docs/helpers.md#to_underlying)**, the value of an enum as the type that holds it, as in C++23, for the number
