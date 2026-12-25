@@ -128,7 +128,7 @@ Serial.println();
 | Basics | 2474 | 2474 | 2474 | 196 | 178 | 196 |
 | Commands | 4370 | 4370 | 4782 | 249 | 231 | 253 |
 | Keypad | 2452 | 2452 | 2764 | 212 | 194 | 212 |
-| SelfCheck | 25696 | 25696 | 28626 | 442 | 412 | 452 |
+| SelfCheck | 25814 | 25814 | 28744 | 454 | 424 | 464 |
 <!-- /sizes -->
 
 `ram` keeps the vtables in RAM, the default of avr-gcc; `flash` puts them into flash with the
