@@ -157,10 +157,6 @@ TEST(IsDefaultConstructibleTest, IsTrueOfATypeMadeOfNothing) {
  * Test that an explicit default constructor counts, as `T()` calls it.
  */
 TEST(IsDefaultConstructibleTest, IsTrueOfAnExplicitConstructor) {
-  struct Careful {
-    explicit Careful() = default;
-  };
-
   EXPECT_TRUE(IsDefaultConstructible<Careful>());
 }
 
@@ -169,10 +165,6 @@ TEST(IsDefaultConstructibleTest, IsTrueOfAnExplicitConstructor) {
  * nothing.
  */
 TEST(IsDefaultConstructibleTest, IsFalseOfATypeThatNeedsAnArgument) {
-  struct Sized {
-    explicit Sized(int /*size*/) {}
-  };
-
   EXPECT_FALSE(IsDefaultConstructible<Sized>());
 }
 
@@ -181,15 +173,8 @@ TEST(IsDefaultConstructibleTest, IsFalseOfATypeThatNeedsAnArgument) {
  * cannot use, do not count.
  */
 TEST(IsDefaultConstructibleTest, IsFalseOfAConstructorOutOfReach) {
-  struct Deleted {
-    Deleted() = delete;
-  };
-  class Private {
-    Private() = default;
-  };
-
-  EXPECT_FALSE(IsDefaultConstructible<Deleted>());
-  EXPECT_FALSE(IsDefaultConstructible<Private>());
+  EXPECT_FALSE(IsDefaultConstructible<NoConstructor>());
+  EXPECT_FALSE(IsDefaultConstructible<PrivateConstructor>());
 }
 
 /*!
@@ -197,15 +182,8 @@ TEST(IsDefaultConstructibleTest, IsFalseOfAConstructorOutOfReach) {
  * private, is not made, as the standard has it.
  */
 TEST(IsDefaultConstructibleTest, IsFalseOfADestructorOutOfReach) {
-  struct Deleted {
-    ~Deleted() = delete;
-  };
-  class Private {
-    ~Private() = default;
-  };
-
-  EXPECT_FALSE(IsDefaultConstructible<Deleted>());
-  EXPECT_FALSE(IsDefaultConstructible<Private>());
+  EXPECT_FALSE(IsDefaultConstructible<NoDestructor>());
+  EXPECT_FALSE(IsDefaultConstructible<PrivateDestructor>());
 }
 
 /*!
@@ -221,13 +199,6 @@ TEST(IsDefaultConstructibleTest, IsFalseOfAnIncompleteClass) {
  * is not made.
  */
 TEST(IsDefaultConstructibleTest, IsFalseOfAnAbstractClass) {
-  struct Abstract {
-    virtual void Do() = 0;
-
-   protected:
-    ~Abstract() = default;
-  };
-
   EXPECT_FALSE(IsDefaultConstructible<Abstract>());
 }
 

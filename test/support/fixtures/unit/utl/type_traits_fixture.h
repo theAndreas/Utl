@@ -19,6 +19,56 @@ struct Child : Parent {};
 // Declared and never defined, so that it is not complete.
 struct Incomplete;
 
+struct Careful {
+  explicit Careful() = default;
+};
+
+struct Sized {
+  explicit Sized(int /*size*/) {}
+};
+
+struct NoConstructor {
+  NoConstructor() = delete;
+};
+
+class PrivateConstructor {
+  PrivateConstructor() = default;
+};
+
+struct NoDestructor {
+  NoDestructor() = default;
+  NoDestructor(NoDestructor const&) = delete;
+  NoDestructor(NoDestructor&&) = delete;
+  NoDestructor& operator=(NoDestructor const&) = delete;
+  NoDestructor& operator=(NoDestructor&&) = delete;
+  ~NoDestructor() = delete;
+};
+
+class PrivateDestructor {
+ public:
+  PrivateDestructor() = default;
+  PrivateDestructor(PrivateDestructor const&) = delete;
+  PrivateDestructor(PrivateDestructor&&) = delete;
+  PrivateDestructor& operator=(PrivateDestructor const&) = delete;
+  PrivateDestructor& operator=(PrivateDestructor&&) = delete;
+
+ private:
+  ~PrivateDestructor() = default;
+};
+
+class Abstract {
+ public:
+  Abstract() = default;
+  Abstract(Abstract const&) = delete;
+  Abstract(Abstract&&) = delete;
+  Abstract& operator=(Abstract const&) = delete;
+  Abstract& operator=(Abstract&&) = delete;
+  virtual void Do() = 0;
+
+ protected:
+  ~Abstract() = default;
+};
+
 // Ours, and that the standard's says the same.
 template <typename BaseType, typename DerivedType>
 bool IsBaseOf() {
