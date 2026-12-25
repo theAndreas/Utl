@@ -76,6 +76,30 @@ sketch that prints a `uint8_t` with it takes 1574 bytes of flash, against 1616 w
 error is a `Status` or a `Result` rather than a `std::errc`; and no floating point is written, as
 a correct `to_chars()` of a `double` would not fit on an Uno, and avr-libc has `dtostrf()`.
 
+## Sine and Cosine
+
+```cpp
+angle = static_cast<uint8_t>(angle + 1u);  // 256 steps a turn: 255 + 1 is 0
+int8_t const height{utl::Sine(angle)};     // -127 to 127
+```
+
+`Sine()` and `Cosine()` (`sine.h`) are the functions of an effect or a motor that turns, without
+`float`: the angle in 256ths of a turn, so that a `uint8_t` wraps around with it, and the result
+times 127, rounded. They read a table of a quarter wave, 65 bytes of flash. `kQuarterTurn` and
+`kHalfTurn` name the angles.
+
+## Xorshift32
+
+```cpp
+utl::Xorshift32 generator{static_cast<uint32_t>(analogRead(A0))};
+uint32_t const side{generator.Below(6u)};  // 0 to 5
+```
+
+`Xorshift32` (`xorshift32.h`) is Marsaglia's generator of pseudo-random numbers in 4 bytes of RAM,
+as avr-gcc has no `<random>`: the same numbers for a seed on every target, so that a test knows
+them, and an object of its own rather than the one state behind `random()`. Not for
+cryptography.
+
 ## numeric_limits
 
 ```cpp

@@ -58,6 +58,7 @@
 #include "utl/command/read_options.h"    // IWYU pragma: export
 #include "utl/config.h"                  // IWYU pragma: export
 #include "utl/constant_wrapper.h"        // IWYU pragma: export
+#include "utl/divide_up.h"               // IWYU pragma: export
 #include "utl/error.h"                   // IWYU pragma: export
 #include "utl/error_group.h"             // IWYU pragma: export
 #include "utl/flash_span.h"              // IWYU pragma: export
@@ -76,6 +77,7 @@
 #include "utl/overload.h"                // IWYU pragma: export
 #include "utl/reference_wrapper.h"       // IWYU pragma: export
 #include "utl/result.h"                  // IWYU pragma: export
+#include "utl/sine.h"                    // IWYU pragma: export
 #include "utl/span.h"                    // IWYU pragma: export
 #include "utl/spsc_queue.h"              // IWYU pragma: export
 #include "utl/status.h"                  // IWYU pragma: export
@@ -84,6 +86,7 @@
 #include "utl/utility.h"                 // IWYU pragma: export
 #include "utl/variant.h"                 // IWYU pragma: export
 #include "utl/variant_error.h"           // IWYU pragma: export
+#include "utl/xorshift32.h"              // IWYU pragma: export
 
 /*!
  * \namespace utl

@@ -59,6 +59,7 @@ utl::optional<uint8_t> FindCode(uint8_t wanted);
 [[gnu::noinline]] void CheckSpscQueue();         // check_spsc_queue.cpp
 [[gnu::noinline]] void CheckBit();               // check_bit.cpp
 [[gnu::noinline]] void CheckNumericLimits();     // check_limits.cpp
+[[gnu::noinline]] void CheckMath();              // check_math.cpp
 [[gnu::noinline]] void CheckByte();              // check_byte.cpp
 [[gnu::noinline]] void CheckMisuse();            // check_misuse.cpp
 
