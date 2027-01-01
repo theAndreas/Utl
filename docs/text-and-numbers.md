@@ -67,8 +67,8 @@ written, bases 2 to 36. They read strictly, as the standard does: no plus, no sp
 pair a `from_chars_result`, as the standard's, where it stopped and a `Status` in place of `std::errc`:
 behind a number out of range as well, so that a parser goes on behind it, and at the first char
 where no number begins. The errors are `CharconvError`s of the group `charconv`:
-`kInvalidArgument`, no number where one should begin or a base not 2..36; `kOutOfRange`, a number
-too large for its type; `kValueTooLarge`, a text that does not fit the buffer.
+`kInvalidArgument`, no number where one should begin, a base not 2..36 or, for `ParseNumber()`,
+anything beside the number; `kOutOfRange`, a number too large for its type; `kValueTooLarge`, a text that does not fit the buffer.
 `utl::UseCharconvMessages()` turns their texts on. Beside the standard's pointer pairs,
 `to_chars()` writes into a `span<char>` and gives the text as a `string_view`, and
 `from_chars<T>()` reads from the front of a `string_view` and leaves it behind the number.

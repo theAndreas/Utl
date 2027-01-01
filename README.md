@@ -28,7 +28,8 @@ standard where it has an answer, and checked where the standard leaves a call un
   other. `kNullCharacter` names the char that ends a string, which `'0'` does not.
 - **[`DecodeUtf8`](docs/text-and-numbers.md#decodeutf8)**, a code point of a UTF-8 text in flash or in RAM.
 - **[Numbers](docs/text-and-numbers.md#numbers-to_chars-and-from_chars)**: `to_chars` and `from_chars`, integers to text and back and a `float` from text, as
-  in the standard, with a `Result` in place of `std::errc`, and each in the width of its type.
+  in the standard, with a `Result` in place of `std::errc`, and each in the width of its type;
+  `ParseNumber` for a text that is a number and nothing else.
 - **[`numeric_limits`](docs/text-and-numbers.md#numeric_limits)**, the least and the greatest value of an arithmetic type and its digits, as
   in the standard, for a bound that each target works out for its own widths.
 - **[`Min` and `Max`](docs/helpers.md#min-and-max)**, the lesser and the greater of two values, as `std::min()` and `std::max()`,

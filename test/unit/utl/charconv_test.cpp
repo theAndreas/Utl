@@ -299,13 +299,19 @@ TEST(ParseNumberTest, ReadsATextThatIsANumber) {
  * Test that a char in front of the number or behind it, a minus of an unsigned
  * type and an empty text are no number.
  */
-TEST(ParseNumberTest, ReadsNothingElse) {
-  for (char const* const text : {"7a", "7 ", " 7", "x", "-1", ""}) {
-    EXPECT_EQ(utl::ParseNumber<uint8_t>(text).status(),
-              CharconvError::kInvalidArgument)
-        << '"' << text << '"';
-  }
+TEST_P(ParseNumberInvalidArgumentTest, ReadsNothingElse) {
+  EXPECT_EQ(utl::ParseNumber<uint8_t>(GetParam().text).status(),
+            CharconvError::kInvalidArgument);
 }
+
+INSTANTIATE_TEST_SUITE_P(NotANumberAlone, ParseNumberInvalidArgumentTest,
+                         ::testing::Values(TextCase{"LetterBehind", "7a"},
+                                           TextCase{"SpaceBehind", "7 "},
+                                           TextCase{"SpaceInFront", " 7"},
+                                           TextCase{"Letter", "x"},
+                                           TextCase{"MinusOfAnUnsigned", "-1"},
+                                           TextCase{"Empty", ""}),
+                         CaseName{});
 
 /*!
  * Test that a number too large for its type is out of range, but that with a
