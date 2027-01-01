@@ -21,7 +21,10 @@ namespace utl {
  *        that std::to_chars() and std::from_chars() report, under their names.
  */
 enum class CharconvError : uint8_t {
-  /*! \brief No number where one should begin, or a base not 2 to 36. */
+  /*!
+   * \brief No number where one should begin, a base not 2 to 36, or, for
+   *        ParseNumber(), anything beside the number.
+   */
   kInvalidArgument,
   /*! \brief A number too large or too small for its type. */
   kOutOfRange,

@@ -67,11 +67,15 @@ written, bases 2 to 36. They read strictly, as the standard does: no plus, no sp
 pair a `from_chars_result`, as the standard's, where it stopped and a `Status` in place of `std::errc`:
 behind a number out of range as well, so that a parser goes on behind it, and at the first char
 where no number begins. The errors are `CharconvError`s of the group `charconv`:
-`kInvalidArgument`, no number where one should begin or a base not 2..36; `kOutOfRange`, a number
-too large for its type; `kValueTooLarge`, a text that does not fit the buffer.
+`kInvalidArgument`, no number where one should begin, a base not 2..36 or, for `ParseNumber()`,
+anything beside the number; `kOutOfRange`, a number too large for its type; `kValueTooLarge`, a text that does not fit the buffer.
 `utl::UseCharconvMessages()` turns their texts on. Beside the standard's pointer pairs,
 `to_chars()` writes into a `span<char>` and gives the text as a `string_view`, and
 `from_chars<T>()` reads from the front of a `string_view` and leaves it behind the number.
+
+`ParseNumber<T>()` reads a text that is to be a number and nothing else, as a setting or an
+argument of a program: `utl::ParseNumber<uint8_t>("42")` is 42, while `"42a"`, `" 42"` and an empty
+text are `kInvalidArgument`. It reads what `from_chars()` reads, a `float` as well.
 
 `from_chars()` reads a `float` as well, from a pointer pair, as the standard's general format: a
 minus, digits with a point, and an exponent, `e` with a sign and digits. Again strictly: no plus,

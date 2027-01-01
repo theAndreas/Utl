@@ -129,6 +129,10 @@ struct BaseCase {
 class FromCharsInvalidArgumentTest : public ::testing::TestWithParam<TextCase> {
 };
 
+// A text that is no number of a uint8_t, or not that alone.
+class ParseNumberInvalidArgumentTest
+    : public ::testing::TestWithParam<TextCase> {};
+
 class FromCharsOutOfRangeTest : public ::testing::TestWithParam<TextCase> {};
 
 class FromCharsOutOfRangeEndTest
