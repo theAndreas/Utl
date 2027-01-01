@@ -286,6 +286,39 @@ TEST(FromCharsTest, FromAStringViewTakesWhatItReads) {
 }
 
 /*!
+ * Test that a text that is a number and nothing else is read, in the width of
+ * its type, and a float as well.
+ */
+TEST(ParseNumberTest, ReadsATextThatIsANumber) {
+  EXPECT_EQ(utl::ParseNumber<uint16_t>("65535").ValueOr(0), 65535u);
+  EXPECT_EQ(utl::ParseNumber<int8_t>("-128").ValueOr(0), -128);
+  EXPECT_EQ(utl::ParseNumber<float>("2.5e-1").ValueOr(0.0F), 0.25F);
+}
+
+/*!
+ * Test that a char in front of the number or behind it, a minus of an unsigned
+ * type and an empty text are no number.
+ */
+TEST(ParseNumberTest, ReadsNothingElse) {
+  for (char const* const text : {"7a", "7 ", " 7", "x", "-1", ""}) {
+    EXPECT_EQ(utl::ParseNumber<uint8_t>(text).status(),
+              CharconvError::kInvalidArgument)
+        << '"' << text << '"';
+  }
+}
+
+/*!
+ * Test that a number too large for its type is out of range, but that with a
+ * char behind it the text is no number, whatever its size.
+ */
+TEST(ParseNumberTest, TellsANumberOutOfRangeFromNone) {
+  EXPECT_EQ(utl::ParseNumber<uint8_t>("256").status(),
+            CharconvError::kOutOfRange);
+  EXPECT_EQ(utl::ParseNumber<uint8_t>("256a").status(),
+            CharconvError::kInvalidArgument);
+}
+
+/*!
  * Test that a float is read with and without a fraction or an integer part, and
  * that a comma or a second point that follows it is not taken.
  */

@@ -241,6 +241,37 @@ Result<T> from_chars(string_view& text, uint8_t base = internal::kDecimal) {
   return value;
 }
 
+/*!
+ * \brief Reads `text` as a decimal number, if it is one and nothing else.
+ *
+ * For a text that is to hold the number alone, as a setting or an argument;
+ * from_chars() reads one from the front of a text that goes on.
+ *
+ * \code{.cpp}
+ * utl::ParseNumber<uint8_t>("42");   // 42
+ * utl::ParseNumber<uint8_t>("42a");  // CharconvError::kInvalidArgument
+ * \endcode
+ *
+ * \tparam T The number to read, named in the call: an integer other than
+ *           `bool`, or a `float`; checked when compiled.
+ * \param[in] text The text, read as from_chars() reads it: no plus, no space.
+ * \return The number; CharconvError::kInvalidArgument if the text is none or
+ *         holds more than it; CharconvError::kOutOfRange if it does not fit
+ *         into T.
+ */
+template <typename T>
+Result<T> ParseNumber(string_view text) {
+  T value{};
+  from_chars_result const read{from_chars(text.begin(), text.end(), value)};
+  if (read.ptr != text.end()) {
+    return CharconvError::kInvalidArgument;
+  }
+  if (!read.ec.IsOk()) {
+    return *read.ec.error();
+  }
+  return value;
+}
+
 }  // namespace utl
 
 #endif  // UTL_SRC_UTL_CHARCONV_H_
