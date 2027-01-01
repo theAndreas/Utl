@@ -4,6 +4,14 @@ What changed in each version of Utl, and what a user of the library has to do to
 What the next version brings is in `changelog.d/`, an entry for each change, until its release
 gathers them here: `make changelog`, with `VERSION=` for the first one.
 
+## v0.15.0
+
+A text that is to hold a number and nothing else is read in one call.
+
+- **`ParseNumber()`:** `utl::ParseNumber<uint8_t>("42")` in `<utl/charconv.h>` returns the number,
+  an integer or a `float`, or a `CharconvError`: `kInvalidArgument` as well where anything stands
+  before or behind it, which `from_chars()` leaves to its caller.
+
 ## v0.14.1
 
 A sketch links whatever the order of its includes, where another library calls a function of Utl.
